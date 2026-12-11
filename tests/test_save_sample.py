@@ -127,9 +127,9 @@ class _FakeSampleLLM:
         return _NoTools()
 
 
-def _make_adzuna_payload(*, role_title: str, city: str) -> dict:
+def _make_adzuna_payload(*, role_title: str, city: str, count: int = 3) -> dict:
     return {
-        "count": 3,
+        "count": count,
         "results": [
             {
                 "id": f"job-{idx}",
@@ -143,7 +143,7 @@ def _make_adzuna_payload(*, role_title: str, city: str) -> dict:
                 "description": f"Looking for a {role_title} skilled in Python, SQL, and Tableau.",
                 "redirect_url": f"https://example.com/jobs/{idx}",
             }
-            for idx in range(1, 4)
+            for idx in range(1, count + 1)
         ],
     }
 
@@ -250,3 +250,87 @@ def test_save_sample_ambiguous_request_records_interrupt_and_matching_thread_ids
     assert "Software" in transcript
     assert "Austin" in transcript
     assert "Output artifacts:" in transcript
+
+
+def test_clear_then_ambiguous_different_dirs_produce_distinct_traces(monkeypatch, tmp_path):
+    """Sequential clear and ambiguous runs into different dirs record independent traces and counts."""
+    clear_llm = _FakeSampleLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: clear_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: clear_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload(role_title="Data Analyst", city="Bangalore", count=5)
+        ),
+    )
+
+    clear_dir = tmp_path / "samples" / "clear_request"
+    assert app_main.main(["Data Analyst, Bangalore", "--save-sample", str(clear_dir)]) == 0
+    clear_trace = json.loads((clear_dir / "graph_trace.json").read_text(encoding="utf-8"))
+
+    ambig_llm = _FakeSampleLLM(ambiguous=True)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: ambig_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: ambig_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload(role_title="Software Engineer", city="Austin", count=2)
+        ),
+    )
+    answers_iter = iter(["Software", "Austin"])
+    monkeypatch.setattr("builtins.input", lambda _prompt="": next(answers_iter))
+
+    ambig_dir = tmp_path / "samples" / "ambiguous_request"
+    assert app_main.main(["Engineer, Texas", "--save-sample", str(ambig_dir)]) == 0
+    ambig_trace = json.loads((ambig_dir / "graph_trace.json").read_text(encoding="utf-8"))
+
+    assert clear_trace["interrupt_fired"] is False
+    assert "clarify" not in clear_trace["node_order"]
+
+    assert ambig_trace["interrupt_fired"] is True
+    assert "clarify" in ambig_trace["node_order"]
+    assert ambig_trace["pause_thread_id"] == ambig_trace["thread_id"]
+    assert ambig_trace["resume_thread_id"] == ambig_trace["thread_id"]
+    assert ambig_trace["thread_id"] != clear_trace["thread_id"]
+    assert ambig_trace["fetched_count"] != clear_trace["fetched_count"]
+    assert ambig_trace["relevant_count"] == 2
+    assert clear_trace["relevant_count"] == 5
+
+
+def test_rerun_same_sample_dir_clears_stale_files(monkeypatch, tmp_path):
+    """Re-running --save-sample into the same dir deletes stale files and old trace data."""
+    sample_dir = tmp_path / "samples" / "reused"
+    sample_dir.mkdir(parents=True, exist_ok=True)
+    (sample_dir / "stale_file.txt").write_text("old artifact", encoding="utf-8")
+    stale_subdir = sample_dir / "stale_subdir"
+    stale_subdir.mkdir()
+    (stale_subdir / "nested.txt").write_text("nested stale", encoding="utf-8")
+    (sample_dir / "graph_trace.json").write_text(
+        json.dumps({"thread_id": "stale-thread-id", "fetched_count": 999}),
+        encoding="utf-8",
+    )
+
+    fake_llm = _FakeSampleLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload(role_title="Data Analyst", city="Bangalore", count=2)
+        ),
+    )
+
+    rc = app_main.main(["Data Analyst, Bangalore", "--save-sample", str(sample_dir)])
+    assert rc == 0
+
+    current_names = {p.name for p in sample_dir.iterdir()}
+    assert "stale_file.txt" not in current_names
+    assert "stale_subdir" not in current_names
+    assert current_names == EXPECTED_SAMPLE_FILES
+
+    trace = json.loads((sample_dir / "graph_trace.json").read_text(encoding="utf-8"))
+    assert trace["thread_id"] != "stale-thread-id"
+    assert trace["relevant_count"] == 2

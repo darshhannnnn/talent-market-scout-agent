@@ -28,6 +28,12 @@ def _write_sample_bundle(
     graph_trace: dict[str, Any],
 ) -> None:
     """Persist reproducible sample artifacts and graph trace to `sample_dir`."""
+    if sample_dir.exists():
+        for child in list(sample_dir.iterdir()):
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
     sample_dir.mkdir(parents=True, exist_ok=True)
     final_report = dict(final_state.get("final_report") or {})
 
@@ -106,11 +112,26 @@ def run_scout(
         interrupt_fired = False
         pause_thread_ids: list[str] = []
         resume_thread_ids: list[str] = []
+        stream_stats: dict[str, int] = {
+            "retry_count": 0,
+            "fetched_count": 0,
+            "unique_count": 0,
+            "relevant_count": 0,
+        }
 
         pending_payload: Any = {"request_raw": query}
         while pending_payload is not None:
             interrupted_questions: list[str] | None = None
             for update in app.stream(pending_payload, config=config, stream_mode="updates"):
+                for node_name, node_payload in update.items():
+                    if node_name == "__interrupt__":
+                        continue
+                    node_order.append(node_name)
+                    if isinstance(node_payload, dict):
+                        for stat_key in stream_stats:
+                            if stat_key in node_payload and node_payload[stat_key] is not None:
+                                stream_stats[stat_key] = int(node_payload[stat_key])
+
                 if "__interrupt__" in update:
                     interrupt_fired = True
                     pause_thread_ids.append(thread_id)
@@ -126,8 +147,6 @@ def run_scout(
                         else [str(payload)]
                     )
                     break
-                for node_name in update.keys():
-                    node_order.append(node_name)
 
             if interrupted_questions is not None:
                 _emit("\nClarification needed:")
@@ -186,10 +205,10 @@ def run_scout(
                 "resume_thread_id": resume_thread_ids[-1] if resume_thread_ids else None,
                 "pause_thread_ids": pause_thread_ids,
                 "resume_thread_ids": resume_thread_ids,
-                "retry_count": int(result.get("retry_count") or 0),
-                "fetched_count": int(result.get("fetched_count") or 0),
-                "unique_count": int(result.get("unique_count") or 0),
-                "relevant_count": int(result.get("relevant_count") or 0),
+                "retry_count": stream_stats["retry_count"],
+                "fetched_count": stream_stats["fetched_count"],
+                "unique_count": stream_stats["unique_count"],
+                "relevant_count": stream_stats["relevant_count"],
             }
             _write_sample_bundle(
                 sample_path,
