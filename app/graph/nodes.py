@@ -154,6 +154,7 @@ _PLAN_SYSTEM_PROMPT = (
     "- Infer the two-letter lowercase Adzuna country code from location "
     "(e.g., Bangalore/Pune/Mumbai/India -> 'in'; Austin/Texas/New York/US -> 'us'; London/UK -> 'gb'; "
     "Toronto/Canada -> 'ca'; Sydney/Australia -> 'au').\n"
+    "- Preserve the full qualified location (for example 'Austin, Texas') verbatim in SearchPlan.location.\n"
     "- Provide 3 to 5 realistic job title_variants suitable for querying Adzuna.\n"
     "- Adzuna has NO dedicated seniority or work_mode filter parameter, so when seniority or work_mode "
     "is specified (other than 'Any'), inject them as keywords into the title_variants (for example, "
@@ -380,6 +381,81 @@ def assess_clarity(state: ScoutState) -> dict:
     return updates
 
 
+_ABBREV_PLACE_TOKENS: frozenset[str] = frozenset(
+    {"tx", "ny", "ca", "wa", "il", "ma", "uk", "us", "usa", "uae", "ncr", "dc"}
+)
+
+_KNOWN_STATES_REGIONS: frozenset[str] = _US_STATE_NAMES | frozenset(
+    {
+        "maharashtra",
+        "karnataka",
+        "telangana",
+        "tamil nadu",
+        "west bengal",
+        "uttar pradesh",
+        "haryana",
+        "gujarat",
+        "rajasthan",
+        "kerala",
+        "delhi ncr",
+        "ontario",
+        "quebec",
+        "british columbia",
+        "england",
+        "scotland",
+        "wales",
+        "new south wales",
+        "victoria",
+        "queensland",
+    }
+)
+
+
+def _title_case_place(place: str) -> str:
+    """Title-case geographic place names while keeping uppercase short abbreviations."""
+    parts: list[str] = []
+    for seg in place.split(","):
+        words = [
+            w.upper() if w.lower() in _ABBREV_PLACE_TOKENS and w.isupper() else w.title()
+            for w in seg.strip().split()
+        ]
+        if words:
+            parts.append(" ".join(words))
+    return ", ".join(parts)
+
+
+def _qualify_location_with_region(
+    updated_location: str | None,
+    original_location: str | None,
+    *,
+    has_conflict: bool,
+) -> str | None:
+    """Qualify a city answer with its original state/region when consistent (e.g., Austin -> Austin, Texas)."""
+    if not updated_location:
+        return None
+    cand = updated_location.strip()
+    if has_conflict or not original_location:
+        return cand
+
+    orig = original_location.strip()
+    orig_norm = orig.lower()
+    if orig_norm not in _KNOWN_STATES_REGIONS:
+        return cand
+
+    if cand.lower() == orig_norm:
+        return _title_case_place(cand)
+
+    if "," in cand and orig_norm in cand.lower():
+        return _title_case_place(cand)
+
+    if "," not in cand and orig_norm not in cand.lower():
+        mapped_region = _CITY_TO_REGION.get(cand.lower())
+        if mapped_region is None or mapped_region.lower() == orig_norm:
+            return f"{_title_case_place(cand)}, {_title_case_place(orig)}"
+
+    return cand
+
+
 def clarify(state: ScoutState) -> dict:
     """Pause via interrupt() for user answers, then update search fields via LLM."""
     # Keep everything before interrupt() pure and side-effect free because LangGraph
@@ -429,18 +505,24 @@ def clarify(state: ScoutState) -> dict:
         assessment = _heuristic_clarity(role, location)
 
     updated_role = assessment.role or role
-    updated_location = assessment.location or location
+    has_conflict = bool(assessment.has_conflict or assessment.conflicts)
+    updated_location = _qualify_location_with_region(
+        assessment.location or location,
+        location,
+        has_conflict=has_conflict,
+    )
     updated_seniority = assessment.seniority if assessment.seniority is not None else seniority
     updated_work_mode = assessment.work_mode if assessment.work_mode is not None else work_mode
     updated_currency = assessment.currency if assessment.currency is not None else currency
 
-    if assessment.has_conflict or assessment.conflicts:
+    if has_conflict:
         conflict_detail = "; ".join(assessment.conflicts) if assessment.conflicts else "answer contradicted original request"
         notes.append(
             f"clarify conflict detected: {conflict_detail} "
             f"(original role={role!r}, original location={location!r}; "
             f"answers={new_answers!r}; used role={updated_role!r}, location={updated_location!r})"
         )
+    notes.append(f"clarify resolved: role={updated_role!r}, location={updated_location!r}")
 
     next_questions: list[str] = []
     if not assessment.is_clear:
@@ -608,6 +690,14 @@ def plan_search(state: ScoutState) -> dict:
                 break
             if extra not in plan.title_variants:
                 plan.title_variants.append(extra)
+
+    # Keep qualified '<City>, <State>' location from state if planner dropped the state qualifier.
+    if location and (
+        not plan.location
+        or ("," in location and "," not in plan.location)
+        or plan.location.strip().lower() == location.split(",", 1)[0].strip().lower()
+    ):
+        plan.location = location.strip()
 
     plan.broadening_level = retry_count
     plan_dict = plan.model_dump()

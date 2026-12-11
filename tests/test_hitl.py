@@ -67,15 +67,16 @@ def _default_fake_plan(_messages) -> SearchPlan:
 class _FakeLLM:
     """Fake LLM returning IntakeParse, ClarityAssessment, SearchPlan, or tool calls offline."""
 
-    def __init__(self, handler, intake_handler=None):
+    def __init__(self, handler, intake_handler=None, plan_handler=None):
         self._handler = handler
         self._intake_handler = intake_handler or _default_fake_intake
+        self._plan_handler = plan_handler or _default_fake_plan
 
     def with_structured_output(self, schema):
         if schema is IntakeParse:
             return _FakeStructuredRunnable(self._intake_handler)
         if schema is SearchPlan:
-            return _FakeStructuredRunnable(_default_fake_plan)
+            return _FakeStructuredRunnable(self._plan_handler)
         if schema is SkillExtractionBatch:
             return _FakeStructuredRunnable(lambda _m: SkillExtractionBatch(items=[]))
         if schema is BriefNarrative:
@@ -592,3 +593,57 @@ def test_clarify_node_has_no_side_effects_before_interrupt(monkeypatch):
     assert resumed["clarification_answers"] == ["Software Engineer", "Austin"]
     assert resumed["clarification_round"] == 1
     assert sum(1 for n in resumed["run_notes"] if n.startswith("clarify (round 1):")) == 1
+
+
+def test_city_answer_in_state_is_qualified_and_used_in_plan_search(monkeypatch):
+    """'Engineer, Texas' + 'austin' resolves to 'Austin, Texas', logs in run_notes, and feeds plan_search."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What specialization?", "Which city in Texas?"],
+            ),
+            ClarityAssessment(
+                is_clear=True,
+                role="Software Engineer",
+                location="austin",
+                has_conflict=False,
+                conflicts=[],
+                questions=[],
+            ),
+        ]
+    )
+    seen_plan_prompts: list[str] = []
+
+    def _plan_handler(messages):
+        seen_plan_prompts.append(messages[-1].content)
+        return SearchPlan(
+            country="us",
+            title_variants=["Software Engineer", "Backend Engineer", "Full Stack Engineer"],
+            location="Austin",  # Simulate LLM omitting ', Texas'; node must preserve qualified state location.
+        )
+
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(lambda msgs: next(responses), plan_handler=_plan_handler),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-qualify-austin"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(Command(resume=["Software Engineer", "austin"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    assert resumed["location"] == "Austin, Texas"
+    assert any(
+        n.startswith("plan_search:") and "'Austin, Texas'" in n
+        for n in resumed["run_notes"]
+    )
+    assert any("Austin, Texas" in p for p in seen_plan_prompts)
+    assert any("clarify resolved:" in note and "Austin, Texas" in note for note in resumed["run_notes"])
+    assert not any("conflict" in note.lower() for note in resumed["run_notes"])
