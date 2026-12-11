@@ -10,6 +10,8 @@ from pydantic import BaseModel
 
 _ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
+MIN_POSTINGS: int = 30
+
 
 class ConfigError(ValueError):
     """Raised when required configuration or API keys are missing."""

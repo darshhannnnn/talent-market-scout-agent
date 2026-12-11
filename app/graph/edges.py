@@ -1,0 +1,24 @@
+"""Conditional routing functions for the Talent Market Scout graph."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from app.config import MIN_POSTINGS
+from app.graph.state import ScoutState
+
+
+def route_after_assess(state: ScoutState) -> Literal["clarify", "plan_search"]:
+    """Route to clarify when clarification questions exist, otherwise plan_search."""
+    if state.get("clarification_questions"):
+        return "clarify"
+    return "plan_search"
+
+
+def route_after_clean(state: ScoutState) -> Literal["broaden_search", "analyse"]:
+    """Broaden search up to 2 retries when relevant postings fall below MIN_POSTINGS."""
+    relevant = state.get("relevant_count", 0)
+    retries = state.get("retry_count", 0)
+    if relevant < MIN_POSTINGS and retries < 2:
+        return "broaden_search"
+    return "analyse"
