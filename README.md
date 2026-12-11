@@ -104,4 +104,25 @@ pytest -v
 - **Free-tier LLM quotas:** Gemini API free-tier rate/daily request limits can cause throttling (`429`) or timeouts on heavier models; deterministic fallbacks handle outages gracefully.
 
 ## Sample Runs
-_Placeholder: add redacted sample `brief.md` outputs under `outputs/samples/` and link them here after curated benchmark runs._
+
+Two reproducible benchmark runs are stored under `samples/` (generated directly by `python -m app.main ... --save-sample <dir>` with live Gemini and Adzuna calls):
+
+- `samples/clear_request/` — clear one-shot request (`"Data Analyst, Bangalore"`, no clarification interrupt).
+- `samples/ambiguous_request/` — ambiguous request (`"Engineer, Texas"`, triggering human-in-the-loop clarification pause/resume on the same `thread_id`).
+
+Each sample directory contains:
+- `input.txt`: original request string.
+- `questions.json`: clarification questions asked (`[]` when no clarification is needed).
+- `answers.json`: user clarification answers (`[]` when none).
+- `brief.json`: structured `MarketBrief` JSON output.
+- `brief.md`: formatted Markdown market brief.
+- `run_notes.md`: complete readable run notes (filter/cleaning counts, assumptions, failures, batch info).
+- `postings.json`: analysed postings including raw Adzuna records for full traceability.
+- `transcript.txt`: terminal interaction log (prompts, answers, and output paths).
+- `graph_trace.json`: execution metadata (`node_order`, `interrupt_fired`, pause/resume `thread_id`, `retry_count`, and fetched/unique/relevant counts).
+
+### Headline Results (to be populated after live sample runs)
+| Sample | Request | Interrupt Fired | Relevant Postings | Disclosed Salaries | Hiring Outlook |
+| --- | --- | --- | --- | --- | --- |
+| `samples/clear_request` | `Data Analyst, Bangalore` | _pending_ | _pending_ | _pending_ | _pending_ |
+| `samples/ambiguous_request` | `Engineer, Texas` | _pending_ | _pending_ | _pending_ | _pending_ |

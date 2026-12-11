@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
+import json
+import shutil
 import sys
 import uuid
+from pathlib import Path
+from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
@@ -12,42 +17,139 @@ from app.config import ConfigError
 from app.graph.workflow import build_graph
 
 
-def run_scout(request_raw: str | None = None) -> int:
+def _write_sample_bundle(
+    sample_dir: Path,
+    *,
+    query: str,
+    asked_questions: list[str],
+    typed_answers: list[str],
+    final_state: dict[str, Any],
+    transcript_lines: list[str],
+    graph_trace: dict[str, Any],
+) -> None:
+    """Persist reproducible sample artifacts and graph trace to `sample_dir`."""
+    sample_dir.mkdir(parents=True, exist_ok=True)
+    final_report = dict(final_state.get("final_report") or {})
+
+    (sample_dir / "input.txt").write_text(f"{query}\n", encoding="utf-8")
+    (sample_dir / "questions.json").write_text(
+        json.dumps(asked_questions, indent=2), encoding="utf-8"
+    )
+    (sample_dir / "answers.json").write_text(
+        json.dumps(typed_answers, indent=2), encoding="utf-8"
+    )
+
+    for key, filename in (
+        ("brief_json_path", "brief.json"),
+        ("brief_md_path", "brief.md"),
+        ("postings_json_path", "postings.json"),
+    ):
+        src = final_report.get(key)
+        dest = sample_dir / filename
+        if src and Path(src).exists():
+            shutil.copy2(src, dest)
+        elif filename == "brief.json":
+            dest.write_text(json.dumps(final_report, indent=2), encoding="utf-8")
+        elif filename == "postings.json":
+            dest.write_text(
+                json.dumps(final_state.get("postings") or [], indent=2), encoding="utf-8"
+            )
+        else:
+            dest.write_text("", encoding="utf-8")
+
+    run_notes_lines = ["# Run Notes", ""]
+    run_notes_lines.extend(f"- {note}" for note in (final_state.get("run_notes") or []))
+    (sample_dir / "run_notes.md").write_text(
+        "\n".join(run_notes_lines) + "\n", encoding="utf-8"
+    )
+    (sample_dir / "transcript.txt").write_text(
+        "\n".join(transcript_lines) + "\n", encoding="utf-8"
+    )
+    (sample_dir / "graph_trace.json").write_text(
+        json.dumps(graph_trace, indent=2), encoding="utf-8"
+    )
+
+
+def run_scout(
+    request_raw: str | None = None,
+    *,
+    save_sample_dir: str | Path | None = None,
+) -> int:
     """Execute one Talent Market Scout session (interactive or one-shot) and return exit code."""
+    transcript_lines: list[str] = []
+
+    def _emit(line: str = "") -> None:
+        print(line)
+        transcript_lines.append(line)
+
     try:
-        query = (
-            request_raw.strip()
-            if request_raw is not None
-            else input("Enter job market search request (e.g. 'Engineer, Texas'): ").strip()
-        )
+        if request_raw is not None:
+            query = request_raw.strip()
+        else:
+            prompt_text = "Enter job market search request (e.g. 'Engineer, Texas'): "
+            query = input(prompt_text).strip()
+            transcript_lines.append(f"{prompt_text}{query}")
+
         if not query:
             print("Error: search request must not be empty.", file=sys.stderr)
             return 1
 
         thread_id = str(uuid.uuid4())
-        print(f"Thread ID: {thread_id}")
+        _emit(f"Thread ID: {thread_id}")
 
         app = build_graph(checkpointer=MemorySaver())
         config = {"configurable": {"thread_id": thread_id}}
-        result = app.invoke({"request_raw": query}, config=config)
 
-        while "__interrupt__" in result:
-            interrupt_obj = result["__interrupt__"][0]
-            payload = interrupt_obj.value if hasattr(interrupt_obj, "value") else interrupt_obj
-            questions = (
-                payload.get("questions", []) if isinstance(payload, dict) else [str(payload)]
-            )
+        node_order: list[str] = []
+        asked_questions: list[str] = []
+        typed_answers: list[str] = []
+        interrupt_fired = False
+        pause_thread_ids: list[str] = []
+        resume_thread_ids: list[str] = []
 
-            print("\nClarification needed:")
-            answers: list[str] = []
-            for idx, question in enumerate(questions, start=1):
-                print(f"  {idx}. {question}")
-                answer = input(f"Answer {idx}: ").strip()
-                answers.append(answer)
+        pending_payload: Any = {"request_raw": query}
+        while pending_payload is not None:
+            interrupted_questions: list[str] | None = None
+            for update in app.stream(pending_payload, config=config, stream_mode="updates"):
+                if "__interrupt__" in update:
+                    interrupt_fired = True
+                    pause_thread_ids.append(thread_id)
+                    interrupt_obj = update["__interrupt__"][0]
+                    payload = (
+                        interrupt_obj.value
+                        if hasattr(interrupt_obj, "value")
+                        else interrupt_obj
+                    )
+                    interrupted_questions = (
+                        list(payload.get("questions", []))
+                        if isinstance(payload, dict)
+                        else [str(payload)]
+                    )
+                    break
+                for node_name in update.keys():
+                    node_order.append(node_name)
 
-            result = app.invoke(Command(resume=answers), config=config)
+            if interrupted_questions is not None:
+                _emit("\nClarification needed:")
+                round_answers: list[str] = []
+                for idx, question in enumerate(interrupted_questions, start=1):
+                    _emit(f"  {idx}. {question}")
+                    asked_questions.append(question)
+                    ans_prompt = f"Answer {idx}: "
+                    answer = input(ans_prompt).strip()
+                    transcript_lines.append(f"{ans_prompt}{answer}")
+                    round_answers.append(answer)
+                    typed_answers.append(answer)
 
-        print(
+                resume_thread_ids.append(thread_id)
+                pending_payload = Command(resume=round_answers)
+            else:
+                pending_payload = None
+
+        snapshot = app.get_state(config)
+        result: dict[str, Any] = dict(snapshot.values)
+
+        _emit(
             f"\nCompleted search for role={result.get('role')!r}, "
             f"location={result.get('location')!r}, "
             f"work_mode={result.get('work_mode')!r}, "
@@ -58,21 +160,48 @@ def run_scout(request_raw: str | None = None) -> int:
 
         top_skills = ((result.get("analysis") or {}).get("skills") or {}).get("skills") or []
         if top_skills:
-            print("\nTop 10 skills:")
+            _emit("\nTop 10 skills:")
             for idx, item in enumerate(top_skills[:10], start=1):
-                print(f"  {idx}. {item['skill']}: {item['count']} ({item['pct']}%)")
+                _emit(f"  {idx}. {item['skill']}: {item['count']} ({item['pct']}%)")
 
         final_report = result.get("final_report") or {}
         if final_report.get("output_dir"):
-            print("\nOutput artifacts:")
-            print(f"  dir:      {final_report.get('output_dir')}")
-            print(f"  brief.md: {final_report.get('brief_md_path')}")
-            print(f"  brief.json: {final_report.get('brief_json_path')}")
-            print(f"  postings.json: {final_report.get('postings_json_path')}")
+            _emit("\nOutput artifacts:")
+            _emit(f"  dir:      {final_report.get('output_dir')}")
+            _emit(f"  brief.md: {final_report.get('brief_md_path')}")
+            _emit(f"  brief.json: {final_report.get('brief_json_path')}")
+            _emit(f"  postings.json: {final_report.get('postings_json_path')}")
 
-        print("\nRun notes:")
+        _emit("\nRun notes:")
         for note in result.get("run_notes", []):
-            print(f"  - {note}")
+            _emit(f"  - {note}")
+
+        if save_sample_dir is not None:
+            sample_path = Path(save_sample_dir)
+            graph_trace = {
+                "node_order": node_order,
+                "interrupt_fired": interrupt_fired,
+                "thread_id": thread_id,
+                "pause_thread_id": pause_thread_ids[0] if pause_thread_ids else None,
+                "resume_thread_id": resume_thread_ids[-1] if resume_thread_ids else None,
+                "pause_thread_ids": pause_thread_ids,
+                "resume_thread_ids": resume_thread_ids,
+                "retry_count": int(result.get("retry_count") or 0),
+                "fetched_count": int(result.get("fetched_count") or 0),
+                "unique_count": int(result.get("unique_count") or 0),
+                "relevant_count": int(result.get("relevant_count") or 0),
+            }
+            _write_sample_bundle(
+                sample_path,
+                query=query,
+                asked_questions=asked_questions,
+                typed_answers=typed_answers,
+                final_state=result,
+                transcript_lines=transcript_lines,
+                graph_trace=graph_trace,
+            )
+            print(f"\nSample bundle saved to: {sample_path}")
+
         return 0
     except KeyboardInterrupt:
         print("\nAborted by user.", file=sys.stderr)
@@ -87,9 +216,24 @@ def run_scout(request_raw: str | None = None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Parse CLI arguments and run Talent Market Scout."""
-    args = sys.argv[1:] if argv is None else argv
-    request_raw = " ".join(args).strip() if args else None
-    return run_scout(request_raw)
+    parser = argparse.ArgumentParser(
+        prog="python -m app.main",
+        description="Run the Talent Market Scout agent.",
+    )
+    parser.add_argument(
+        "request",
+        nargs="*",
+        help="Optional job market search request (runs interactively when omitted).",
+    )
+    parser.add_argument(
+        "--save-sample",
+        dest="save_sample",
+        default=None,
+        help="Directory to save reproducible sample artifacts.",
+    )
+    parsed = parser.parse_args(argv)
+    request_raw = " ".join(parsed.request).strip() if parsed.request else None
+    return run_scout(request_raw, save_sample_dir=parsed.save_sample)
 
 
 if __name__ == "__main__":
