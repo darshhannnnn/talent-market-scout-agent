@@ -1,4 +1,4 @@
-# Talent Market Scout Architecture (Stub Skeleton)
+# Talent Market Scout Architecture
 
 ## Workflow Diagram
 
@@ -48,3 +48,10 @@ flowchart TD
 | `analysis` | `dict` | Aggregated salary, skill, and market metrics |
 | `final_report` | `dict` | Formatted output brief and rendered artifacts |
 | `run_notes` | `Annotated[list[str], operator.add]` | Append-only execution trace notes |
+
+## Design Decisions
+
+1. **Human-in-the-loop pause:** The graph pauses at the `clarify` node via `interrupt(...)` and resumes with `Command(resume=...)` on the same `thread_id` backed by a `MemorySaver` checkpointer.
+2. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
+3. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
+4. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
