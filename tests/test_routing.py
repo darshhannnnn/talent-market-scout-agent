@@ -34,7 +34,7 @@ def _mock_search_tool(monkeypatch, per_call_count: int) -> None:
                 {
                     "id": f"mock-{counter['n']}-{i}",
                     "title": args.get("what", "Role"),
-                    "company": "MockCo",
+                    "company": f"MockCo-{counter['n']}-{i}",
                     "location": args.get("where", "City"),
                 }
                 for i in range(per_call_count)

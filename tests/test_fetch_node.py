@@ -185,7 +185,7 @@ def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
                     for i, v in enumerate(variants, start=1)
                 ],
             ),
-            # Pass 2: Remaining budget is 100 - (25 + 10 + 25 + 5) = 35; request 50 -> capped at 35.
+            # Pass 2: Remaining budget is 35; LLM requests 50 -> page 2 uses constant page size 25.
             AIMessage(
                 content="",
                 tool_calls=[
@@ -203,6 +203,24 @@ def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
                     }
                 ],
             ),
+            # Pass 3: Fetch page 3 at the same constant page size 25 to cover remaining budget.
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": "Data Analyst",
+                            "where": "Bangalore",
+                            "country": "in",
+                            "page": 3,
+                            "results_per_page": 10,
+                        },
+                        "id": "p3-1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
         ]
     )
     monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
@@ -212,7 +230,8 @@ def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
         ("Junior Data Analyst", 1): 10,
         ("Senior Data Analyst", 1): 25,
         ("BI Analyst", 1): 5,
-        ("Data Analyst", 2): 35,
+        ("Data Analyst", 2): 25,
+        ("Data Analyst", 3): 25,
     }
     recorded_rpps: list[tuple[str, int, int]] = []
 
@@ -250,8 +269,113 @@ def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
         ("Senior Data Analyst", 1, 25),
         ("BI Analyst", 1, 25),
     ]
-    assert recorded_rpps[4] == ("Data Analyst", 2, 35)
-    assert out["fetched_count"] == 100
+    assert recorded_rpps[4] == ("Data Analyst", 2, 25)
+    assert recorded_rpps[5] == ("Data Analyst", 3, 25)
+    assert out["fetched_count"] == 115
+
+
+def test_constant_results_per_page_and_consecutive_pages_mocked_http(monkeypatch):
+    """Every HTTP request for a variant uses constant results_per_page and consecutive pages without gaps."""
+    import app.tools.jobs_api as jobs_api
+    from app.config import AdzunaSettings
+
+    monkeypatch.setattr(
+        jobs_api,
+        "load_adzuna_settings",
+        lambda: AdzunaSettings(
+            adzuna_app_id="test-id",
+            adzuna_app_key="test-key",
+            adzuna_default_country="in",
+        ),
+    )
+
+    variants = ["Data Analyst", "BI Analyst", "SQL Analyst"]  # target=75 -> per_variant_budget=25
+    fake_llm = _FakeToolCallingLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"what": v, "where": "Bangalore", "country": "in", "page": 1, "results_per_page": 50},
+                        "id": f"c1-{i}",
+                        "type": "tool_call",
+                    }
+                    for i, v in enumerate(variants, start=1)
+                ],
+            ),
+            # LLM tries a larger page size and skips page 2 -> code keeps size=25 and page=2, then 3.
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": 4, "results_per_page": 50},
+                        "id": "c2-1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": 3, "results_per_page": 10},
+                        "id": "c3-1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="Done.", tool_calls=[]),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+
+    http_requests: list[tuple[str, str, int]] = []
+
+    class _FakeHTTPResponse:
+        status_code = 200
+
+        def __init__(self, what: str, page: int, rpp: int):
+            self._what = what
+            self._page = page
+            self._rpp = rpp
+
+        def json(self):
+            count = 10 if self._what != "Data Analyst" else self._rpp
+            return {
+                "count": 100,
+                "results": [
+                    {"id": f"{self._what}-p{self._page}-{idx}", "title": self._what}
+                    for idx in range(count)
+                ],
+            }
+
+    def _fake_http_get(url, params=None, timeout=None):
+        page_num = int(url.rstrip("/").split("/")[-1])
+        what = params["what"]
+        rpp = int(params["results_per_page"])
+        http_requests.append((what, page_num, rpp))
+        return _FakeHTTPResponse(what, page_num, rpp)
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_http_get)
+
+    graph_nodes.fetch_postings(
+        {
+            "search_plan": {
+                "country": "in",
+                "title_variants": variants,
+                "location": "Bangalore",
+                "target_postings": 75,
+            }
+        }
+    )
+
+    da_requests = [(page, rpp) for what, page, rpp in http_requests if what == "Data Analyst"]
+    assert [page for page, _ in da_requests] == [1, 2, 3]
+    assert len({rpp for _, rpp in da_requests}) == 1
+    assert da_requests[0][1] == 25
 
 
 def test_fetch_postings_bounded_by_max_tool_rounds(monkeypatch):

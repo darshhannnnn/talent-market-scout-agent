@@ -24,6 +24,8 @@ class ScoutState(TypedDict, total=False):
     unique_count: int  # Postings remaining after deduplication
     relevant_count: int  # Postings matching relevance filters after cleaning
     retry_count: int  # Number of search-broadening retries attempted
+    data_limited: bool  # True when relevant postings stay below MIN_POSTINGS after retries
+    dataset_notes: list[str]  # Caveats about dataset size or coverage limitations
     analysis: dict  # Aggregated salary, skill, and market metrics
     final_report: dict  # Formatted output brief and rendered artifacts
     run_notes: Annotated[list[str], operator.add]  # Append-only execution trace notes

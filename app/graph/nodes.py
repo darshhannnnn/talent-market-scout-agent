@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
-from app.config import load_adzuna_settings
+from app.config import MIN_POSTINGS, load_adzuna_settings
 from app.graph.state import ScoutState
 from app.llm import get_llm
 from app.schemas.clarity import ClarityAssessment, IntakeParse
 from app.schemas.search_plan import SearchPlan
+from app.services.job_cleaning import clean_postings
 from app.tools.jobs_api import search_jobs
 
 MAX_CLARIFICATION_ROUNDS: int = 2
@@ -145,10 +147,11 @@ _FETCH_SYSTEM_PROMPT = (
     "You retrieve live job postings using the search_jobs tool according to the provided SearchPlan.\n"
     "Coverage and budget rules (MUST follow):\n"
     "1. Search page=1 of EVERY title_variant in SearchPlan BEFORE requesting page > 1 for any variant.\n"
-    "2. On the first pass (page=1), split target_postings across variants using "
-    "results_per_page = per_variant_budget (provided in the prompt, capped at 50).\n"
+    "2. ALWAYS use the exact same results_per_page (= per_variant_budget, capped at 50) for ALL pages "
+    "of a variant (never change results_per_page between page 1, page 2, etc.).\n"
     "3. Only AFTER every title_variant has had page=1, if accumulated postings < target_postings, "
-    "fetch page=2+ of the highest-yield variants (those with the largest total_count) using the remaining budget.\n"
+    "fetch consecutive deeper pages (page=2, page=3, ...) of the highest-yield variants "
+    "at that same constant results_per_page.\n"
     "4. Stop calling tools once all variants have had page=1 AND either target_postings is reached "
     "or no high-yield variants have remaining pages."
 )
@@ -643,6 +646,8 @@ def fetch_postings(state: ScoutState) -> dict:
     per_variant_budget = max(1, min(50, target_postings // num_variants))
     expected_keys = {v.lower(): v for v in variants}
     queried_variants: set[str] = set()
+    variant_page_size: dict[str, int] = {}
+    variant_max_page: dict[str, int] = {}
     variant_stats: dict[str, dict[str, Any]] = {
         v: {"pages": set(), "returned": 0, "total_available": 0} for v in variants
     }
@@ -763,6 +768,7 @@ def fetch_postings(state: ScoutState) -> dict:
                     continue
 
                 req_what = str(call_args.get("what") or "").strip()
+                req_key = req_what.lower()
                 req_page = max(1, int(call_args.get("page") or 1))
                 unqueried_now = [v for v in variants if v.lower() not in queried_variants]
 
@@ -782,12 +788,20 @@ def fetch_postings(state: ScoutState) -> dict:
                     )
                     continue
 
-                requested_rpp = min(max(1, int(call_args.get("results_per_page") or per_variant_budget)), 50)
-                if req_page == 1:
-                    enforced_rpp = min(requested_rpp, per_variant_budget)
-                else:
-                    remaining_budget = max(1, target_postings - len(collected_postings))
-                    enforced_rpp = min(requested_rpp, remaining_budget, 50)
+                # Keep page numbering consecutive per variant so changing page sizes/gaps cannot skip items.
+                last_page = variant_max_page.get(req_key, 0)
+                if req_page > last_page + 1:
+                    req_page = last_page + 1
+
+                # Keep results_per_page constant across every page of a given variant.
+                if req_key not in variant_page_size:
+                    requested_rpp = min(
+                        max(1, int(call_args.get("results_per_page") or per_variant_budget)),
+                        50,
+                    )
+                    variant_page_size[req_key] = min(requested_rpp, per_variant_budget)
+                enforced_rpp = variant_page_size[req_key]
+                variant_max_page[req_key] = max(last_page, req_page)
 
                 result = _run_and_record(
                     what=req_what,
@@ -872,35 +886,205 @@ def fetch_postings(state: ScoutState) -> dict:
 
 
 def clean_dedupe(state: ScoutState) -> dict:
-    """Stub cleaning and deduplication step computing unique and relevant counts."""
-    postings = state.get("postings", [])
-    count = len(postings)
+    """Normalize, deduplicate, and filter accumulated postings via pure-Python cleaning."""
+    raw_postings = list(state.get("postings") or [])
+    plan = dict(state.get("search_plan") or {})
+    role = state.get("role")
+    retry_count = state.get("retry_count", 0)
+
+    relevant_postings, stats = clean_postings(raw_postings, plan, role=role)
+    relevant_count = stats["relevant_count"]
+
+    data_limited = False
+    dataset_notes: list[str] = []
+    if relevant_count < MIN_POSTINGS and retry_count >= 2:
+        data_limited = True
+        if relevant_count == 0:
+            dataset_notes.append(
+                "No relevant postings found after 2 broadening attempts: results are directional with no market data."
+            )
+        else:
+            dataset_notes.append(
+                f"Only {relevant_count} relevant postings found after 2 broadening attempts: results are directional."
+            )
+
+    notes = [
+        "clean_dedupe: "
+        f"fetched={stats['fetched_count']}, unique={stats['unique_count']}, "
+        f"relevant={stats['relevant_count']}, duplicates_removed={stats['duplicates_removed']}, "
+        f"irrelevant_removed={stats['irrelevant_removed']}, missing_title={stats['missing_title']}, "
+        f"missing_company={stats['missing_company']}, missing_date={stats['missing_date']}"
+    ]
+    if dataset_notes:
+        notes.extend(f"clean_dedupe caveat: {note}" for note in dataset_notes)
+
     return {
-        "unique_count": count,
-        "relevant_count": count,
-        "run_notes": [f"clean_dedupe: unique_count={count}, relevant_count={count}"],
+        "postings": relevant_postings,
+        "fetched_count": stats["fetched_count"],
+        "unique_count": stats["unique_count"],
+        "relevant_count": relevant_count,
+        "data_limited": data_limited,
+        "dataset_notes": dataset_notes,
+        "run_notes": notes,
     }
 
 
+_DROP_MODIFIERS: frozenset[str] = frozenset(
+    {
+        "senior",
+        "sr",
+        "junior",
+        "jr",
+        "lead",
+        "staff",
+        "principal",
+        "mid",
+        "entry",
+        "associate",
+        "remote",
+        "hybrid",
+        "onsite",
+        "on-site",
+        "wfh",
+    }
+)
+
+_CITY_TO_REGION: dict[str, str] = {
+    "pune": "Maharashtra",
+    "mumbai": "Maharashtra",
+    "bangalore": "Karnataka",
+    "bengaluru": "Karnataka",
+    "hyderabad": "Telangana",
+    "chennai": "Tamil Nadu",
+    "kolkata": "West Bengal",
+    "delhi": "Delhi NCR",
+    "new delhi": "Delhi NCR",
+    "noida": "Uttar Pradesh",
+    "gurgaon": "Haryana",
+    "gurugram": "Haryana",
+    "austin": "Texas",
+    "dallas": "Texas",
+    "houston": "Texas",
+    "san francisco": "California",
+    "los angeles": "California",
+    "seattle": "Washington",
+    "new york": "New York",
+    "boston": "Massachusetts",
+    "chicago": "Illinois",
+    "london": "United Kingdom",
+    "manchester": "United Kingdom",
+}
+
+_COUNTRY_NAMES: dict[str, str] = {
+    "in": "India",
+    "us": "United States",
+    "gb": "United Kingdom",
+    "ca": "Canada",
+    "au": "Australia",
+    "de": "Germany",
+    "fr": "France",
+    "sg": "Singapore",
+}
+
+
+def _strip_modifiers(text: str, extra_words: set[str]) -> str:
+    tokens = [
+        tok
+        for tok in text.split()
+        if tok.lower().strip(",/-") not in _DROP_MODIFIERS
+        and tok.lower().strip(",/-") not in extra_words
+    ]
+    return re.sub(r"\s+", " ", " ".join(tokens)).strip()
+
+
+def _broaden_variants_round_1(
+    variants: list[str],
+    role: str | None,
+    seniority: str | None,
+    work_mode: str | None,
+) -> list[str]:
+    extra: set[str] = set()
+    for val in (seniority, work_mode):
+        if val:
+            extra.update(w.lower() for w in val.split())
+
+    broadened: list[str] = []
+    seen: set[str] = set()
+
+    def _add(candidate: str) -> None:
+        cleaned = candidate.strip()
+        if cleaned and cleaned.lower() not in seen:
+            seen.add(cleaned.lower())
+            broadened.append(cleaned)
+
+    for variant in variants:
+        _add(_strip_modifiers(variant, extra))
+
+    base_role = _strip_modifiers(role or "", extra) or (broadened[0] if broadened else "")
+    if base_role:
+        _add(base_role)
+        words = base_role.split()
+        if len(words) >= 3:
+            _add(" ".join(words[1:]))
+            _add(f"{words[0]} {words[-1]}")
+            _add(words[-1])
+        elif len(words) == 2:
+            _add(f"{words[0]} Specialist")
+            _add(words[-1])
+
+    return broadened[:5]
+
+
+def _broaden_location_round_2(location: str, country: str) -> str:
+    loc = location.strip()
+    if "," in loc:
+        broader = loc.split(",", 1)[1].strip()
+        if broader and broader.lower() != loc.lower():
+            return broader
+    mapped = _CITY_TO_REGION.get(loc.lower())
+    if mapped and mapped.lower() != loc.lower():
+        return mapped
+    nationwide = _COUNTRY_NAMES.get(country.lower(), country.upper())
+    return nationwide if nationwide.lower() != loc.lower() else loc
+
+
 def broaden_search(state: ScoutState) -> dict:
-    """Increment retry_count and widen SearchPlan parameters for another fetch pass."""
+    """Deterministically widen SearchPlan for round 1 (variants/age) and round 2 (location/age)."""
     next_retry = state.get("retry_count", 0) + 1
     plan = dict(state.get("search_plan") or {})
-    plan["broadening_level"] = next_retry
-    plan["max_days_old"] = min(90, max(int(plan.get("max_days_old") or 30), 30) + 30)
+    old_variants = list(plan.get("title_variants") or [])
+    old_days = int(plan.get("max_days_old") or 30)
+    old_location = str(plan.get("location") or state.get("location") or "")
+    country = str(plan.get("country") or _infer_country_code(old_location))
 
-    base_role = (state.get("role") or "").strip()
-    variants = list(plan.get("title_variants") or [])
-    if base_role and base_role not in variants:
-        variants.insert(0, base_role)
-    plan["title_variants"] = variants[:5]
+    plan["broadening_level"] = next_retry
+    changes: list[str] = [f"broadening_level={next_retry}"]
+
+    if next_retry == 1:
+        new_variants = _broaden_variants_round_1(
+            old_variants,
+            state.get("role"),
+            plan.get("seniority") or state.get("seniority"),
+            plan.get("work_mode") or state.get("work_mode"),
+        )
+        plan["title_variants"] = new_variants
+        plan["seniority"] = None
+        plan["work_mode"] = None
+        plan["max_days_old"] = max(old_days, 60)
+        changes.append("dropped seniority/work_mode from title_variants and added generic variants")
+        changes.append(f"title_variants: {old_variants!r} -> {new_variants!r}")
+        changes.append(f"max_days_old: {old_days} -> {plan['max_days_old']}")
+    else:
+        new_location = _broaden_location_round_2(old_location, country)
+        plan["location"] = new_location
+        plan["max_days_old"] = max(old_days, 90)
+        changes.append(f"location: {old_location!r} -> {new_location!r}")
+        changes.append(f"max_days_old: {old_days} -> {plan['max_days_old']}")
 
     return {
         "retry_count": next_retry,
         "search_plan": plan,
-        "run_notes": [
-            f"broaden_search: incremented retry_count to {next_retry}, max_days_old={plan['max_days_old']}"
-        ],
+        "run_notes": [f"broaden_search (round {next_retry}): " + "; ".join(changes)],
     }
 
 
@@ -911,11 +1095,13 @@ def analyse(state: ScoutState) -> dict:
         "relevant_count": relevant,
         "role": state.get("role"),
         "location": state.get("location"),
+        "data_limited": bool(state.get("data_limited", False)),
+        "dataset_notes": list(state.get("dataset_notes") or []),
         "stub": True,
     }
     return {
         "analysis": analysis,
-        "run_notes": [f"analyse: analyzed {relevant} posting(s)"],
+        "run_notes": [f"analyse: analyzed {relevant} posting(s) (data_limited={analysis['data_limited']})"],
     }
 
 

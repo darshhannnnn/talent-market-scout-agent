@@ -86,11 +86,12 @@ def _offline_search_tool(monkeypatch):
         name = "search_jobs"
 
         def invoke(self, args):
+            role_title = args.get("what", "Role")
             batch = [
                 {
                     "id": f"hitl-{i}",
-                    "title": args.get("what", "Role"),
-                    "company": "MockCo",
+                    "title": role_title,
+                    "company": f"MockCo-{i}",
                     "location": args.get("where", "City"),
                 }
                 for i in range(MIN_POSTINGS)
