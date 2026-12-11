@@ -6,42 +6,36 @@ import sys
 from pathlib import Path
 
 import httpx
-from langchain_google_genai import ChatGoogleGenerativeAI
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.config import ConfigError, load_adzuna_settings, load_llm_settings
+from app.config import ConfigError, load_adzuna_settings
+from app.llm import get_llm
 
 
 def check_llm() -> bool:
     """Make one tiny LLM call via langchain-google-genai and print the reply."""
     print("[1/2] Testing Gemini LLM connection...")
     try:
-        cfg = load_llm_settings()
+        llm = get_llm(request_timeout=30.0, max_retries=2, max_tokens=512)
     except ConfigError as exc:
         print(f"LLM check skipped/failed: {exc}")
         return False
 
     try:
-        llm = ChatGoogleGenerativeAI(
-            model=cfg.llm_model,
-            api_key=cfg.google_api_key,
-            max_tokens=512,
-            retries=2,
-            request_timeout=60.0,
-        )
         response = llm.invoke("Reply with exactly: OK")
         reply = response.text or response.content
-        print(f"LLM model: {cfg.llm_model}")
+        print(f"LLM model: {llm.model}")
         print(f"LLM reply: {reply}")
         return True
     except TimeoutError:
         print("LLM error: request timed out.")
         return False
     except Exception as exc:
-        print(f"LLM error ({type(exc).__name__}): {exc}")
+        msg = str(exc).splitlines()[0][:240]
+        print(f"LLM error ({type(exc).__name__}): {msg}")
         return False
 
 
