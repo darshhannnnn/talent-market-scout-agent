@@ -1,0 +1,107 @@
+# Talent Market Scout
+
+An interactive LangGraph + Gemini + Adzuna talent market intelligence agent that clarifies ambiguous hiring requests via human-in-the-loop (HITL) interrupts, retrieves live job postings, cleans and deduplicates records, computes demand/salary/skill analytics, and renders auditable JSON and Markdown market briefs.
+
+## Table of Contents
+- [Objective](#objective)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Setup](#setup)
+- [API Key Configuration](#api-key-configuration)
+- [Running the Agent](#running-the-agent)
+- [Running Tests](#running-tests)
+- [Outputs & Caching](#outputs--caching)
+- [Known Limitations](#known-limitations)
+- [Sample Runs](#sample-runs)
+
+## Objective
+Turn a free-form hiring query (for example, `"Data Analyst, Bangalore"` or `"Engineer, Texas"`) into a reproducible, fact-checked market brief grounded strictly in retrieved Adzuna postings, with explicit confidence ratings and full posting-level traceability.
+
+## Features
+- **Natural-language intake & HITL clarification:** Parses `role`, `location`, `seniority`, `work_mode`, and `currency`; pauses with LangGraph `interrupt()` when discipline or city is ambiguous and resumes on the same `thread_id` (capped at 2 clarification rounds).
+- **Tool-calling Adzuna retrieval:** Plans search variants (`SearchPlan`) and executes `search_jobs` across all variants with constant per-variant page sizes, exponential backoff, and optional on-disk caching.
+- **Deterministic cleaning & broadening:** Normalizes postings, deduplicates by Adzuna ID and `(title, company, location)`, filters irrelevant titles, and broadens queries up to 2 rounds if relevant volume is below `MIN_POSTINGS = 30`.
+- **Market analytics:** Pure-Python demand/recency/employer concentration, annual salary normalization with plausibility bounds and optional currency conversion, and batched hybrid (LLM + keyword/alias) skill extraction.
+- **Validated deliverables:** Generates `brief.json`, `brief.md`, and `postings.json` with number-verified narrative text, per-insight confidence levels, a rule-based hiring outlook, and full run notes.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User / CLI] --> LG[LangGraph StateGraph]
+    LG --> GEM[Google Gemini LLM]
+    LG --> ADZ[Adzuna Jobs API]
+    LG --> SVC[Services: cleaning, demand, salary, skills]
+    SVC --> OUT[JSON & Markdown Outputs]
+```
+
+**Graph flow (`app/graph/workflow.py`):**
+- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings) -> analyse -> write_brief -> render_outputs -> END`
+- **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `analysis`, `final_report`, and append-only `run_notes`.
+
+See [docs/architecture.md](docs/architecture.md) for the full Mermaid workflow diagram, design decisions, and retry/loop bounds.
+
+## Setup
+Requires **Python 3.11+** (tested on Python 3.12).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## API Key Configuration
+1. **Google Gemini API key:** Create a key in Google AI Studio (`https://aistudio.google.com/`).
+2. **Adzuna API credentials:** Register for an `app_id` and `app_key` at the Adzuna Developer Portal (`https://developer.adzuna.com/`).
+3. Copy `.env.example` to `.env` and populate your keys:
+
+```bash
+cp .env.example .env
+```
+
+Variables in `.env.example`:
+- `GOOGLE_API_KEY` — Google Gemini API key
+- `ADZUNA_APP_ID` — Adzuna application ID
+- `ADZUNA_APP_KEY` — Adzuna application key
+- `LLM_MODEL` — Gemini model ID (default: `gemini-3.1-flash-lite`)
+- `ADZUNA_DEFAULT_COUNTRY` — Default two-letter Adzuna country code (default: `in`)
+- `ADZUNA_CACHE` — Enable/disable on-disk Adzuna response cache (`true` / `false`, default: `true`)
+- `ADZUNA_CACHE_TTL_HOURS` — Cache TTL in hours (default: `24`)
+
+Verify connectivity before running the full pipeline:
+```bash
+python scripts/check_connections.py
+```
+
+## Running the Agent
+**One-shot mode:**
+```bash
+python -m app.main "Data Analyst, Bangalore"
+```
+
+**Interactive mode (supports HITL clarification pause/resume):**
+```bash
+python -m app.main
+```
+(`python scripts/run_cli.py` is also supported and delegates to `app.main`.)
+
+## Running Tests
+All unit and integration tests run completely offline using mocked HTTP and fake LLMs:
+```bash
+pytest -v
+```
+
+## Outputs & Caching
+- **Deliverables:** Each run writes `brief.json`, `brief.md`, and `postings.json` (retaining raw Adzuna records) under `outputs/<YYYYMMDD_HHMMSS>_<slug>/` (ignored by git except `outputs/samples/`).
+- **Response cache:** Successful non-empty Adzuna responses are cached under `.cache/adzuna/` (ignored by git) when `ADZUNA_CACHE=true`. Cached responses are flagged in `run_notes` with their `fetched_at` timestamp and noted in brief limitations so cached data is never presented as fresh.
+
+## Known Limitations
+- **Truncated descriptions:** Adzuna API listings return short description snippets rather than full job descriptions, so extracted skill frequencies represent a lower bound.
+- **Low pay disclosure:** Many postings omit salary figures (`salary_min`/`salary_max` missing), and Adzuna-predicted salaries (`salary_is_predicted`) are excluded from disclosed pay statistics; salary confidence is marked `Low` when `n_disclosed < 10`.
+- **Salaries only for disclosing postings:** Compensation bands reflect only postings that explicitly disclose pay and may carry disclosure bias.
+- **Demand-side outlook proxy:** `HiringOutlook` is computed solely from job posting signals (volume, employer breadth, recency, dispersion, disclosure rate) without candidate-supply or applicant-volume data.
+- **Adzuna free-tier call limits:** Account-specific per-minute, daily, and monthly quotas apply on Adzuna free keys (see your Adzuna developer dashboard).
+- **Free-tier LLM quotas:** Gemini API free-tier rate/daily request limits can cause throttling (`429`) or timeouts on heavier models; deterministic fallbacks handle outages gracefully.
+
+## Sample Runs
+_Placeholder: add redacted sample `brief.md` outputs under `outputs/samples/` and link them here after curated benchmark runs._

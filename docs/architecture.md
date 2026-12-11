@@ -59,6 +59,8 @@ flowchart TD
 | `unique_count` | `int` | Postings remaining after deduplication |
 | `relevant_count` | `int` | Postings matching relevance filters after cleaning |
 | `retry_count` | `int` | Number of search-broadening retries attempted |
+| `data_limited` | `bool` | True when relevant postings stay below `MIN_POSTINGS` after retries |
+| `dataset_notes` | `list[str]` | Caveats about dataset size or coverage limitations |
 | `analysis` | `dict` | Aggregated salary, skill, and market metrics |
 | `final_report` | `dict` | Formatted output brief and rendered artifacts |
 | `run_notes` | `Annotated[list[str], operator.add]` | Append-only execution trace notes |
@@ -70,3 +72,18 @@ flowchart TD
 3. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
 4. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
 5. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
+
+## Retry & Loop Bounds
+
+Every loop and retry in `app/` is explicitly bounded:
+
+| Component | Symbol / Location | Bound |
+|---|---|---|
+| Clarification HITL loop | `MAX_CLARIFICATION_ROUNDS = 2` (`app/graph/nodes.py`, `route_after_clarify` in `app/graph/edges.py`) | Max 2 rounds; assumes defaults after round 2 |
+| Broadening refetch loop | `route_after_clean` (`app/graph/edges.py`) | Max 2 retries (`retry_count < 2`) |
+| LLM tool-calling fetch loop | `MAX_TOOL_ROUNDS = 6` (`app/graph/nodes.py`) | Max 6 LLM tool rounds per fetch pass |
+| Adzuna HTTP retries | `_MAX_ATTEMPTS = 3` (`app/tools/jobs_api.py`) | Max 3 attempts with exponential backoff (`1s`, `2s`) on 429/5xx/timeout |
+| Gemini client retries | `max_retries = 2` (`app/llm.py`) | Max 2 client retries (`request_timeout = 30.0s`) |
+| Skill extraction batch loop | `BATCH_SIZE = 200` (`app/config.py`, `app/services/skill_analysis.py`) | Finite chunks of <= 200 postings; max 2 attempts (1 retry) per batch |
+| Brief narrative validation loop | `write_brief` (`app/graph/nodes.py`) | Max 3 attempts (1 initial + 2 retries) before deterministic template fallback |
+| Employer suffix stripping | `normalize_employer_name` (`app/services/demand_analysis.py`) | Bounded by `len(tokens)` of the employer name |
