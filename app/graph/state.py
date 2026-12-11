@@ -15,7 +15,8 @@ class ScoutState(TypedDict, total=False):
     seniority: str | None  # Target seniority level if specified
     work_mode: str | None  # Preferred work arrangement (remote, hybrid, onsite)
     currency: str | None  # Target currency code for salary reporting
-    clarification_questions: list[str]  # Follow-up questions when request is ambiguous
+    clarification_questions: list[str]  # Pending follow-up questions when request is ambiguous
+    asked_questions: list[str]  # All clarification questions asked across clarify rounds
     clarification_answers: list[str]  # User responses to clarification questions
     clarification_round: int  # Number of clarification rounds completed (max 2)
     search_plan: dict  # Structured search parameters and broadening metadata

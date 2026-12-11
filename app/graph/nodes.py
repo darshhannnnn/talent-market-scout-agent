@@ -368,6 +368,7 @@ def assess_clarity(state: ScoutState) -> dict:
         "role": effective_role,
         "location": effective_location,
         "clarification_questions": questions,
+        "asked_questions": [],
         "run_notes": notes,
     }
     if assessment.seniority is not None:
@@ -389,6 +390,7 @@ def clarify(state: ScoutState) -> dict:
     new_answers = _normalize_answers(raw_answers)
     existing_answers = list(state.get("clarification_answers") or [])
     all_answers = existing_answers + new_answers
+    asked_questions = list(state.get("asked_questions") or []) + questions
     next_round = state.get("clarification_round", 0) + 1
 
     role = state.get("role")
@@ -475,6 +477,7 @@ def clarify(state: ScoutState) -> dict:
         "currency": updated_currency,
         "clarification_answers": all_answers,
         "clarification_questions": next_questions,
+        "asked_questions": asked_questions,
         "clarification_round": next_round,
         "run_notes": notes,
     }
@@ -1341,9 +1344,12 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
         if any(tok in n.lower() for tok in ("failed", "fallback", "error", "conflict"))
     ]
 
+    asked_questions = list(
+        state.get("asked_questions") or state.get("clarification_questions") or []
+    )
     run_notes_model = RunNotes(
         original_request=state.get("request_raw", ""),
-        clarification_questions=list(state.get("clarification_questions") or []),
+        clarification_questions=asked_questions,
         clarification_answers=list(state.get("clarification_answers") or []),
         postings_fetched=fetched_count,
         postings_analysed=relevant_count,
@@ -1579,8 +1585,18 @@ def _format_brief_markdown(brief: MarketBrief) -> str:
     lines.append(f"- **Original Request:** {rn.original_request}")
     lines.append(f"- **Postings Fetched / Analysed:** {rn.postings_fetched} / {rn.postings_analysed}")
     lines.append(f"- **Data Limited:** {rn.data_limited}")
-    if rn.clarification_answers:
-        lines.append(f"- **Clarification Answers:** {rn.clarification_answers}")
+    q_display = (
+        "; ".join(rn.clarification_questions)
+        if rn.clarification_questions
+        else "None, request was clear"
+    )
+    a_display = (
+        "; ".join(rn.clarification_answers)
+        if rn.clarification_answers
+        else "None, request was clear"
+    )
+    lines.append(f"- **Clarification Questions:** {q_display}")
+    lines.append(f"- **Clarification Answers:** {a_display}")
     if rn.assumptions:
         lines.append("- **Assumptions:**")
         for a in rn.assumptions:

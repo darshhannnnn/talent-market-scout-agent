@@ -304,3 +304,35 @@ def test_render_outputs_json_roundtrip_and_markdown_sections(monkeypatch, tmp_pa
         "## Run Notes & Methodology",
     ):
         assert heading in md_text
+    assert "**Clarification Questions:** None, request was clear" in md_text
+    assert "**Clarification Answers:** None, request was clear" in md_text
+    assert roundtripped.run_notes.clarification_questions == []
+    assert roundtripped.run_notes.clarification_answers == []
+
+
+def test_render_outputs_preserves_clarification_questions_and_answers(monkeypatch, tmp_path):
+    """Clarification questions and answers appear in both brief.json and brief.md."""
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: (_ for _ in ()).throw(RuntimeError("offline")))
+
+    state = _sample_state(35)
+    state["asked_questions"] = ["Which specialization?", "Which city in Texas?"]
+    state["clarification_answers"] = ["Software Engineer", "Austin"]
+    brief_out = graph_nodes.write_brief(state)
+    state["final_report"] = brief_out["final_report"]
+
+    rendered = graph_nodes.render_outputs(state)
+    report = rendered["final_report"]
+    brief_json = Path(report["brief_json_path"])
+    brief_md = Path(report["brief_md_path"])
+
+    roundtripped = MarketBrief.model_validate_json(brief_json.read_text(encoding="utf-8"))
+    assert roundtripped.run_notes.clarification_questions == [
+        "Which specialization?",
+        "Which city in Texas?",
+    ]
+    assert roundtripped.run_notes.clarification_answers == ["Software Engineer", "Austin"]
+
+    md_text = brief_md.read_text(encoding="utf-8")
+    assert "**Clarification Questions:** Which specialization?; Which city in Texas?" in md_text
+    assert "**Clarification Answers:** Software Engineer; Austin" in md_text
