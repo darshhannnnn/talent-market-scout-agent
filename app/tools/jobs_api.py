@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import httpx
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from app.config import ConfigError, load_adzuna_settings
+from app.config import ConfigError, load_adzuna_cache_settings, load_adzuna_settings
 
 _ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 _REQUEST_TIMEOUT_SECONDS = 20.0
 _MAX_ATTEMPTS = 3
 _BACKOFF_BASE_SECONDS = 1.0
+CACHE_DIR: Path = Path(__file__).resolve().parent.parent.parent / ".cache" / "adzuna"
 
 
 class SearchJobsInput(BaseModel):
@@ -114,6 +119,109 @@ def _error_payload(
     }
 
 
+def _cache_key(
+    *,
+    country: str,
+    what: str,
+    where: str,
+    max_days_old: int,
+    page: int,
+    results_per_page: int,
+) -> str:
+    payload = json.dumps(
+        {
+            "country": country.strip().lower(),
+            "what": what.strip(),
+            "where": where.strip(),
+            "max_days_old": int(max_days_old),
+            "page": int(page),
+            "results_per_page": int(results_per_page),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _read_cached_response(cache_path: Path, ttl_hours: float) -> tuple[dict[str, Any], str] | None:
+    if not cache_path.exists():
+        return None
+    try:
+        cached_blob = json.loads(cache_path.read_text(encoding="utf-8"))
+        fetched_at_str = str(cached_blob["fetched_at"])
+        raw_response = cached_blob["response"]
+        if not isinstance(raw_response, dict):
+            return None
+        fetched_dt = datetime.fromisoformat(fetched_at_str.replace("Z", "+00:00"))
+        if fetched_dt.tzinfo is None:
+            fetched_dt = fetched_dt.replace(tzinfo=timezone.utc)
+        age_seconds = (datetime.now(timezone.utc) - fetched_dt).total_seconds()
+        if age_seconds > ttl_hours * 3600.0:
+            return None
+        return raw_response, fetched_at_str
+    except Exception:
+        return None
+
+
+def _write_cached_response(
+    cache_path: Path,
+    raw_response: dict[str, Any],
+    fetched_at_str: str,
+    query_meta: dict[str, Any],
+) -> None:
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(
+            json.dumps(
+                {
+                    "fetched_at": fetched_at_str,
+                    "query": query_meta,
+                    "response": raw_response,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    except OSError:
+        # Cache write errors must never break job retrieval.
+        pass
+
+
+def _build_success_payload(
+    *,
+    data: dict[str, Any],
+    country_code: str,
+    page: int,
+    what: str,
+    where: str,
+    cached: bool,
+    fetched_at: str,
+) -> dict[str, Any]:
+    raw_results = data.get("results") or []
+    postings: list[dict[str, Any]] = []
+    skipped_malformed = 0
+    for record in raw_results:
+        normalized = _normalize_record(record)
+        if normalized is None:
+            skipped_malformed += 1
+        else:
+            postings.append(normalized)
+
+    return {
+        "ok": True,
+        "status_code": 200,
+        "country": country_code,
+        "page": page,
+        "what": what,
+        "where": where,
+        "cached": cached,
+        "fetched_at": fetched_at,
+        "total_count": int(data.get("count") or 0),
+        "returned_count": len(postings),
+        "skipped_malformed": skipped_malformed,
+        "postings": postings,
+    }
+
+
 @tool("search_jobs", args_schema=SearchJobsInput)
 def search_jobs(
     what: str,
@@ -129,6 +237,32 @@ def search_jobs(
     salary_min, salary_max, salary_is_predicted, created, description, redirect_url, and raw.
     """
     country_code = country.strip().lower()
+    capped_rpp = min(max(1, results_per_page), 50)
+    cache_enabled, ttl_hours = load_adzuna_cache_settings()
+    cache_digest = _cache_key(
+        country=country_code,
+        what=what,
+        where=where,
+        max_days_old=max_days_old,
+        page=page,
+        results_per_page=capped_rpp,
+    )
+    cache_path = CACHE_DIR / f"{cache_digest}.json"
+
+    if cache_enabled:
+        hit = _read_cached_response(cache_path, ttl_hours)
+        if hit is not None:
+            cached_data, cached_fetched_at = hit
+            return _build_success_payload(
+                data=cached_data,
+                country_code=country_code,
+                page=page,
+                what=what,
+                where=where,
+                cached=True,
+                fetched_at=cached_fetched_at,
+            )
+
     try:
         cfg = load_adzuna_settings()
     except ConfigError as exc:
@@ -147,7 +281,7 @@ def search_jobs(
         "what": what,
         "where": where,
         "max_days_old": max_days_old,
-        "results_per_page": min(max(1, results_per_page), 50),
+        "results_per_page": capped_rpp,
         "content-type": "application/json",
     }
 
@@ -206,6 +340,16 @@ def search_jobs(
             status_code=response.status_code,
         )
 
+    if not isinstance(data, dict):
+        return _error_payload(
+            error="Unexpected Adzuna response shape: root JSON is not an object",
+            country=country_code,
+            page=page,
+            what=what,
+            where=where,
+            status_code=response.status_code,
+        )
+
     raw_results = data.get("results") or []
     if not isinstance(raw_results, list):
         return _error_payload(
@@ -217,24 +361,29 @@ def search_jobs(
             status_code=response.status_code,
         )
 
-    postings: list[dict[str, Any]] = []
-    skipped_malformed = 0
-    for record in raw_results:
-        normalized = _normalize_record(record)
-        if normalized is None:
-            skipped_malformed += 1
-        else:
-            postings.append(normalized)
+    fetched_at_str = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    # Never cache errors or empty results/failures.
+    if cache_enabled and len(raw_results) > 0:
+        _write_cached_response(
+            cache_path,
+            data,
+            fetched_at_str,
+            {
+                "country": country_code,
+                "what": what,
+                "where": where,
+                "max_days_old": int(max_days_old),
+                "page": int(page),
+                "results_per_page": capped_rpp,
+            },
+        )
 
-    return {
-        "ok": True,
-        "status_code": response.status_code,
-        "country": country_code,
-        "page": page,
-        "what": what,
-        "where": where,
-        "total_count": int(data.get("count") or 0),
-        "returned_count": len(postings),
-        "skipped_malformed": skipped_malformed,
-        "postings": postings,
-    }
+    return _build_success_payload(
+        data=data,
+        country_code=country_code,
+        page=page,
+        what=what,
+        where=where,
+        cached=False,
+        fetched_at=fetched_at_str,
+    )

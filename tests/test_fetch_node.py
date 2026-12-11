@@ -274,10 +274,13 @@ def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
     assert out["fetched_count"] == 115
 
 
-def test_constant_results_per_page_and_consecutive_pages_mocked_http(monkeypatch):
+def test_constant_results_per_page_and_consecutive_pages_mocked_http(monkeypatch, tmp_path):
     """Every HTTP request for a variant uses constant results_per_page and consecutive pages without gaps."""
     import app.tools.jobs_api as jobs_api
     from app.config import AdzunaSettings
+
+    monkeypatch.setattr(jobs_api, "CACHE_DIR", tmp_path / "adzuna_cache")
+    monkeypatch.setenv("ADZUNA_CACHE", "false")
 
     monkeypatch.setattr(
         jobs_api,

@@ -22,7 +22,10 @@ class _FakeResponse:
 
 
 @pytest.fixture(autouse=True)
-def _mock_adzuna_settings(monkeypatch):
+def _mock_adzuna_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(jobs_api, "CACHE_DIR", tmp_path / "adzuna_cache")
+    monkeypatch.setenv("ADZUNA_CACHE", "true")
+    monkeypatch.setenv("ADZUNA_CACHE_TTL_HOURS", "24")
     monkeypatch.setattr(
         jobs_api,
         "load_adzuna_settings",
@@ -299,3 +302,152 @@ def test_search_jobs_5xx_exhausts_retries_logs_run_note_and_never_crashes(monkey
     )
     assert out["fetched_count"] == 0
     assert any("503" in n for n in out["run_notes"])
+
+
+def test_search_jobs_cache_hit_skips_http_and_logs_run_note(monkeypatch):
+    """Second identical call returns cached real response with no HTTP request and logs fetched_at."""
+    import app.graph.nodes as graph_nodes
+    from langchain_core.messages import AIMessage
+
+    calls = {"n": 0}
+
+    def _fake_get(url, params=None, timeout=None):
+        calls["n"] += 1
+        return _FakeResponse(
+            200,
+            {
+                "count": 10,
+                "results": [
+                    {"id": "c-1", "title": "Data Analyst", "company": {"display_name": "CacheCo"}}
+                ],
+            },
+        )
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_get)
+
+    first = jobs_api.search_jobs.invoke(
+        {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": 1, "results_per_page": 25}
+    )
+    second = jobs_api.search_jobs.invoke(
+        {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": 1, "results_per_page": 25}
+    )
+
+    assert calls["n"] == 1
+    assert first["cached"] is False
+    assert second["cached"] is True
+    assert second["fetched_at"] == first["fetched_at"]
+    assert second["postings"][0]["id"] == "c-1"
+
+    class _NoToolsLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _msgs):
+            return AIMessage(content="", tool_calls=[])
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _NoToolsLLM())
+    out = graph_nodes.fetch_postings(
+        {
+            "role": "Data Analyst",
+            "location": "Bangalore",
+            "search_plan": {
+                "country": "in",
+                "title_variants": ["Data Analyst"],
+                "location": "Bangalore",
+                "max_days_old": 30,
+                "target_postings": 25,
+            },
+        }
+    )
+    assert calls["n"] == 1
+    cached_notes = [n for n in out["run_notes"] if "[CACHED" in n]
+    assert len(cached_notes) == 1
+    assert first["fetched_at"] in cached_notes[0]
+    assert "not fresh" in cached_notes[0]
+
+
+def test_search_jobs_expired_cache_refetches(monkeypatch):
+    """Expired cache entry triggers a fresh HTTP request and updates the cache."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    calls = {"n": 0}
+
+    def _fake_get(url, params=None, timeout=None):
+        calls["n"] += 1
+        return _FakeResponse(
+            200,
+            {
+                "count": 1,
+                "results": [{"id": f"exp-{calls['n']}", "title": "Data Analyst"}],
+            },
+        )
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_get)
+    monkeypatch.setenv("ADZUNA_CACHE_TTL_HOURS", "1")
+
+    first = jobs_api.search_jobs.invoke({"what": "Data Analyst", "where": "Pune", "country": "in"})
+    assert calls["n"] == 1
+    assert first["postings"][0]["id"] == "exp-1"
+
+    # Backdate the stored fetched_at by 2 hours so TTL=1h is expired.
+    cache_files = list(jobs_api.CACHE_DIR.glob("*.json"))
+    assert len(cache_files) == 1
+    blob = json.loads(cache_files[0].read_text(encoding="utf-8"))
+    blob["fetched_at"] = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    cache_files[0].write_text(json.dumps(blob), encoding="utf-8")
+
+    second = jobs_api.search_jobs.invoke({"what": "Data Analyst", "where": "Pune", "country": "in"})
+    assert calls["n"] == 2
+    assert second["cached"] is False
+    assert second["postings"][0]["id"] == "exp-2"
+
+
+def test_search_jobs_errors_are_not_cached(monkeypatch):
+    """HTTP errors, timeouts, invalid JSON, and empty results never create cache entries."""
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda url, params=None, timeout=None: _FakeResponse(500, text="server error"),
+    )
+    err_500 = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Pune", "country": "in"})
+    assert err_500["ok"] is False
+
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda url, params=None, timeout=None: _FakeResponse(200, payload=None, text="bad json"),
+    )
+    err_json = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Mumbai", "country": "in"})
+    assert err_json["ok"] is False
+
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda url, params=None, timeout=None: _FakeResponse(200, {"count": 0, "results": []}),
+    )
+    empty = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Delhi", "country": "in"})
+    assert empty["ok"] is True
+    assert empty["postings"] == []
+
+    assert list(jobs_api.CACHE_DIR.glob("*.json")) == [] if jobs_api.CACHE_DIR.exists() else True
+
+
+def test_search_jobs_cache_disabled_via_env(monkeypatch):
+    """ADZUNA_CACHE=false bypasses reads and writes so every call invokes HTTP."""
+    monkeypatch.setenv("ADZUNA_CACHE", "false")
+    calls = {"n": 0}
+
+    def _fake_get(url, params=None, timeout=None):
+        calls["n"] += 1
+        return _FakeResponse(200, {"count": 1, "results": [{"id": f"nc-{calls['n']}", "title": "Analyst"}]})
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_get)
+
+    first = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Pune", "country": "in"})
+    second = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Pune", "country": "in"})
+
+    assert calls["n"] == 2
+    assert first["cached"] is False
+    assert second["cached"] is False
+    assert not jobs_api.CACHE_DIR.exists() or list(jobs_api.CACHE_DIR.glob("*.json")) == []

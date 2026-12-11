@@ -728,11 +728,19 @@ def fetch_postings(state: ScoutState) -> dict:
             _record_variant_stats(
                 variant_stats, canonical_what, page, len(new_batch), total_avail
             )
-            notes.append(
-                f"{note_prefix}: search_jobs(what={what!r}, where={call_where!r}, "
-                f"country={call_country!r}, page={page}, results_per_page={args['results_per_page']}) "
-                f"-> returned {len(new_batch)}/{total_avail}"
-            )
+            if result.get("cached"):
+                notes.append(
+                    f"{note_prefix} [CACHED fetched_at={result.get('fetched_at')}]: "
+                    f"search_jobs(what={what!r}, where={call_where!r}, country={call_country!r}, "
+                    f"page={page}, results_per_page={args['results_per_page']}) "
+                    f"-> returned {len(new_batch)}/{total_avail} (served from cache, not fresh)"
+                )
+            else:
+                notes.append(
+                    f"{note_prefix}: search_jobs(what={what!r}, where={call_where!r}, "
+                    f"country={call_country!r}, page={page}, results_per_page={args['results_per_page']}) "
+                    f"-> returned {len(new_batch)}/{total_avail}"
+                )
         else:
             tool_failures += 1
             _record_variant_stats(variant_stats, canonical_what, page, 0, 0)
@@ -1303,6 +1311,10 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
             limitations.append(note)
     if outlook_dict.get("limitation") and outlook_dict["limitation"] not in limitations:
         limitations.append(outlook_dict["limitation"])
+    if any("served from cache" in n.lower() for n in (state.get("run_notes") or [])):
+        limitations.append(
+            "One or more Adzuna job search responses were served from local cache rather than freshly fetched."
+        )
 
     prior_failures = [
         n

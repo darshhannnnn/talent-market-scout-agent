@@ -113,6 +113,20 @@ def load_adzuna_settings() -> AdzunaSettings:
     )
 
 
+def load_adzuna_cache_settings() -> tuple[bool, float]:
+    """Return (cache_enabled, ttl_hours) from ADZUNA_CACHE and ADZUNA_CACHE_TTL_HOURS."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw_enabled = os.getenv("ADZUNA_CACHE", "true").strip().lower()
+    enabled = raw_enabled not in {"0", "false", "no", "off"}
+
+    raw_ttl = os.getenv("ADZUNA_CACHE_TTL_HOURS", "24").strip()
+    try:
+        ttl_hours = max(0.0, float(raw_ttl))
+    except ValueError:
+        ttl_hours = 24.0
+    return enabled, ttl_hours
+
+
 def load_settings() -> Settings:
     """Load and validate all required application settings."""
     vals = _require_env(
