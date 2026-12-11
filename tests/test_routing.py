@@ -13,8 +13,9 @@ from app.graph.workflow import build_graph
 
 
 @pytest.fixture(autouse=True)
-def _offline_routing_mocks(monkeypatch):
+def _offline_routing_mocks(monkeypatch, tmp_path):
     """Keep routing tests offline by mocking LLM calls and search_jobs."""
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
 
     def _offline():
         raise RuntimeError("offline routing test")

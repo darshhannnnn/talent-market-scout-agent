@@ -123,6 +123,7 @@ def analyze_demand(
             }
         )
     top_employers.sort(key=lambda item: (-item["count"], item["employer"].lower()))
+    unique_employer_count = len(top_employers)
     top_employers = top_employers[:10]
 
     median_age = round(statistics.median(ages_days), 2) if ages_days else None
@@ -144,6 +145,7 @@ def analyze_demand(
             "missing_date_posting_ids": missing_date_ids,
         },
         "top_employers": top_employers,
+        "unique_employer_count": unique_employer_count,
         "missing_company_count": len(missing_company_ids),
         "missing_company_posting_ids": missing_company_ids,
     }

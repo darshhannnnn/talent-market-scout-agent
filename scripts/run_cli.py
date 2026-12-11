@@ -47,6 +47,21 @@ def main() -> None:
         f"currency={result.get('currency')!r}, "
         f"clarification_round={result.get('clarification_round', 0)}"
     )
+
+    final_report = result.get("final_report") or {}
+    top_skills = ((result.get("analysis") or {}).get("skills") or {}).get("skills") or []
+    if top_skills:
+        print("\nTop 10 skills:")
+        for idx, item in enumerate(top_skills[:10], start=1):
+            print(f"  {idx}. {item['skill']}: {item['count']} ({item['pct']}%)")
+
+    if final_report.get("output_dir"):
+        print("\nOutput artifacts:")
+        print(f"  dir:      {final_report.get('output_dir')}")
+        print(f"  brief.md: {final_report.get('brief_md_path')}")
+        print(f"  brief.json: {final_report.get('brief_json_path')}")
+        print(f"  postings.json: {final_report.get('postings_json_path')}")
+
     print("\nRun notes:")
     for note in result.get("run_notes", []):
         print(f"  - {note}")

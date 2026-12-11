@@ -10,6 +10,7 @@ import app.services.skill_analysis as skill_analysis
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.market_brief import BriefNarrative
 from app.schemas.search_plan import SearchPlan
 from app.services.skill_analysis import SkillExtractionBatch
 
@@ -66,6 +67,8 @@ class _FakeLLM:
             )
         if schema is SkillExtractionBatch:
             return _FakeStructured(lambda _m: SkillExtractionBatch(items=[]))
+        if schema is BriefNarrative:
+            return _FakeStructured(lambda _m: (_ for _ in ()).throw(RuntimeError("use template fallback")))
         raise AssertionError(f"Unexpected schema: {schema}")
 
     def bind_tools(self, _tools):
@@ -80,7 +83,8 @@ class _FakeLLM:
 
 
 @pytest.fixture(autouse=True)
-def _offline_skill_llm(monkeypatch):
+def _offline_skill_llm(monkeypatch, tmp_path):
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
     monkeypatch.setattr(
         skill_analysis,
         "get_llm",

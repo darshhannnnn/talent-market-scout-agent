@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
@@ -13,12 +15,25 @@ from app.config import MIN_POSTINGS, load_adzuna_settings
 from app.graph.state import ScoutState
 from app.llm import get_llm
 from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.market_brief import (
+    BriefNarrative,
+    HiringOutlook,
+    Insight,
+    MarketBrief,
+    Recommendations,
+    RunNotes,
+    SalaryBand,
+)
 from app.schemas.search_plan import SearchPlan
+from app.services.confidence import compute_confidence
 from app.services.demand_analysis import analyze_demand
 from app.services.job_cleaning import clean_postings, sample_rejected_titles
+from app.services.outlook import compute_hiring_outlook
 from app.services.salary_analysis import analyze_salaries
 from app.services.skill_analysis import analyze_skills
 from app.tools.jobs_api import search_jobs
+
+OUTPUTS_DIR: Path = Path(__file__).resolve().parent.parent.parent / "outputs"
 
 MAX_CLARIFICATION_ROUNDS: int = 2
 MAX_TOOL_ROUNDS: int = 6
@@ -1156,25 +1171,436 @@ def analyse(state: ScoutState) -> dict:
     }
 
 
-def write_brief(state: ScoutState) -> dict:
-    """Stub brief writer assembling the initial final_report payload."""
-    analysis = state.get("analysis") or {}
-    report = {
-        "headline": f"Market Brief (Stub): {state.get('role')} in {state.get('location')}",
-        "relevant_count": analysis.get("relevant_count", 0),
-        "stub": True,
-    }
+_BRIEF_SYSTEM_PROMPT = (
+    "You write concise, executive-ready phrasing for a talent market brief using ONLY the supplied facts.\n"
+    "Rules:\n"
+    "- summary MUST be exactly 2 to 3 clear sentences grounded strictly in the provided facts.\n"
+    "- If data_limited is True or postings_analysed is 0, state that plainly in summary.\n"
+    "- insight_texts MUST have the exact same length and order as insight_candidates.\n"
+    "- NEVER invent, round differently, or alter any number; every numeric value you write MUST appear "
+    "in the supplied facts.\n"
+    "- suggested_job_title should be a clean, realistic market job title matching the role."
+)
+
+_NUMBER_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+
+
+def _extract_numbers(text: str) -> set[float]:
+    values: set[float] = set()
+    for tok in _NUMBER_RE.findall(text or ""):
+        try:
+            values.add(float(tok.replace(",", "")))
+        except ValueError:
+            continue
+    return values
+
+
+def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
+    """Assemble deterministic facts, insight candidates, recommendations, outlook, and run notes."""
+    analysis = dict(state.get("analysis") or {})
+    demand = dict(analysis.get("demand") or {})
+    recency = dict(demand.get("recency") or {})
+    comp = dict(analysis.get("compensation") or {})
+    skills_data = dict(analysis.get("skills") or {})
+    skills_list = list(skills_data.get("skills") or [])
+
+    role = state.get("role") or "Target Role"
+    location = state.get("location") or "Target Location"
+    relevant_count = int(demand.get("relevant_count") or 0)
+    fetched_count = int(state.get("fetched_count") or relevant_count)
+    data_limited = bool(state.get("data_limited") or analysis.get("data_limited"))
+    dataset_notes = list(state.get("dataset_notes") or analysis.get("dataset_notes") or [])
+
+    # Insight 1: demand volume
+    c1, r1 = compute_confidence(
+        relevant_count, relevant_count, data_limited=data_limited, consistent_evidence=True
+    )
+    t1 = (
+        f"{relevant_count} relevant {role} postings were identified in {location}."
+        if relevant_count > 0
+        else f"0 relevant {role} postings were found in {location} after search broadening."
+    )
+
+    # Insight 2: recency
+    within_14 = int(recency.get("within_14_days") or 0)
+    median_age = recency.get("median_age_days")
+    c2, r2 = compute_confidence(within_14, relevant_count, data_limited=data_limited)
+    if median_age is not None:
+        t2 = f"{within_14} of {relevant_count} postings were listed within 14 days (median age {median_age} days)."
+    else:
+        t2 = f"0 of {relevant_count} postings had valid dates within 14 days."
+
+    # Insight 3: employer breadth
+    disclosed_emp_postings = max(0, relevant_count - int(demand.get("missing_company_count") or 0))
+    unique_emp = int(demand.get("unique_employer_count") or len(demand.get("top_employers") or []))
+    top_employers = list(demand.get("top_employers") or [])
+    c3, r3 = compute_confidence(disclosed_emp_postings, relevant_count, data_limited=data_limited)
+    if top_employers:
+        lead = top_employers[0]
+        t3 = (
+            f"Demand spans {unique_emp} unique employers, led by {lead['employer']} "
+            f"with {lead['count']} postings."
+        )
+    else:
+        t3 = f"0 employers had disclosed company names across {relevant_count} postings."
+
+    # Insight 4: compensation
+    n_disclosed = int(comp.get("n_disclosed") or 0)
+    currency = str(comp.get("currency") or "INR")
+    c4, r4 = compute_confidence(n_disclosed, relevant_count, data_limited=data_limited)
+    if n_disclosed > 0:
+        t4 = (
+            f"Disclosed annual pay spans {n_disclosed} postings ({comp.get('pct_disclosed', 0)}%), "
+            f"with median {currency} {comp['median']:,.0f} (Q1 {comp['q1']:,.0f} to Q3 {comp['q3']:,.0f})."
+        )
+    else:
+        t4 = f"0 postings disclosed salary figures in {currency}."
+
+    candidates: list[Insight] = [
+        Insight(text=t1, confidence=c1, confidence_reason=r1, n_postings=relevant_count, metric="demand_volume"),
+        Insight(text=t2, confidence=c2, confidence_reason=r2, n_postings=within_14, metric="recency_14d"),
+        Insight(text=t3, confidence=c3, confidence_reason=r3, n_postings=disclosed_emp_postings, metric="employer_breadth"),
+        Insight(text=t4, confidence=c4, confidence_reason=r4, n_postings=n_disclosed, metric="compensation"),
+    ]
+
+    # Insight 5: top skills
+    if skills_list:
+        top_skill = skills_list[0]
+        c5, r5 = compute_confidence(int(top_skill["count"]), relevant_count, data_limited=data_limited)
+        top3_str = ", ".join(f"{s['skill']} ({s['count']})" for s in skills_list[:3])
+        t5 = f"Most frequently requested concrete skills across {relevant_count} postings: {top3_str}."
+        candidates.append(
+            Insight(text=t5, confidence=c5, confidence_reason=r5, n_postings=int(top_skill["count"]), metric="top_skills")
+        )
+
+    outlook_dict = compute_hiring_outlook(analysis)
+    outlook = HiringOutlook(rating=outlook_dict["rating"], reason=outlook_dict["reason"])
+
+    if n_disclosed > 0:
+        band_min = comp.get("q1") if comp.get("q1") is not None else comp.get("min")
+        band_max = comp.get("q3") if comp.get("q3") is not None else comp.get("max")
+        basis = f"Interquartile range (Q1-Q3) from {n_disclosed} disclosed annual postings"
+    else:
+        band_min = None
+        band_max = None
+        basis = "No disclosed salaries available"
+
+    recommendations = Recommendations(
+        job_title=role,
+        salary_band=SalaryBand(
+            min=band_min,
+            max=band_max,
+            currency=currency,
+            period="annual",
+            basis=basis,
+        ),
+        top_skills=[s["skill"] for s in skills_list[:5]],
+    )
+
+    limitations = list(dataset_notes)
+    for note in analysis.get("notes") or []:
+        if note not in limitations:
+            limitations.append(note)
+    if outlook_dict.get("limitation") and outlook_dict["limitation"] not in limitations:
+        limitations.append(outlook_dict["limitation"])
+
+    prior_failures = [
+        n
+        for n in (state.get("run_notes") or [])
+        if any(tok in n.lower() for tok in ("failed", "fallback", "error", "conflict"))
+    ]
+
+    run_notes_model = RunNotes(
+        original_request=state.get("request_raw", ""),
+        clarification_questions=list(state.get("clarification_questions") or []),
+        clarification_answers=list(state.get("clarification_answers") or []),
+        postings_fetched=fetched_count,
+        postings_analysed=relevant_count,
+        assumptions=list(analysis.get("assumptions") or []),
+        limitations=limitations,
+        failures=prior_failures,
+        data_limited=data_limited,
+    )
+
+    if relevant_count == 0:
+        default_summary = (
+            f"No relevant postings were found for {role} in {location} after search broadening, "
+            f"so market metrics remain empty with data_limited=True. "
+            f"Hiring outlook is rated {outlook.rating} as a demand-side proxy due to zero available listings."
+        )
+    elif data_limited:
+        default_summary = (
+            f"Limited data was found for {role} in {location}, with {relevant_count} relevant postings "
+            f"analysed after search broadening (data_limited=True). "
+            f"Hiring outlook is rated {outlook.rating} based on {within_14} recent 14-day postings and {n_disclosed} disclosed salaries."
+        )
+    else:
+        skill_phrase = skills_list[0]["skill"] if skills_list else "core analytical skills"
+        sal_phrase = (
+            f"median annual pay of {currency} {comp['median']:,.0f} across {n_disclosed} disclosed postings"
+            if n_disclosed > 0
+            else f"0 disclosed salary postings in {currency}"
+        )
+        default_summary = (
+            f"The {location} market for {role} shows {relevant_count} relevant postings across {unique_emp} employers, "
+            f"with {within_14} posted in the last 14 days. "
+            f"Demand centers on {skill_phrase}, with {sal_phrase} and a {outlook.rating} demand-side hiring outlook."
+        )
+
+    allowed_numbers: set[float] = {float(relevant_count), float(fetched_count), float(within_14), float(unique_emp), float(n_disclosed), 14.0}
+    for cand in candidates:
+        allowed_numbers.update(_extract_numbers(cand.text))
+    allowed_numbers.update(_extract_numbers(default_summary))
+    allowed_numbers.update(_extract_numbers(outlook.reason))
+    for s in skills_list:
+        allowed_numbers.add(float(s["count"]))
+        allowed_numbers.add(float(s["pct"]))
+    for key in ("min", "max", "median", "q1", "q3", "pct_disclosed"):
+        if comp.get(key) is not None:
+            allowed_numbers.add(float(comp[key]))
+
     return {
-        "final_report": report,
-        "run_notes": ["write_brief: drafted stub market brief"],
+        "candidates": candidates,
+        "recommendations": recommendations,
+        "outlook": outlook,
+        "run_notes": run_notes_model,
+        "default_summary": default_summary,
+        "allowed_numbers": allowed_numbers,
+        "facts_payload": {
+            "role": role,
+            "location": location,
+            "data_limited": data_limited,
+            "postings_analysed": relevant_count,
+            "outlook_rating": outlook.rating,
+            "outlook_reason": outlook.reason,
+            "top_skills": recommendations.top_skills,
+            "insight_candidates": [c.model_dump() for c in candidates],
+        },
     }
+
+
+def _numbers_match_facts(
+    narrative: BriefNarrative,
+    expected_count: int,
+    allowed_numbers: set[float],
+) -> str | None:
+    """Return error string if narrative length differs or unverified numbers appear."""
+    if len(narrative.insight_texts) != expected_count:
+        return (
+            f"Expected {expected_count} insight_texts, got {len(narrative.insight_texts)}"
+        )
+    for label, text in [("summary", narrative.summary)] + [
+        (f"insight[{i}]", t) for i, t in enumerate(narrative.insight_texts)
+    ]:
+        for num in _extract_numbers(text):
+            if not any(abs(num - allowed) <= 0.05 for allowed in allowed_numbers):
+                return f"Unverified number {num} found in {label}: {text!r}"
+    return None
+
+
+def write_brief(state: ScoutState) -> dict:
+    """Build MarketBrief from analysis facts using LLM narrative phrasing + validation + fallback."""
+    facts = _build_brief_facts(state)
+    candidates: list[Insight] = facts["candidates"]
+    recommendations: Recommendations = facts["recommendations"]
+    outlook: HiringOutlook = facts["outlook"]
+    run_notes_model: RunNotes = facts["run_notes"]
+    allowed_numbers: set[float] = facts["allowed_numbers"]
+    generated_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+    messages: list[Any] = [
+        SystemMessage(content=_BRIEF_SYSTEM_PROMPT),
+        HumanMessage(content="Facts JSON:\n" + json.dumps(facts["facts_payload"])),
+    ]
+
+    brief: MarketBrief | None = None
+    last_error = ""
+    node_notes: list[str] = []
+
+    for attempt in range(3):  # 1 initial + up to 2 retries
+        try:
+            structured_llm = get_llm().with_structured_output(BriefNarrative)
+            narrative = structured_llm.invoke(messages)
+            if not isinstance(narrative, BriefNarrative):
+                narrative = BriefNarrative.model_validate(narrative)
+
+            mismatch_err = _numbers_match_facts(narrative, len(candidates), allowed_numbers)
+            if mismatch_err:
+                raise ValueError(mismatch_err)
+
+            updated_insights = [
+                Insight(
+                    text=narrative.insight_texts[i],
+                    confidence=cand.confidence,
+                    confidence_reason=cand.confidence_reason,
+                    n_postings=cand.n_postings,
+                    metric=cand.metric,
+                )
+                for i, cand in enumerate(candidates)
+            ]
+            updated_recs = Recommendations(
+                job_title=narrative.suggested_job_title.strip() or recommendations.job_title,
+                salary_band=recommendations.salary_band,
+                top_skills=recommendations.top_skills,
+            )
+            brief = MarketBrief(
+                summary=narrative.summary,
+                insights=updated_insights,
+                recommendations=updated_recs,
+                hiring_outlook=outlook,
+                run_notes=run_notes_model,
+                generated_at=generated_at,
+            )
+            node_notes.append(
+                f"write_brief: validated MarketBrief via LLM narrative (attempt {attempt + 1})"
+            )
+            break
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+            messages.append(
+                HumanMessage(
+                    content=(
+                        f"Your previous output failed validation ({last_error}). "
+                        f"Return {len(candidates)} insight_texts using ONLY numbers from Facts JSON, "
+                        "and a 2-3 sentence summary."
+                    )
+                )
+            )
+
+    if brief is None:
+        failure_msg = f"write_brief: LLM narrative failed after retries ({last_error}); used deterministic brief"
+        run_notes_model.failures.append(failure_msg)
+        node_notes.append(failure_msg)
+        brief = MarketBrief(
+            summary=facts["default_summary"],
+            insights=candidates,
+            recommendations=recommendations,
+            hiring_outlook=outlook,
+            run_notes=run_notes_model,
+            generated_at=generated_at,
+        )
+
+    return {
+        "final_report": brief.model_dump(),
+        "run_notes": node_notes,
+    }
+
+
+def _slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+    return slug or "market_brief"
+
+
+def _format_brief_markdown(brief: MarketBrief) -> str:
+    lines: list[str] = []
+    rec = brief.recommendations
+    rn = brief.run_notes
+
+    lines.append(f"# Talent Market Brief: {rec.job_title}")
+    lines.append(f"_Generated at: {brief.generated_at}_")
+    lines.append("")
+
+    if rn.data_limited:
+        lines.append("> **Data Limited:** Relevant postings remain below target after broadening; treat findings as directional.")
+        lines.append("")
+
+    lines.append("## Executive Summary")
+    lines.append(brief.summary)
+    lines.append("")
+
+    lines.append("## Key Insights")
+    lines.append("| Metric | Insight | Confidence | Basis (n) |")
+    lines.append("|---|---|---|---|")
+    for ins in brief.insights:
+        safe_text = ins.text.replace("|", "\\|")
+        lines.append(
+            f"| {ins.metric} | {safe_text} | {ins.confidence} ({ins.confidence_reason}) | {ins.n_postings} |"
+        )
+    lines.append("")
+
+    lines.append("## Recommendations")
+    lines.append(f"- **Suggested Job Title:** {rec.job_title}")
+    sb = rec.salary_band
+    if sb.min is not None and sb.max is not None:
+        band_str = f"{sb.currency} {sb.min:,.0f} - {sb.max:,.0f} ({sb.period}; {sb.basis})"
+    else:
+        band_str = f"N/A ({sb.currency}; {sb.basis})"
+    lines.append(f"- **Salary Band:** {band_str}")
+    skills_str = ", ".join(rec.top_skills) if rec.top_skills else "None extracted"
+    lines.append(f"- **Top Skills:** {skills_str}")
+    lines.append("")
+
+    lines.append("## Hiring Outlook")
+    lines.append(f"- **Rating:** {brief.hiring_outlook.rating}")
+    lines.append(f"- **Reason:** {brief.hiring_outlook.reason}")
+    lines.append("")
+
+    lines.append("## Run Notes & Methodology")
+    lines.append(f"- **Original Request:** {rn.original_request}")
+    lines.append(f"- **Postings Fetched / Analysed:** {rn.postings_fetched} / {rn.postings_analysed}")
+    lines.append(f"- **Data Limited:** {rn.data_limited}")
+    if rn.clarification_answers:
+        lines.append(f"- **Clarification Answers:** {rn.clarification_answers}")
+    if rn.assumptions:
+        lines.append("- **Assumptions:**")
+        for a in rn.assumptions:
+            lines.append(f"  - {a}")
+    if rn.limitations:
+        lines.append("- **Limitations:**")
+        for lim in rn.limitations:
+            lines.append(f"  - {lim}")
+    if rn.failures:
+        lines.append("- **Failures / Fallbacks:**")
+        for fail in rn.failures:
+            lines.append(f"  - {fail}")
+    lines.append("")
+
+    return "\n".join(lines)
 
 
 def render_outputs(state: ScoutState) -> dict:
-    """Stub output renderer marking the final_report as rendered."""
-    report = dict(state.get("final_report") or {})
-    report["rendered"] = True
+    """Write brief.json, brief.md, and postings.json to outputs/<timestamp>_<slug>/."""
+    report_dict = dict(state.get("final_report") or {})
+    brief = MarketBrief.model_validate(report_dict)
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    slug = _slugify(f"{state.get('role') or brief.recommendations.job_title}_{state.get('location') or 'market'}")
+    out_dir = OUTPUTS_DIR / f"{ts}_{slug}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    brief_json_path = out_dir / "brief.json"
+    brief_md_path = out_dir / "brief.md"
+    postings_json_path = out_dir / "postings.json"
+
+    brief_json_path.write_text(json.dumps(brief.model_dump(), indent=2), encoding="utf-8")
+    brief_md_path.write_text(_format_brief_markdown(brief), encoding="utf-8")
+
+    trace_postings = [
+        {
+            "id": p.get("id"),
+            "title": p.get("title"),
+            "company": p.get("company"),
+            "location": p.get("location"),
+            "salary_min": p.get("salary_min"),
+            "salary_max": p.get("salary_max"),
+            "salary_is_predicted": p.get("salary_is_predicted"),
+            "created": p.get("created"),
+            "redirect_url": p.get("redirect_url"),
+            "raw": p.get("raw"),
+        }
+        for p in (state.get("postings") or [])
+    ]
+    postings_json_path.write_text(json.dumps(trace_postings, indent=2), encoding="utf-8")
+
+    report_dict["output_dir"] = str(out_dir)
+    report_dict["brief_json_path"] = str(brief_json_path)
+    report_dict["brief_md_path"] = str(brief_md_path)
+    report_dict["postings_json_path"] = str(postings_json_path)
+    report_dict["rendered"] = True
+
     return {
-        "final_report": report,
-        "run_notes": ["render_outputs: rendered stub final report"],
+        "final_report": report_dict,
+        "run_notes": [
+            f"render_outputs: wrote brief.json, brief.md, postings.json to {out_dir}"
+        ],
     }

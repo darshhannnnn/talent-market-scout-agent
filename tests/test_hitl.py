@@ -12,6 +12,7 @@ import app.services.skill_analysis as skill_analysis
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.market_brief import BriefNarrative
 from app.schemas.search_plan import SearchPlan
 from app.services.skill_analysis import SkillExtractionBatch
 
@@ -77,6 +78,8 @@ class _FakeLLM:
             return _FakeStructuredRunnable(_default_fake_plan)
         if schema is SkillExtractionBatch:
             return _FakeStructuredRunnable(lambda _m: SkillExtractionBatch(items=[]))
+        if schema is BriefNarrative:
+            return _FakeStructuredRunnable(lambda _m: (_ for _ in ()).throw(RuntimeError("use template fallback")))
         assert schema is ClarityAssessment
         return _FakeStructuredRunnable(self._handler)
 
@@ -85,7 +88,8 @@ class _FakeLLM:
 
 
 @pytest.fixture(autouse=True)
-def _offline_search_tool(monkeypatch):
+def _offline_search_tool(monkeypatch, tmp_path):
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
     class _FakeSearchTool:
         name = "search_jobs"
 
@@ -359,7 +363,7 @@ def test_conflicting_answer_logs_conflict_and_uses_latest_answer(monkeypatch):
     assert resumed["clarification_round"] == 1
     assert resumed["location"] == "Mumbai"
     assert resumed["role"] == "Software Engineer"
-    conflict_notes = [n for n in resumed["run_notes"] if "conflict" in n.lower()]
+    conflict_notes = [n for n in resumed["run_notes"] if "clarify conflict detected" in n.lower()]
     assert len(conflict_notes) == 1
     assert "Texas" in conflict_notes[0]
     assert "Mumbai" in conflict_notes[0]

@@ -69,3 +69,4 @@ flowchart TD
 2. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
 3. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
 4. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
+5. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
