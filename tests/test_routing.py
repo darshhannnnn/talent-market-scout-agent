@@ -2,24 +2,50 @@
 
 from __future__ import annotations
 
+import pytest
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
+
 import app.graph.nodes as graph_nodes
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 
 
-def _run_and_trace(request_raw: str) -> tuple[list[str], dict]:
+@pytest.fixture(autouse=True)
+def _offline_heuristic_llm(monkeypatch):
+    """Keep routing tests offline by forcing deterministic fallback instead of live LLM calls."""
+
+    def _offline():
+        raise RuntimeError("offline routing test")
+
+    monkeypatch.setattr(graph_nodes, "get_llm", _offline)
+
+
+def _run_and_trace(request_raw: str, resume_answers: list[str] | None = None) -> tuple[list[str], dict]:
     """Stream graph updates for a raw request and return visited node names and merged state."""
-    app = build_graph()
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": f"routing-{request_raw}"}}
     visited: list[str] = []
     merged: dict = {"request_raw": request_raw}
-    for update in app.stream({"request_raw": request_raw}, stream_mode="updates"):
-        for node_name, node_payload in update.items():
-            visited.append(node_name)
-            for key, value in node_payload.items():
-                if key == "run_notes":
-                    merged.setdefault("run_notes", []).extend(value)
-                else:
-                    merged[key] = value
+
+    def _consume(payload):
+        saw_interrupt = False
+        for update in app.stream(payload, config=config, stream_mode="updates"):
+            if "__interrupt__" in update:
+                saw_interrupt = True
+                continue
+            for node_name, node_payload in update.items():
+                visited.append(node_name)
+                for key, value in node_payload.items():
+                    if key == "run_notes":
+                        merged.setdefault("run_notes", []).extend(value)
+                    else:
+                        merged[key] = value
+        return saw_interrupt
+
+    interrupted = _consume({"request_raw": request_raw})
+    if interrupted and resume_answers is not None:
+        _consume(Command(resume=resume_answers))
     return visited, merged
 
 
@@ -38,12 +64,16 @@ def test_clear_request_skips_clarify(monkeypatch):
 def test_ambiguous_request_routes_to_clarify_with_questions(monkeypatch):
     """(b) 'Engineer, Texas' routes to clarify and sets 1-3 clarification questions."""
     monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS)
-    visited, state = _run_and_trace("Engineer, Texas")
+    visited, state = _run_and_trace(
+        "Engineer, Texas",
+        resume_answers=["Software Engineer, Austin"],
+    )
 
     assert "clarify" in visited
     assert visited.index("assess_clarity") < visited.index("clarify") < visited.index("plan_search")
-    assert 1 <= len(state["clarification_questions"]) <= 3
-    assert len(state["clarification_answers"]) == len(state["clarification_questions"])
+    assert len(state["clarification_answers"]) >= 1
+    assert state["role"] == "Software Engineer"
+    assert state["location"] == "Austin"
 
 
 def test_insufficient_postings_loops_twice_then_analyses(monkeypatch):

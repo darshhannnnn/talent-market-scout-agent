@@ -5,7 +5,7 @@ from __future__ import annotations
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Checkpointer
 
-from app.graph.edges import route_after_assess, route_after_clean
+from app.graph.edges import route_after_assess, route_after_clarify, route_after_clean
 from app.graph.nodes import (
     analyse,
     assess_clarity,
@@ -43,7 +43,11 @@ def build_graph(checkpointer: Checkpointer = None):
         route_after_assess,
         {"clarify": "clarify", "plan_search": "plan_search"},
     )
-    graph.add_edge("clarify", "plan_search")
+    graph.add_conditional_edges(
+        "clarify",
+        route_after_clarify,
+        {"clarify": "clarify", "plan_search": "plan_search"},
+    )
     graph.add_edge("plan_search", "fetch_postings")
     graph.add_edge("fetch_postings", "clean_dedupe")
     graph.add_conditional_edges(

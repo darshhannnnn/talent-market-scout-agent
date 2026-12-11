@@ -1,0 +1,248 @@
+"""Offline human-in-the-loop (HITL) tests using a mocked LLM and MemorySaver."""
+
+from __future__ import annotations
+
+import pytest
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
+
+import app.graph.nodes as graph_nodes
+from app.config import MIN_POSTINGS
+from app.graph.workflow import build_graph
+from app.schemas.clarity import ClarityAssessment
+
+
+class _FakeStructuredRunnable:
+    """Minimal runnable mimicking ChatGoogleGenerativeAI.with_structured_output."""
+
+    def __init__(self, handler):
+        self._handler = handler
+
+    def invoke(self, messages):
+        return self._handler(messages)
+
+
+class _FakeLLM:
+    """Fake LLM returning ClarityAssessment objects without network calls."""
+
+    def __init__(self, handler):
+        self._handler = handler
+
+    def with_structured_output(self, schema):
+        assert schema is ClarityAssessment
+        return _FakeStructuredRunnable(self._handler)
+
+
+@pytest.fixture(autouse=True)
+def _sufficient_stub_postings(monkeypatch):
+    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS)
+
+
+def test_clear_request_never_pauses(monkeypatch):
+    """(a) A clear request completes without triggering an interrupt."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(
+            lambda msgs: ClarityAssessment(
+                is_clear=True,
+                role="Data Analyst",
+                location="Bangalore",
+                currency="INR",
+                questions=[],
+            )
+        ),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-clear"}}
+    result = app.invoke({"request_raw": "Data Analyst, Bangalore"}, config=config)
+
+    assert "__interrupt__" not in result
+    assert result["role"] == "Data Analyst"
+    assert result["location"] == "Bangalore"
+    assert result["clarification_round"] == 0
+    assert result["final_report"]["rendered"] is True
+
+
+def test_ambiguous_request_pauses_with_questions(monkeypatch):
+    """(b) An ambiguous request pauses with 1-3 questions in the interrupt payload."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(
+            lambda msgs: ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=[
+                    "Which engineering discipline (e.g., Software, Data, Mechanical)?",
+                    "Which city or metro in Texas (e.g., Austin, Dallas) or remote?",
+                ],
+            )
+        ),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-ambig"}}
+    result = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+
+    assert "__interrupt__" in result
+    payload = result["__interrupt__"][0].value
+    assert isinstance(payload, dict)
+    assert 1 <= len(payload["questions"]) <= 3
+
+
+def test_resume_same_thread_updates_fields_and_preserves_raw(monkeypatch):
+    """(c) Resuming on same thread_id preserves request_raw, stores answers, and updates fields."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=[
+                    "What engineering specialty?",
+                    "Which city in Texas?",
+                ],
+            ),
+            ClarityAssessment(
+                is_clear=True,
+                role="Backend Software Engineer",
+                location="Austin, Texas",
+                seniority="Senior",
+                work_mode="hybrid",
+                currency="USD",
+                questions=[],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-resume-ok"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(
+        Command(resume=["Senior Backend Software Engineer", "Austin, hybrid"]),
+        config=config,
+    )
+
+    assert "__interrupt__" not in resumed
+    assert resumed["request_raw"] == "Engineer, Texas"
+    assert resumed["clarification_answers"] == [
+        "Senior Backend Software Engineer",
+        "Austin, hybrid",
+    ]
+    assert resumed["role"] == "Backend Software Engineer"
+    assert resumed["location"] == "Austin, Texas"
+    assert resumed["seniority"] == "Senior"
+    assert resumed["work_mode"] == "hybrid"
+    assert resumed["currency"] == "USD"
+    assert resumed["clarification_round"] == 1
+    assert resumed["final_report"]["rendered"] is True
+
+
+def test_vague_answers_trigger_second_round_then_assumptions(monkeypatch):
+    """(d) Vague answer 1 triggers round 2; vague answer 2 proceeds with assumptions in run_notes."""
+    responses = iter(
+        [
+            # assess_clarity
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What specialization?", "Which city in Texas?"],
+            ),
+            # clarify round 1 (still vague)
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["Please name a concrete engineering role and city in Texas."],
+            ),
+            # clarify round 2 (still vague)
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["Still missing specific role and city."],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-vague-2"}}
+
+    pause1 = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in pause1
+
+    pause2 = app.invoke(Command(resume=["tech stuff", "somewhere in Texas"]), config=config)
+    assert "__interrupt__" in pause2
+    assert len(pause2["__interrupt__"][0].value["questions"]) == 1
+
+    final = app.invoke(Command(resume=["anything works"]), config=config)
+    assert "__interrupt__" not in final
+    assert final["clarification_round"] == 2
+    assert final["role"] == "Software Engineer"
+    assert final["clarification_answers"] == [
+        "tech stuff",
+        "somewhere in Texas",
+        "anything works",
+    ]
+    assert any("assumptions" in note.lower() for note in final["run_notes"])
+    assert final["final_report"]["rendered"] is True
+
+
+def test_resume_different_thread_id_does_not_continue_paused_run(monkeypatch):
+    """(e) Resuming with a different thread_id does not continue the paused thread."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(
+            lambda msgs: ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What engineering specialty and city?"],
+            )
+        ),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    paused_cfg = {"configurable": {"thread_id": "thread-original"}}
+    other_cfg = {"configurable": {"thread_id": "thread-wrong"}}
+
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=paused_cfg)
+    assert "__interrupt__" in paused
+
+    other_result = app.invoke(
+        Command(resume=["Backend Engineer, Austin"]),
+        config=other_cfg,
+    )
+
+    # Original thread remains paused at clarify; wrong thread never completed the run.
+    original_snapshot = app.get_state(paused_cfg)
+    assert original_snapshot.next == ("clarify",)
+    assert "final_report" not in other_result
+    assert other_result.get("request_raw") is None
+
+
+def test_assess_clarity_falls_back_when_llm_fails(monkeypatch):
+    """Fallback deterministic heuristic runs and logs failure in run_notes if LLM errors."""
+
+    def _boom():
+        raise RuntimeError("simulated LLM outage")
+
+    monkeypatch.setattr(graph_nodes, "get_llm", _boom)
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-fallback"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+
+    assert "__interrupt__" in paused
+    assert 1 <= len(paused["__interrupt__"][0].value["questions"]) <= 3
+    snapshot = app.get_state(config)
+    assert any("fallback" in note.lower() for note in snapshot.values["run_notes"])

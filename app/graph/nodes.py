@@ -1,13 +1,28 @@
-"""Stub graph nodes for offline routing and workflow skeleton verification."""
+"""Graph nodes for Talent Market Scout (HITL clarity + downstream stubs)."""
 
 from __future__ import annotations
 
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.types import interrupt
+
 from app.graph.state import ScoutState
+from app.llm import get_llm
+from app.schemas.clarity import ClarityAssessment
 
 # TEST STUB configuration: replace with real Adzuna API fetching in a later milestone.
 STUB_POSTING_COUNT: int = 35
+MAX_CLARIFICATION_ROUNDS: int = 2
 
 _VAGUE_ROLES: frozenset[str] = frozenset({"engineer", "developer", "manager", "analyst"})
+
+_ROLE_ASSUMPTIONS: dict[str, str] = {
+    "engineer": "Software Engineer",
+    "developer": "Software Developer",
+    "manager": "Engineering Manager",
+    "analyst": "Data Analyst",
+}
 
 _US_STATE_NAMES: frozenset[str] = frozenset(
     {
@@ -64,6 +79,116 @@ _US_STATE_NAMES: frozenset[str] = frozenset(
     }
 )
 
+_ASSESS_SYSTEM_PROMPT = (
+    "You evaluate job-market search requests for specificity before calling a jobs API. "
+    "Decide if BOTH role and location are specific enough to query a jobs API.\n"
+    "Rules:\n"
+    "- Generic single-word roles like 'Engineer', 'Developer', 'Manager', or 'Analyst' are ambiguous "
+    "because the discipline/specialization is missing (is_clear=False).\n"
+    "- Broad locations like an entire US state alone (e.g., 'Texas', 'California') or a missing location "
+    "are ambiguous because a city/metro or remote preference is needed (is_clear=False).\n"
+    "- Specific combinations like 'Data Analyst, Bangalore' or 'Backend Engineer, Austin' are clear (is_clear=True).\n"
+    "- If ambiguous (is_clear=False), return 1 to 3 concise, targeted clarification questions.\n"
+    "- If clear (is_clear=True), return an empty questions list.\n"
+    "- Extract role, location, seniority, work_mode, and currency whenever stated or clearly implied."
+)
+
+_CLARIFY_SYSTEM_PROMPT = (
+    "You update a job-market search request after receiving user clarification answers. "
+    "Extract and refine role, location, seniority, work_mode, and currency using the original request, "
+    "the questions asked, and all user answers so far.\n"
+    "- Set is_clear=True only if BOTH role (specific discipline, not just 'Engineer'/'Developer'/'Manager'/'Analyst') "
+    "and location (specific city/metro, country-level city, or 'Remote', not just a US state name) are now clear.\n"
+    "- If answers are still vague or incomplete, set is_clear=False and provide 1 to 3 targeted follow-up questions."
+)
+
+
+def _heuristic_clarity(role: str | None, location: str | None) -> ClarityAssessment:
+    """Deterministic fallback clarity check when the LLM call is unavailable."""
+    role_clean = (role or "").strip() or None
+    loc_clean = (location or "").strip() or None
+    questions: list[str] = []
+
+    if not role_clean or role_clean.lower() in _VAGUE_ROLES:
+        questions.append(
+            f"What specific specialization and seniority are you targeting for '{role_clean or 'this role'}'?"
+        )
+    if not loc_clean or loc_clean.lower() in _US_STATE_NAMES:
+        questions.append(
+            f"Which specific city/metro area in '{loc_clean or 'your target region'}' (or remote) should we search?"
+        )
+
+    questions = questions[:3]
+    return ClarityAssessment(
+        is_clear=len(questions) == 0,
+        role=role_clean,
+        location=loc_clean,
+        questions=questions,
+    )
+
+
+def _normalize_answers(raw: Any) -> list[str]:
+    """Convert interrupt resume payload into a list of answer strings."""
+    if isinstance(raw, list):
+        return [str(item).strip() for item in raw]
+    if isinstance(raw, dict):
+        if "answers" in raw and isinstance(raw["answers"], list):
+            return [str(item).strip() for item in raw["answers"]]
+        return [f"{k}: {v}".strip() for k, v in raw.items()]
+    if raw is None:
+        return []
+    return [str(raw).strip()]
+
+
+def _apply_assumptions(
+    role: str | None,
+    location: str | None,
+    seniority: str | None,
+    work_mode: str | None,
+    currency: str | None,
+) -> tuple[dict[str, str | None], list[str]]:
+    """Fill remaining vague/missing fields with sensible stated assumptions after max rounds."""
+    assumptions: list[str] = []
+    final_role = (role or "").strip() or None
+    final_location = (location or "").strip() or None
+    final_seniority = seniority
+    final_work_mode = work_mode
+    final_currency = currency
+
+    if not final_role or final_role.lower() in _VAGUE_ROLES:
+        assumed_role = _ROLE_ASSUMPTIONS.get((final_role or "").lower(), "Software Engineer")
+        assumptions.append(f"role assumed '{assumed_role}' (from '{final_role or 'unspecified'}')")
+        final_role = assumed_role
+
+    if not final_location:
+        final_location = "Remote"
+        assumptions.append("location assumed 'Remote'")
+    elif final_location.lower() in _US_STATE_NAMES:
+        assumptions.append(f"location kept as statewide search across '{final_location}'")
+
+    if not final_seniority:
+        final_seniority = "Mid-level"
+        assumptions.append("seniority assumed 'Mid-level'")
+
+    if not final_work_mode:
+        final_work_mode = "Any"
+        assumptions.append("work_mode assumed 'Any'")
+
+    if not final_currency:
+        final_currency = "USD"
+        assumptions.append("currency assumed 'USD'")
+
+    return (
+        {
+            "role": final_role,
+            "location": final_location,
+            "seniority": final_seniority,
+            "work_mode": final_work_mode,
+            "currency": final_currency,
+        },
+        assumptions,
+    )
+
 
 def intake(state: ScoutState) -> dict:
     """Parse raw 'role, location' input on the first comma."""
@@ -80,43 +205,152 @@ def intake(state: ScoutState) -> dict:
         "role": role,
         "location": location,
         "retry_count": state.get("retry_count", 0),
+        "clarification_round": state.get("clarification_round", 0),
         "run_notes": [f"intake: parsed role={role!r}, location={location!r}"],
     }
 
 
 def assess_clarity(state: ScoutState) -> dict:
-    """Flag vague single-word roles or US-state-only locations with 1-3 questions."""
-    role = (state.get("role") or "").strip()
-    location = (state.get("location") or "").strip()
-    questions: list[str] = []
+    """Assess role and location specificity via LLM structured output with heuristic fallback."""
+    role = state.get("role")
+    location = state.get("location")
+    notes: list[str] = []
 
-    if not role or role.lower() in _VAGUE_ROLES:
-        questions.append(
-            f"What specific specialization and seniority are you targeting for '{role or 'this role'}'?"
+    try:
+        structured_llm = get_llm().with_structured_output(ClarityAssessment)
+        prompt = (
+            f"Raw request: {state.get('request_raw', '')!r}\n"
+            f"Parsed role: {role!r}\n"
+            f"Parsed location: {location!r}"
         )
-
-    if not location or location.lower() in _US_STATE_NAMES:
-        questions.append(
-            f"Which specific city/metro area in '{location or 'your target region'}' (or remote) should we search?"
+        assessment = structured_llm.invoke(
+            [
+                SystemMessage(content=_ASSESS_SYSTEM_PROMPT),
+                HumanMessage(content=prompt),
+            ]
         )
+        if not isinstance(assessment, ClarityAssessment):
+            assessment = ClarityAssessment.model_validate(assessment)
+    except Exception as exc:
+        notes.append(f"assess_clarity: LLM call failed ({type(exc).__name__}); used deterministic fallback")
+        assessment = _heuristic_clarity(role, location)
 
-    questions = questions[:3]
-    status = "ambiguous" if questions else "clear"
-    return {
+    questions = list(assessment.questions[:3])
+    if not assessment.is_clear and not questions:
+        questions = _heuristic_clarity(assessment.role or role, assessment.location or location).questions or [
+            "Could you specify the exact job title specialization and target city?"
+        ]
+    if assessment.is_clear:
+        questions = []
+
+    status = "clear" if not questions else "ambiguous"
+    notes.append(f"assess_clarity: marked {status} ({len(questions)} question(s))")
+
+    updates: dict[str, Any] = {
+        "role": assessment.role or role,
+        "location": assessment.location or location,
         "clarification_questions": questions,
-        "run_notes": [
-            f"assess_clarity: marked {status} ({len(questions)} question(s))"
-        ],
+        "run_notes": notes,
     }
+    if assessment.seniority is not None:
+        updates["seniority"] = assessment.seniority
+    if assessment.work_mode is not None:
+        updates["work_mode"] = assessment.work_mode
+    if assessment.currency is not None:
+        updates["currency"] = assessment.currency
+    return updates
 
 
 def clarify(state: ScoutState) -> dict:
-    """Stub clarification node returning placeholder answers without HITL interrupt."""
-    questions = state.get("clarification_questions", [])
-    answers = [f"[stub answer for: {q}]" for q in questions]
+    """Pause via interrupt() for user answers, then update search fields via LLM."""
+    # Keep everything before interrupt() pure and side-effect free because LangGraph
+    # re-executes the node from the top when Command(resume=...) is invoked.
+    questions = list(state.get("clarification_questions") or [])
+    raw_answers = interrupt({"questions": questions})
+
+    new_answers = _normalize_answers(raw_answers)
+    existing_answers = list(state.get("clarification_answers") or [])
+    all_answers = existing_answers + new_answers
+    next_round = state.get("clarification_round", 0) + 1
+
+    role = state.get("role")
+    location = state.get("location")
+    seniority = state.get("seniority")
+    work_mode = state.get("work_mode")
+    currency = state.get("currency")
+    notes: list[str] = [
+        f"clarify (round {next_round}): received {len(new_answers)} answer(s)"
+    ]
+
+    try:
+        structured_llm = get_llm().with_structured_output(ClarityAssessment)
+        prompt = (
+            f"Original request: {state.get('request_raw', '')!r}\n"
+            f"Current fields: role={role!r}, location={location!r}, "
+            f"seniority={seniority!r}, work_mode={work_mode!r}, currency={currency!r}\n"
+            f"Questions asked: {questions!r}\n"
+            f"All answers so far: {all_answers!r}"
+        )
+        assessment = structured_llm.invoke(
+            [
+                SystemMessage(content=_CLARIFY_SYSTEM_PROMPT),
+                HumanMessage(content=prompt),
+            ]
+        )
+        if not isinstance(assessment, ClarityAssessment):
+            assessment = ClarityAssessment.model_validate(assessment)
+    except Exception as exc:
+        notes.append(f"clarify: LLM extraction failed ({type(exc).__name__}); used fallback")
+        joined = ", ".join(a for a in new_answers if a)
+        if "," in joined:
+            r_part, l_part = joined.split(",", 1)
+            role = r_part.strip() or role
+            location = l_part.strip() or location
+        assessment = _heuristic_clarity(role, location)
+
+    updated_role = assessment.role or role
+    updated_location = assessment.location or location
+    updated_seniority = assessment.seniority or seniority
+    updated_work_mode = assessment.work_mode or work_mode
+    updated_currency = assessment.currency or currency
+
+    next_questions: list[str] = []
+    if not assessment.is_clear:
+        if next_round < MAX_CLARIFICATION_ROUNDS:
+            next_questions = list(assessment.questions[:3]) or _heuristic_clarity(
+                updated_role, updated_location
+            ).questions or ["Please clarify the exact role specialization and target city."]
+            notes.append(
+                f"clarify (round {next_round}): still ambiguous; asking {len(next_questions)} follow-up question(s)"
+            )
+        else:
+            assumed_fields, assumptions = _apply_assumptions(
+                updated_role,
+                updated_location,
+                updated_seniority,
+                updated_work_mode,
+                updated_currency,
+            )
+            updated_role = assumed_fields["role"]
+            updated_location = assumed_fields["location"]
+            updated_seniority = assumed_fields["seniority"]
+            updated_work_mode = assumed_fields["work_mode"]
+            updated_currency = assumed_fields["currency"]
+            notes.append(
+                "clarify (round 2 limit reached): proceeding with stated assumptions: "
+                + "; ".join(assumptions)
+            )
+
     return {
-        "clarification_answers": answers,
-        "run_notes": [f"clarify: recorded {len(answers)} stub answer(s)"],
+        "role": updated_role,
+        "location": updated_location,
+        "seniority": updated_seniority,
+        "work_mode": updated_work_mode,
+        "currency": updated_currency,
+        "clarification_answers": all_answers,
+        "clarification_questions": next_questions,
+        "clarification_round": next_round,
+        "run_notes": notes,
     }
 
 
@@ -129,7 +363,9 @@ def plan_search(state: ScoutState) -> dict:
     }
     return {
         "search_plan": plan,
-        "run_notes": [f"plan_search: created plan for what={plan['what']!r}, where={plan['where']!r}"],
+        "run_notes": [
+            f"plan_search: created plan for what={plan['what']!r}, where={plan['where']!r}"
+        ],
     }
 
 
@@ -145,7 +381,9 @@ def fetch_postings(state: ScoutState) -> dict:
     return {
         "postings": fake_postings,
         "fetched_count": len(fake_postings),
-        "run_notes": [f"fetch_postings [TEST STUB]: returned {len(fake_postings)} fake postings"],
+        "run_notes": [
+            f"fetch_postings [TEST STUB]: returned {len(fake_postings)} fake postings"
+        ],
     }
 
 

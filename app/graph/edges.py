@@ -15,6 +15,13 @@ def route_after_assess(state: ScoutState) -> Literal["clarify", "plan_search"]:
     return "plan_search"
 
 
+def route_after_clarify(state: ScoutState) -> Literal["clarify", "plan_search"]:
+    """Allow at most 2 clarification rounds before proceeding to plan_search."""
+    if state.get("clarification_questions") and state.get("clarification_round", 0) < 2:
+        return "clarify"
+    return "plan_search"
+
+
 def route_after_clean(state: ScoutState) -> Literal["broaden_search", "analyse"]:
     """Broaden search up to 2 retries when relevant postings fall below MIN_POSTINGS."""
     relevant = state.get("relevant_count", 0)

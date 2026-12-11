@@ -17,6 +17,7 @@ class ScoutState(TypedDict, total=False):
     currency: str | None  # Target currency code for salary reporting
     clarification_questions: list[str]  # Follow-up questions when request is ambiguous
     clarification_answers: list[str]  # User responses to clarification questions
+    clarification_round: int  # Number of clarification rounds completed (max 2)
     search_plan: dict  # Structured search parameters and broadening metadata
     postings: list[dict]  # Raw or cleaned job posting records
     fetched_count: int  # Total postings returned by fetch_postings

@@ -8,7 +8,8 @@ flowchart TD
     intake --> assess_clarity
     assess_clarity -->|clarification_questions non-empty| clarify
     assess_clarity -->|clear| plan_search
-    clarify --> plan_search
+    clarify -->|still ambiguous and round < 2| clarify
+    clarify -->|clear or round >= 2| plan_search
     plan_search --> fetch_postings
     fetch_postings --> clean_dedupe
     clean_dedupe -->|relevant_count < MIN_POSTINGS and retry_count < 2| broaden_search
@@ -22,9 +23,10 @@ flowchart TD
 ## Nodes and Edges
 
 - **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`.
-- **Sequential edges:** `START -> intake -> assess_clarity`, `clarify -> plan_search`, `plan_search -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `analyse -> write_brief -> render_outputs -> END`.
+- **Sequential edges:** `START -> intake -> assess_clarity`, `plan_search -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `analyse -> write_brief -> render_outputs -> END`.
 - **Conditional routers:**
   - `route_after_assess` (`assess_clarity -> clarify | plan_search`)
+  - `route_after_clarify` (`clarify -> clarify | plan_search`, max 2 rounds)
   - `route_after_clean` (`clean_dedupe -> broaden_search | analyse`, bounded to 2 retries against `MIN_POSTINGS = 30`)
 
 ## `ScoutState` Fields
@@ -39,6 +41,7 @@ flowchart TD
 | `currency` | `str \| None` | Target currency code for salary reporting |
 | `clarification_questions` | `list[str]` | Follow-up questions when request is ambiguous |
 | `clarification_answers` | `list[str]` | User responses to clarification questions |
+| `clarification_round` | `int` | Number of clarification rounds completed (max 2) |
 | `search_plan` | `dict` | Structured search parameters and broadening metadata |
 | `postings` | `list[dict]` | Raw or cleaned job posting records |
 | `fetched_count` | `int` | Total postings returned by `fetch_postings` |
