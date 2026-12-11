@@ -246,3 +246,114 @@ def test_assess_clarity_falls_back_when_llm_fails(monkeypatch):
     assert 1 <= len(paused["__interrupt__"][0].value["questions"]) <= 3
     snapshot = app.get_state(config)
     assert any("fallback" in note.lower() for note in snapshot.values["run_notes"])
+
+
+def test_conflicting_answer_logs_conflict_and_uses_latest_answer(monkeypatch):
+    """(a) Conflicting answer (Mumbai for Texas) records conflict in run_notes and uses latest answer."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What engineering discipline?", "Which city in Texas?"],
+            ),
+            ClarityAssessment(
+                is_clear=True,
+                role="Software Engineer",
+                location="Mumbai",
+                has_conflict=True,
+                conflicts=["Location changed from 'Texas' (US) to 'Mumbai' (India)"],
+                questions=[],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-conflict"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(Command(resume=["Software", "mumbai"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    assert resumed["clarification_round"] == 1
+    assert resumed["location"] == "Mumbai"
+    assert resumed["role"] == "Software Engineer"
+    conflict_notes = [n for n in resumed["run_notes"] if "conflict" in n.lower()]
+    assert len(conflict_notes) == 1
+    assert "Texas" in conflict_notes[0]
+    assert "Mumbai" in conflict_notes[0]
+
+
+def test_consistent_answer_produces_no_conflict_note(monkeypatch):
+    """(b) A consistent answer (Austin for Texas) produces no conflict entry in run_notes."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What engineering discipline?", "Which city in Texas?"],
+            ),
+            ClarityAssessment(
+                is_clear=True,
+                role="Software Engineer",
+                location="Austin, Texas",
+                has_conflict=False,
+                conflicts=[],
+                questions=[],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-consistent"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(Command(resume=["Software", "Austin"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    assert resumed["location"] == "Austin, Texas"
+    assert not any("conflict" in n.lower() for n in resumed["run_notes"])
+
+
+def test_work_mode_remote_lands_in_state(monkeypatch):
+    """(c) work_mode 'remote' extracted during clarification lands in state."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What engineering discipline?", "Which city in Texas?", "Work mode?"],
+            ),
+            ClarityAssessment(
+                is_clear=True,
+                role="Software Engineer",
+                location="Austin, Texas",
+                work_mode="remote",
+                seniority="Senior",
+                currency="USD",
+                has_conflict=False,
+                conflicts=[],
+                questions=[],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-work-mode"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(Command(resume=["Software", "Austin", "remote"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    assert resumed["work_mode"] == "remote"
+    assert resumed["seniority"] == "Senior"
+    assert resumed["currency"] == "USD"

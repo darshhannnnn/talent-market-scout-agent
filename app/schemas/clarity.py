@@ -31,6 +31,17 @@ class ClarityAssessment(BaseModel):
         default=None,
         description="Preferred salary currency code if mentioned or implied (e.g., USD, INR).",
     )
+    has_conflict: bool = Field(
+        default=False,
+        description=(
+            "True if any clarification answer contradicts or does not fit the original request "
+            "(e.g., a city outside the originally stated state or country, or an unrelated discipline)."
+        ),
+    )
+    conflicts: list[str] = Field(
+        default_factory=list,
+        description="Descriptions of conflicts noting original value, answer given, and value used.",
+    )
     questions: list[str] = Field(
         default_factory=list,
         max_length=3,

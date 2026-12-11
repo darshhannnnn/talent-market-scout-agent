@@ -97,6 +97,13 @@ _CLARIFY_SYSTEM_PROMPT = (
     "You update a job-market search request after receiving user clarification answers. "
     "Extract and refine role, location, seniority, work_mode, and currency using the original request, "
     "the questions asked, and all user answers so far.\n"
+    "- The user's latest answer ALWAYS wins for role, location, seniority, work_mode, and currency.\n"
+    "- Flag conflicts: if any answer contradicts or does not fit the original request "
+    "(e.g., a city outside the originally stated state or country such as 'Mumbai' when the request said 'Texas', "
+    "or a discipline unrelated to the original role), set has_conflict=True and add a concise item to conflicts "
+    "stating the original value, the answer given, and the value used. Otherwise set has_conflict=False and conflicts=[].\n"
+    "- Do NOT mark is_clear=False or ask follow-up questions solely because an answer conflicts with the original request: "
+    "if the latest answer supplies a specific role and specific location, set is_clear=True.\n"
     "- Set is_clear=True only if BOTH role (specific discipline, not just 'Engineer'/'Developer'/'Manager'/'Analyst') "
     "and location (specific city/metro, country-level city, or 'Remote', not just a US state name) are now clear.\n"
     "- If answers are still vague or incomplete, set is_clear=False and provide 1 to 3 targeted follow-up questions."
@@ -310,9 +317,17 @@ def clarify(state: ScoutState) -> dict:
 
     updated_role = assessment.role or role
     updated_location = assessment.location or location
-    updated_seniority = assessment.seniority or seniority
-    updated_work_mode = assessment.work_mode or work_mode
-    updated_currency = assessment.currency or currency
+    updated_seniority = assessment.seniority if assessment.seniority is not None else seniority
+    updated_work_mode = assessment.work_mode if assessment.work_mode is not None else work_mode
+    updated_currency = assessment.currency if assessment.currency is not None else currency
+
+    if assessment.has_conflict or assessment.conflicts:
+        conflict_detail = "; ".join(assessment.conflicts) if assessment.conflicts else "answer contradicted original request"
+        notes.append(
+            f"clarify conflict detected: {conflict_detail} "
+            f"(original role={role!r}, original location={location!r}; "
+            f"answers={new_answers!r}; used role={updated_role!r}, location={updated_location!r})"
+        )
 
     next_questions: list[str] = []
     if not assessment.is_clear:

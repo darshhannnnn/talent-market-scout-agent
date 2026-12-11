@@ -42,6 +42,9 @@ def main() -> None:
     print(
         f"\nCompleted search for role={result.get('role')!r}, "
         f"location={result.get('location')!r}, "
+        f"work_mode={result.get('work_mode')!r}, "
+        f"seniority={result.get('seniority')!r}, "
+        f"currency={result.get('currency')!r}, "
         f"clarification_round={result.get('clarification_round', 0)}"
     )
     print("\nRun notes:")
