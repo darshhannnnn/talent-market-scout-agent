@@ -1,4 +1,4 @@
-"""Batched LLM skill extraction and per-posting canonical skill aggregation."""
+"""Batched hybrid skill extraction (LLM + deterministic keyword union) and aggregation."""
 
 from __future__ import annotations
 
@@ -11,17 +11,24 @@ from pydantic import BaseModel, Field
 
 from app.config import BATCH_SIZE
 from app.llm import get_llm
-from app.services.skill_aliases import extract_skills_keywords, normalize_skill
+from app.services.skill_aliases import extract_skills_keywords, is_generic_skill, normalize_skill
 
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 _SKILL_SYSTEM_PROMPT = (
-    "You extract technical, analytical, and domain skills from job posting titles and descriptions.\n"
+    "You extract ONLY concrete, actionable candidate skills from job posting titles and truncated descriptions.\n"
+    "Include:\n"
+    "- Programming languages (e.g., Python, SQL, R, Java, JavaScript)\n"
+    "- Tools, databases, BI platforms, and cloud platforms (e.g., Excel, Power BI, Tableau, PostgreSQL, Snowflake, AWS)\n"
+    "- Libraries and frameworks (e.g., Pandas, NumPy, Scikit-learn, PyTorch, dbt, Airflow)\n"
+    "- Specific technical methods or certifications (e.g., A/B Testing, ETL, Statistical Modeling, AWS Certified)\n"
+    "Exclude:\n"
+    "- Job functions, role titles, and generic domain umbrellas such as 'Analytics', 'Data Science', 'AI', "
+    "'Reporting', 'Business Intelligence', 'Business Analysis', 'Application Development', or 'Data Quality' "
+    "unless a specific named tool or method is explicitly stated.\n"
     "Rules:\n"
-    "- Extract ONLY skills explicitly mentioned in each posting's title or description.\n"
-    "- NEVER invent, infer, or guess skills not present in the provided text.\n"
-    "- Return the exact posting_id provided for each item and a list of raw skill names found.\n"
-    "- If a posting mentions no clear skills, return an empty skills list for that posting_id."
+    "- Extract ONLY skills explicitly present in the posting title or description; NEVER invent or guess.\n"
+    "- Return the exact posting_id provided for each item and a list of raw skill names found."
 )
 
 
@@ -57,20 +64,24 @@ def _fallback_batch_skills(postings_batch: list[dict[str, Any]]) -> dict[str, se
 def extract_skills_batch(
     postings_batch: list[dict[str, Any]],
 ) -> tuple[dict[str, set[str]], list[str]]:
-    """Extract canonical skills per posting_id via LLM structured output with 1 retry + fallback."""
+    """Extract canonical concrete skills per posting via union of LLM and deterministic matching."""
     if not postings_batch:
         return {}, []
 
     payload_items: list[dict[str, str]] = []
     valid_ids: set[str] = set()
+    keyword_matches: dict[str, set[str]] = {}
     for idx, posting in enumerate(postings_batch):
         pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
         valid_ids.add(pid)
+        title = str(posting.get("title") or "")
+        desc_clean = _strip_html(posting.get("description"))
+        keyword_matches[pid] = extract_skills_keywords(title, desc_clean)
         payload_items.append(
             {
                 "posting_id": pid,
-                "title": str(posting.get("title") or ""),
-                "description": _strip_html(posting.get("description")),
+                "title": title,
+                "description": desc_clean,
             }
         )
 
@@ -81,20 +92,22 @@ def extract_skills_batch(
     notes: list[str] = []
 
     last_exc: Exception | None = None
-    for attempt in range(2):
+    for _attempt in range(2):
         try:
             structured_llm = get_llm().with_structured_output(SkillExtractionBatch)
             response = structured_llm.invoke(messages)
             if not isinstance(response, SkillExtractionBatch):
                 response = SkillExtractionBatch.model_validate(response)
 
-            extracted: dict[str, set[str]] = {pid: set() for pid in valid_ids}
+            extracted: dict[str, set[str]] = {
+                pid: set(keyword_matches[pid]) for pid in valid_ids
+            }
             for item in response.items:
                 if item.posting_id not in valid_ids:
                     continue
                 for raw_skill in item.skills:
                     canon = normalize_skill(raw_skill)
-                    if canon:
+                    if canon and not is_generic_skill(canon):
                         extracted[item.posting_id].add(canon)
             return extracted, notes
         except Exception as exc:
@@ -104,7 +117,7 @@ def extract_skills_batch(
         f"skill_analysis: LLM batch failed after retry ({type(last_exc).__name__}); "
         "used deterministic keyword fallback"
     )
-    return _fallback_batch_skills(postings_batch), notes
+    return keyword_matches, notes
 
 
 def analyze_skills(
@@ -112,11 +125,13 @@ def analyze_skills(
     *,
     batch_size: int = BATCH_SIZE,
 ) -> dict[str, Any]:
-    """Batch postings (<= BATCH_SIZE) and aggregate canonical skills once per unique posting ID."""
+    """Batch postings (<= BATCH_SIZE) and aggregate canonical concrete skills once per posting ID."""
     if not postings:
         return {
             "total_analysed": 0,
             "batches": 0,
+            "short_descriptions_count": 0,
+            "short_descriptions_pct": 0.0,
             "skills": [],
             "by_skill": {},
             "notes": [],
@@ -132,6 +147,7 @@ def analyze_skills(
     unique_posting_order: list[str] = []
     seen_ids: set[str] = set()
     all_notes: list[str] = []
+    short_desc_count = 0
 
     for idx, posting in enumerate(postings):
         pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
@@ -139,6 +155,9 @@ def analyze_skills(
             seen_ids.add(pid)
             unique_posting_order.append(pid)
             skills_by_posting[pid] = set()
+            desc_text = _strip_html(posting.get("description"), max_chars=10_000)
+            if len(desc_text) < 300:
+                short_desc_count += 1
 
     for batch_num, batch in enumerate(batches, start=1):
         batch_extracted, batch_notes = extract_skills_batch(batch)
@@ -148,6 +167,16 @@ def analyze_skills(
             all_notes.append(f"batch {batch_num}/{len(batches)}: {note}")
 
     total_analysed = len(unique_posting_order)
+    short_desc_pct = (
+        round((short_desc_count / total_analysed) * 100.0, 1)
+        if total_analysed > 0
+        else 0.0
+    )
+    all_notes.append(
+        f"Adzuna API descriptions are truncated snippets; {short_desc_count}/{total_analysed} "
+        f"({short_desc_pct}%) postings had descriptions under 300 chars."
+    )
+
     skill_to_ids: dict[str, list[str]] = {}
     for pid in unique_posting_order:
         for skill in sorted(skills_by_posting.get(pid, set())):
@@ -177,6 +206,8 @@ def analyze_skills(
     return {
         "total_analysed": total_analysed,
         "batches": len(batches),
+        "short_descriptions_count": short_desc_count,
+        "short_descriptions_pct": short_desc_pct,
         "skills": ranked_skills,
         "by_skill": by_skill_sorted,
         "notes": all_notes,

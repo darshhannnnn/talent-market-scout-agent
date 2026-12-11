@@ -1,11 +1,11 @@
-"""Offline unit tests for skill aliases, per-posting deduplication, and 200-item batching."""
+"""Offline unit tests for skill aliases, generic filtering, hybrid union, and 200-item batching."""
 
 from __future__ import annotations
 
 import json
 
 import app.services.skill_analysis as skill_analysis
-from app.services.skill_aliases import normalize_skill
+from app.services.skill_aliases import extract_skills_keywords, is_generic_skill, normalize_skill
 from app.services.skill_analysis import PostingSkills, SkillExtractionBatch, analyze_skills
 
 
@@ -16,9 +16,9 @@ def test_skill_alias_merging_and_once_per_posting(monkeypatch):
                 items=[
                     # Mentions Postgres and PostgreSQL in same posting -> counted ONCE as PostgreSQL.
                     PostingSkills(posting_id="1", skills=["Postgres", "PostgreSQL", "py", "JS"]),
-                    # Mentions postgres sql and ms excel -> PostgreSQL and Excel.
+                    # Mentions postgres sql, ms excel, powerbi.
                     PostingSkills(posting_id="2", skills=["postgres sql", "ms excel", "powerbi"]),
-                    # Mentions Python3 and ML -> Python and Machine Learning.
+                    # Mentions python3 and ML.
                     PostingSkills(posting_id="3", skills=["python3", "ML", "Python"]),
                 ]
             )
@@ -34,8 +34,8 @@ def test_skill_alias_merging_and_once_per_posting(monkeypatch):
     assert normalize_skill("postgres sql") == "PostgreSQL"
     assert normalize_skill("ms excel") == "Excel"
     assert normalize_skill("powerbi") == "Power BI"
-    assert normalize_skill("data analytics") == "Data Analytics"
-    assert normalize_skill("Data Analytics") == "Data Analytics"
+    assert normalize_skill("data analytics") == "Analytics"
+    assert is_generic_skill("Analytics") is True
 
     postings = [
         {"id": "1", "title": "Data Analyst", "description": "Postgres and Python"},
@@ -49,9 +49,68 @@ def test_skill_alias_merging_and_once_per_posting(monkeypatch):
     by_skill = res["by_skill"]
     assert by_skill["PostgreSQL"] == {"count": 2, "pct": 66.67, "posting_ids": ["1", "2"]}
     assert by_skill["Python"] == {"count": 2, "pct": 66.67, "posting_ids": ["1", "3"]}
-    # Sorted descending by count, then alphabetically.
     counts = [item["count"] for item in res["skills"]]
     assert counts == sorted(counts, reverse=True)
+
+
+def test_generic_terms_filtered_and_r_word_boundary():
+    # 'Reporting', 'Oracle', 'Google' must NOT match 'R' or 'Go'.
+    matched = extract_skills_keywords(
+        "Senior Reporting Analyst",
+        "Work in Oracle Data Analytics, Data Science, AI, and Google workspace.",
+    )
+    assert "R" not in matched
+    assert "Go" not in matched
+    assert "Analytics" not in matched
+    assert "AI" not in matched
+
+    # Explicit 'R' and 'Go' with word boundaries DO match.
+    matched_explicit = extract_skills_keywords(
+        "Quantitative Analyst",
+        "Required: Python, R, SQL, and Go for backend pipelines.",
+    )
+    assert {"Python", "R", "SQL", "Go"}.issubset(matched_explicit)
+
+
+def test_hybrid_union_llm_plus_keywords_counts_once_and_filters_generics(monkeypatch):
+    """Fake LLM batch + keyword union merges without double-counting and drops generics."""
+
+    class _FakeStructured:
+        def invoke(self, _messages):
+            return SkillExtractionBatch(
+                items=[
+                    PostingSkills(
+                        posting_id="1",
+                        skills=["Analytics", "AI", "Data Science", "Reporting", "dbt", "py"],
+                    )
+                ]
+            )
+
+    class _FakeLLM:
+        def with_structured_output(self, _schema):
+            return _FakeStructured()
+
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: _FakeLLM())
+
+    postings = [
+        {
+            "id": "1",
+            "title": "Data Analyst",
+            "description": "Python, SQL, Power BI, and Excel required for ETL.",
+        }
+    ]
+    res = analyze_skills(postings)
+
+    by_skill = res["by_skill"]
+    assert "Analytics" not in by_skill
+    assert "AI" not in by_skill
+    assert "Data Science" not in by_skill
+    assert "Reporting" not in by_skill
+    for expected in ("Python", "SQL", "Power BI", "Excel", "ETL", "dbt"):
+        assert by_skill[expected]["count"] == 1
+        assert by_skill[expected]["posting_ids"] == ["1"]
+
+    assert any("truncated snippets" in n.lower() and "under 300 chars" in n.lower() for n in res["notes"])
 
 
 def test_skill_batching_450_postings_3_batches_no_double_count(monkeypatch):
@@ -75,7 +134,6 @@ def test_skill_batching_450_postings_3_batches_no_double_count(monkeypatch):
 
     monkeypatch.setattr(skill_analysis, "get_llm", lambda: _FakeLLM())
 
-    # 440 unique IDs + 10 overlapping IDs across batch boundaries = 450 list items -> 3 batches.
     postings = [
         {"id": f"p-{i}", "title": "Data Analyst", "description": "Python SQL"}
         for i in range(440)
@@ -115,7 +173,7 @@ def test_skill_extraction_retries_once_then_falls_back_to_keywords(monkeypatch):
     ]
     res = analyze_skills(postings)
 
-    assert attempts["n"] == 2  # 1 initial + 1 retry
+    assert attempts["n"] == 2
     assert res["batches"] == 1
     assert any("keyword fallback" in note.lower() for note in res["notes"])
     assert res["by_skill"]["Python"]["count"] == 1
