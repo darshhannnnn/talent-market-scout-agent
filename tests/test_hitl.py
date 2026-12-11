@@ -9,7 +9,7 @@ from langgraph.types import Command
 import app.graph.nodes as graph_nodes
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
-from app.schemas.clarity import ClarityAssessment
+from app.schemas.clarity import ClarityAssessment, IntakeParse
 
 
 class _FakeStructuredRunnable:
@@ -22,13 +22,26 @@ class _FakeStructuredRunnable:
         return self._handler(messages)
 
 
-class _FakeLLM:
-    """Fake LLM returning ClarityAssessment objects without network calls."""
+def _default_fake_intake(messages) -> IntakeParse:
+    """Extract raw request text and apply simple comma parsing for existing HITL tests."""
+    content = messages[-1].content
+    raw = content.split("Request:", 1)[-1].strip().strip("'\"")
+    if "," in raw:
+        role_part, loc_part = raw.split(",", 1)
+        return IntakeParse(role=role_part.strip() or None, location=loc_part.strip() or None)
+    return IntakeParse(role=raw or None, location=None)
 
-    def __init__(self, handler):
+
+class _FakeLLM:
+    """Fake LLM returning IntakeParse or ClarityAssessment objects without network calls."""
+
+    def __init__(self, handler, intake_handler=None):
         self._handler = handler
+        self._intake_handler = intake_handler or _default_fake_intake
 
     def with_structured_output(self, schema):
+        if schema is IntakeParse:
+            return _FakeStructuredRunnable(self._intake_handler)
         assert schema is ClarityAssessment
         return _FakeStructuredRunnable(self._handler)
 
@@ -357,3 +370,109 @@ def test_work_mode_remote_lands_in_state(monkeypatch):
     assert resumed["work_mode"] == "remote"
     assert resumed["seniority"] == "Senior"
     assert resumed["currency"] == "USD"
+
+
+def test_natural_language_intake_skips_clarification(monkeypatch):
+    """5(a) 'data analyst in Pune' parses to role='data analyst', location='Pune', skips clarify."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(
+            lambda msgs: ClarityAssessment(
+                is_clear=True,
+                role="data analyst",
+                location="Pune",
+                questions=[],
+            ),
+            intake_handler=lambda msgs: IntakeParse(
+                role="data analyst",
+                location="Pune",
+            ),
+        ),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-pune"}}
+    result = app.invoke({"request_raw": "data analyst in Pune"}, config=config)
+
+    assert "__interrupt__" not in result
+    assert result["role"] == "data analyst"
+    assert result["location"] == "Pune"
+    assert result["clarification_round"] == 0
+    assert result["final_report"]["rendered"] is True
+
+
+def test_missing_location_triggers_clarification(monkeypatch):
+    """5(b) A request with no location triggers clarification even if role is specific."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(
+            lambda msgs: ClarityAssessment(
+                is_clear=True,  # Guard must still force clarification when location is None
+                role="Data Analyst",
+                location=None,
+                questions=[],
+            ),
+            intake_handler=lambda msgs: IntakeParse(role="Data Analyst", location=None),
+        ),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-no-loc"}}
+    paused = app.invoke({"request_raw": "Data Analyst"}, config=config)
+
+    assert "__interrupt__" in paused
+    questions = paused["__interrupt__"][0].value["questions"]
+    assert 1 <= len(questions) <= 3
+
+
+def test_intake_falls_back_to_comma_split_when_llm_fails(monkeypatch):
+    """5(c) Intake falls back to comma split when LLM fails and records fallback in run_notes."""
+
+    def _boom():
+        raise RuntimeError("simulated intake outage")
+
+    monkeypatch.setattr(graph_nodes, "get_llm", _boom)
+
+    out = graph_nodes.intake({"request_raw": "Data Analyst, Pune"})
+
+    assert out["role"] == "Data Analyst"
+    assert out["location"] == "Pune"
+    assert any("fallback" in note.lower() for note in out["run_notes"])
+
+
+def test_location_validator_strips_work_mode_from_mumbai_remote(monkeypatch):
+    """5(d) Answer 'mumbai, remote' yields location='Mumbai' and work_mode='remote'."""
+    responses = iter(
+        [
+            ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What engineering discipline?", "Which city or remote?"],
+            ),
+            # Simulate LLM leaking 'Remote' into location; validator must strip it cleanly.
+            ClarityAssessment(
+                is_clear=True,
+                role="Software Engineer",
+                location="Mumbai, Remote",
+                work_mode=None,
+                has_conflict=True,
+                conflicts=["Location changed from Texas to Mumbai"],
+                questions=[],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _FakeLLM(lambda msgs: next(responses)))
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-mumbai-remote"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+    assert "__interrupt__" in paused
+
+    resumed = app.invoke(Command(resume=["Software", "mumbai, remote"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    assert resumed["location"] == "Mumbai"
+    assert resumed["work_mode"] == "remote"

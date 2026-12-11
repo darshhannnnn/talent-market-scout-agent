@@ -9,7 +9,7 @@ from langgraph.types import interrupt
 
 from app.graph.state import ScoutState
 from app.llm import get_llm
-from app.schemas.clarity import ClarityAssessment
+from app.schemas.clarity import ClarityAssessment, IntakeParse
 
 # TEST STUB configuration: replace with real Adzuna API fetching in a later milestone.
 STUB_POSTING_COUNT: int = 35
@@ -79,15 +79,28 @@ _US_STATE_NAMES: frozenset[str] = frozenset(
     }
 )
 
+_INTAKE_SYSTEM_PROMPT = (
+    "You parse a raw job-market search request into structured fields: "
+    "role, location, seniority, work_mode, and currency (any may be null if not stated).\n"
+    "Rules:\n"
+    "- Extract natural-language phrasings accurately (e.g., 'data analyst in Pune' -> "
+    "role='data analyst', location='Pune').\n"
+    "- Keep location strictly as a geographic place (city, metro, state, or country). "
+    "NEVER put work-mode words (remote, hybrid, onsite) into location.\n"
+    "- Put remote/hybrid/onsite into work_mode (lowercase)."
+)
+
 _ASSESS_SYSTEM_PROMPT = (
     "You evaluate job-market search requests for specificity before calling a jobs API. "
     "Decide if BOTH role and location are specific enough to query a jobs API.\n"
     "Rules:\n"
     "- Generic single-word roles like 'Engineer', 'Developer', 'Manager', or 'Analyst' are ambiguous "
     "because the discipline/specialization is missing (is_clear=False).\n"
-    "- Broad locations like an entire US state alone (e.g., 'Texas', 'California') or a missing location "
-    "are ambiguous because a city/metro or remote preference is needed (is_clear=False).\n"
-    "- Specific combinations like 'Data Analyst, Bangalore' or 'Backend Engineer, Austin' are clear (is_clear=True).\n"
+    "- If location is missing/null, or is a broad region like an entire US state alone (e.g., 'Texas', 'California'), "
+    "the request is ambiguous (is_clear=False) and you must ask for a specific city/metro.\n"
+    "- Specific combinations like 'Data Analyst, Bangalore', 'data analyst in Pune', or 'Backend Engineer, Austin' "
+    "are clear (is_clear=True).\n"
+    "- Keep location strictly as a geographic place; put remote/hybrid/onsite only in work_mode.\n"
     "- If ambiguous (is_clear=False), return 1 to 3 concise, targeted clarification questions.\n"
     "- If clear (is_clear=True), return an empty questions list.\n"
     "- Extract role, location, seniority, work_mode, and currency whenever stated or clearly implied."
@@ -98,6 +111,9 @@ _CLARIFY_SYSTEM_PROMPT = (
     "Extract and refine role, location, seniority, work_mode, and currency using the original request, "
     "the questions asked, and all user answers so far.\n"
     "- The user's latest answer ALWAYS wins for role, location, seniority, work_mode, and currency.\n"
+    "- Keep location strictly as a geographic place (city, metro, state, or country). "
+    "NEVER put work-mode words (remote, hybrid, onsite) into location; put them in work_mode (lowercase) instead. "
+    "For example, 'mumbai, remote' -> location='Mumbai', work_mode='remote'.\n"
     "- Flag conflicts: if any answer contradicts or does not fit the original request "
     "(e.g., a city outside the originally stated state or country such as 'Mumbai' when the request said 'Texas', "
     "or a discipline unrelated to the original role), set has_conflict=True and add a concise item to conflicts "
@@ -105,7 +121,7 @@ _CLARIFY_SYSTEM_PROMPT = (
     "- Do NOT mark is_clear=False or ask follow-up questions solely because an answer conflicts with the original request: "
     "if the latest answer supplies a specific role and specific location, set is_clear=True.\n"
     "- Set is_clear=True only if BOTH role (specific discipline, not just 'Engineer'/'Developer'/'Manager'/'Analyst') "
-    "and location (specific city/metro, country-level city, or 'Remote', not just a US state name) are now clear.\n"
+    "and location (specific city/metro, not missing and not just a US state name) are now clear.\n"
     "- If answers are still vague or incomplete, set is_clear=False and provide 1 to 3 targeted follow-up questions."
 )
 
@@ -197,24 +213,59 @@ def _apply_assumptions(
     )
 
 
-def intake(state: ScoutState) -> dict:
-    """Parse raw 'role, location' input on the first comma."""
-    raw = state.get("request_raw", "").strip()
-    if "," in raw:
-        role_part, location_part = raw.split(",", 1)
+def _fallback_comma_parse(raw: str) -> IntakeParse:
+    """Split raw 'role, location' on the first comma when LLM intake parsing fails."""
+    text = raw.strip()
+    if "," in text:
+        role_part, location_part = text.split(",", 1)
         role = role_part.strip() or None
         location = location_part.strip() or None
     else:
-        role = raw or None
+        role = text or None
         location = None
+    return IntakeParse(role=role, location=location)
 
-    return {
-        "role": role,
-        "location": location,
+
+def intake(state: ScoutState) -> dict:
+    """Parse raw request into structured fields via LLM with comma-split fallback."""
+    raw = state.get("request_raw", "").strip()
+    notes: list[str] = []
+
+    try:
+        structured_llm = get_llm().with_structured_output(IntakeParse)
+        parsed = structured_llm.invoke(
+            [
+                SystemMessage(content=_INTAKE_SYSTEM_PROMPT),
+                HumanMessage(content=f"Request: {raw!r}"),
+            ]
+        )
+        if not isinstance(parsed, IntakeParse):
+            parsed = IntakeParse.model_validate(parsed)
+    except Exception as exc:
+        notes.append(
+            f"intake: LLM parse failed ({type(exc).__name__}); used comma-split fallback"
+        )
+        parsed = _fallback_comma_parse(raw)
+
+    notes.append(
+        f"intake: parsed role={parsed.role!r}, location={parsed.location!r}, "
+        f"seniority={parsed.seniority!r}, work_mode={parsed.work_mode!r}, currency={parsed.currency!r}"
+    )
+
+    updates: dict[str, Any] = {
+        "role": parsed.role,
+        "location": parsed.location,
         "retry_count": state.get("retry_count", 0),
         "clarification_round": state.get("clarification_round", 0),
-        "run_notes": [f"intake: parsed role={role!r}, location={location!r}"],
+        "run_notes": notes,
     }
+    if parsed.seniority is not None:
+        updates["seniority"] = parsed.seniority
+    if parsed.work_mode is not None:
+        updates["work_mode"] = parsed.work_mode
+    if parsed.currency is not None:
+        updates["currency"] = parsed.currency
+    return updates
 
 
 def assess_clarity(state: ScoutState) -> dict:
@@ -228,7 +279,8 @@ def assess_clarity(state: ScoutState) -> dict:
         prompt = (
             f"Raw request: {state.get('request_raw', '')!r}\n"
             f"Parsed role: {role!r}\n"
-            f"Parsed location: {location!r}"
+            f"Parsed location: {location!r}\n"
+            f"Parsed work_mode: {state.get('work_mode')!r}"
         )
         assessment = structured_llm.invoke(
             [
@@ -242,9 +294,19 @@ def assess_clarity(state: ScoutState) -> dict:
         notes.append(f"assess_clarity: LLM call failed ({type(exc).__name__}); used deterministic fallback")
         assessment = _heuristic_clarity(role, location)
 
+    effective_role = assessment.role or role
+    effective_location = assessment.location or location
     questions = list(assessment.questions[:3])
-    if not assessment.is_clear and not questions:
-        questions = _heuristic_clarity(assessment.role or role, assessment.location or location).questions or [
+
+    # Location is required to query the jobs API; missing location is always ambiguous.
+    if not effective_location:
+        assessment.is_clear = False
+        if not questions:
+            questions = [
+                "Which specific city or metropolitan area would you like to search?"
+            ]
+    elif not assessment.is_clear and not questions:
+        questions = _heuristic_clarity(effective_role, effective_location).questions or [
             "Could you specify the exact job title specialization and target city?"
         ]
     if assessment.is_clear:
@@ -254,8 +316,8 @@ def assess_clarity(state: ScoutState) -> dict:
     notes.append(f"assess_clarity: marked {status} ({len(questions)} question(s))")
 
     updates: dict[str, Any] = {
-        "role": assessment.role or role,
-        "location": assessment.location or location,
+        "role": effective_role,
+        "location": effective_location,
         "clarification_questions": questions,
         "run_notes": notes,
     }
