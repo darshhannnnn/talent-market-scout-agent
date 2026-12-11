@@ -53,12 +53,7 @@ def _strip_html(text: str | None, max_chars: int = 1200) -> str:
     return cleaned[:max_chars]
 
 
-def _fallback_batch_skills(postings_batch: list[dict[str, Any]]) -> dict[str, set[str]]:
-    result: dict[str, set[str]] = {}
-    for idx, posting in enumerate(postings_batch):
-        pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
-        result[pid] = extract_skills_keywords(posting.get("title"), posting.get("description"))
-    return result
+
 
 
 def extract_skills_batch(
@@ -132,6 +127,7 @@ def analyze_skills(
             "batches": 0,
             "short_descriptions_count": 0,
             "short_descriptions_pct": 0.0,
+            "avg_description_chars": 0,
             "skills": [],
             "by_skill": {},
             "notes": [],
@@ -148,6 +144,7 @@ def analyze_skills(
     seen_ids: set[str] = set()
     all_notes: list[str] = []
     short_desc_count = 0
+    total_desc_chars = 0
 
     for idx, posting in enumerate(postings):
         pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
@@ -156,6 +153,7 @@ def analyze_skills(
             unique_posting_order.append(pid)
             skills_by_posting[pid] = set()
             desc_text = _strip_html(posting.get("description"), max_chars=10_000)
+            total_desc_chars += len(desc_text)
             if len(desc_text) < 300:
                 short_desc_count += 1
 
@@ -172,9 +170,10 @@ def analyze_skills(
         if total_analysed > 0
         else 0.0
     )
+    avg_desc_chars = round(total_desc_chars / total_analysed) if total_analysed > 0 else 0
     all_notes.append(
-        f"Adzuna API descriptions are truncated snippets; {short_desc_count}/{total_analysed} "
-        f"({short_desc_pct}%) postings had descriptions under 300 chars."
+        f"Adzuna descriptions are truncated snippets (about {avg_desc_chars} characters on average); "
+        "skill frequencies are a lower bound."
     )
 
     skill_to_ids: dict[str, list[str]] = {}
@@ -208,6 +207,7 @@ def analyze_skills(
         "batches": len(batches),
         "short_descriptions_count": short_desc_count,
         "short_descriptions_pct": short_desc_pct,
+        "avg_description_chars": avg_desc_chars,
         "skills": ranked_skills,
         "by_skill": by_skill_sorted,
         "notes": all_notes,

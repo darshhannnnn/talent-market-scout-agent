@@ -107,6 +107,7 @@ def analyze_salaries(
         )
 
     output_currency = source_currency
+    converted_currency = False
     if requested_currency:
         target = requested_currency.strip().upper()
         if target and target != source_currency:
@@ -114,14 +115,21 @@ def analyze_salaries(
                 factor = CURRENCY_RATES_TO_USD[source_currency] / CURRENCY_RATES_TO_USD[target]
                 annual_values = [v * factor for v in annual_values]
                 output_currency = target
+                converted_currency = True
                 assumptions.append(
-                    f"Converted salaries from {source_currency} to {target} using static rate "
-                    f"{factor:.4f} (as of {CURRENCY_RATE_AS_OF})."
+                    f"Converted salaries for {source_currency}->{target} at factor {factor:.4f} "
+                    f"(rate table to USD: {CURRENCY_RATES_TO_USD}, CURRENCY_RATE_AS_OF={CURRENCY_RATE_AS_OF})."
                 )
             else:
                 assumptions.append(
-                    f"No exchange rate configured for {target}; reported salaries in local currency {source_currency}."
+                    f"No exchange rate configured for {target}; reported in local currency ({source_currency}), "
+                    "no conversion applied."
                 )
+
+    if not converted_currency and not any("reported in local currency" in a.lower() for a in assumptions):
+        assumptions.append(
+            f"Reported in local currency ({source_currency}), no conversion applied."
+        )
 
     n_disclosed = len(annual_values)
     total_relevant = len(postings)

@@ -307,17 +307,23 @@ def sample_rejected_titles(
     role: str | None = None,
     *,
     limit: int = 10,
+    require_role_overlap: bool = False,
 ) -> list[str]:
     """Return up to `limit` sample titles rejected by is_relevant (for auditability)."""
     normalized = [normalize_posting(rec) for rec in raw_postings]
     unique_postings, _ = dedupe(normalized)
     title_variants = list((plan or {}).get("title_variants") or [])
     effective_role = role if role is not None else (plan or {}).get("role")
+    role_tokens = _tokenize(effective_role or "")
 
     rejected: list[str] = []
     for posting in unique_postings:
         if not is_relevant(posting, title_variants, effective_role):
-            rejected.append(posting.get("title") or "[missing title]")
+            title = posting.get("title")
+            if require_role_overlap:
+                if not title or not role_tokens or not (_tokenize(title) & role_tokens):
+                    continue
+            rejected.append(title or "[missing title]")
             if len(rejected) >= limit:
                 break
     return rejected

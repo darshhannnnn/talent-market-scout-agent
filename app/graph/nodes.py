@@ -920,6 +920,9 @@ def clean_dedupe(state: ScoutState) -> dict:
 
     relevant_postings, stats = clean_postings(raw_postings, plan, role=role)
     rejected_samples = sample_rejected_titles(raw_postings, plan, role=role, limit=10)
+    partial_overlap_rejected = sample_rejected_titles(
+        raw_postings, plan, role=role, limit=15, require_role_overlap=True
+    )
     relevant_count = stats["relevant_count"]
 
     data_limited = False
@@ -942,6 +945,10 @@ def clean_dedupe(state: ScoutState) -> dict:
         f"irrelevant_removed={stats['irrelevant_removed']}, missing_title={stats['missing_title']}, "
         f"missing_company={stats['missing_company']}, missing_date={stats['missing_date']}"
     ]
+    if partial_overlap_rejected:
+        notes.append(
+            f"clean_dedupe partial-overlap rejected titles (up to 15): {partial_overlap_rejected!r}"
+        )
     if rejected_samples:
         notes.append(f"clean_dedupe rejected samples (up to 10): {rejected_samples!r}")
     if dataset_notes:
@@ -1183,6 +1190,7 @@ _BRIEF_SYSTEM_PROMPT = (
     "You write concise, executive-ready phrasing for a talent market brief using ONLY the supplied facts.\n"
     "Rules:\n"
     "- summary MUST be exactly 2 to 3 clear sentences grounded strictly in the provided facts.\n"
+    "- Do NOT use the word 'active' to describe postings; say 'advertised' instead.\n"
     "- If data_limited is True or postings_analysed is 0, state that plainly in summary.\n"
     "- insight_texts MUST have the exact same length and order as insight_candidates.\n"
     "- NEVER invent, round differently, or alter any number; every numeric value you write MUST appear "
@@ -1275,8 +1283,11 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
     if skills_list:
         top_skill = skills_list[0]
         c5, r5 = compute_confidence(int(top_skill["count"]), relevant_count, data_limited=data_limited)
-        top3_str = ", ".join(f"{s['skill']} ({s['count']})" for s in skills_list[:3])
-        t5 = f"Most frequently requested concrete skills across {relevant_count} postings: {top3_str}."
+        top3_str = ", ".join(f"{s['skill']} ({s['count']}, {s['pct']}%)" for s in skills_list[:3])
+        t5 = (
+            f"Top concrete skills mentioned across {relevant_count} advertised postings: {top3_str}; "
+            "percentages reflect the share of postings whose truncated snippet mentions the skill (a lower bound)."
+        )
         candidates.append(
             Insight(text=t5, confidence=c5, confidence_reason=r5, n_postings=int(top_skill["count"]), metric="top_skills")
         )
@@ -1309,6 +1320,14 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
     for note in analysis.get("notes") or []:
         if note not in limitations:
             limitations.append(note)
+    hourly_cnt = int(comp.get("converted_hourly_count") or 0)
+    monthly_cnt = int(comp.get("converted_monthly_count") or 0)
+    implausible_cnt = int(comp.get("excluded_implausible_count") or 0)
+    predicted_cnt = int(comp.get("excluded_predicted_count") or 0)
+    limitations.append(
+        f"Salary normalization: {hourly_cnt} hourly converted, {monthly_cnt} monthly converted, "
+        f"{implausible_cnt} implausible excluded, and {predicted_cnt} predicted excluded."
+    )
     if outlook_dict.get("limitation") and outlook_dict["limitation"] not in limitations:
         limitations.append(outlook_dict["limitation"])
     if any("served from cache" in n.lower() for n in (state.get("run_notes") or [])):
@@ -1335,14 +1354,23 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
     )
 
     if relevant_count == 0:
-        default_summary = (
-            f"No relevant postings were found for {role} in {location} after search broadening, "
-            f"so market metrics remain empty with data_limited=True. "
-            f"Hiring outlook is rated {outlook.rating} as a demand-side proxy due to zero available listings."
-        )
+        fetch_errors = [n for n in prior_failures if "fetch_postings" in n.lower()]
+        if fetch_errors:
+            reason_summary = fetch_errors[-1].split("->", 1)[-1].strip()
+            default_summary = (
+                f"No data retrieved for {role} in {location} ({reason_summary}); "
+                f"market metrics remain empty with data_limited=True. "
+                f"Hiring outlook is rated {outlook.rating} as a demand-side proxy."
+            )
+        else:
+            default_summary = (
+                f"No data retrieved (0 relevant advertised postings found) for {role} in {location} "
+                f"after search broadening, so market metrics remain empty with data_limited=True. "
+                f"Hiring outlook is rated {outlook.rating} as a demand-side proxy."
+            )
     elif data_limited:
         default_summary = (
-            f"Limited data was found for {role} in {location}, with {relevant_count} relevant postings "
+            f"Limited data was found for {role} in {location}, with {relevant_count} relevant advertised postings "
             f"analysed after search broadening (data_limited=True). "
             f"Hiring outlook is rated {outlook.rating} based on {within_14} recent 14-day postings and {n_disclosed} disclosed salaries."
         )
@@ -1354,7 +1382,7 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
             else f"0 disclosed salary postings in {currency}"
         )
         default_summary = (
-            f"The {location} market for {role} shows {relevant_count} relevant postings across {unique_emp} employers, "
+            f"The {location} market for {role} shows {relevant_count} relevant advertised postings across {unique_emp} employers, "
             f"with {within_14} posted in the last 14 days. "
             f"Demand centers on {skill_phrase}, with {sal_phrase} and a {outlook.rating} demand-side hiring outlook."
         )
