@@ -107,6 +107,36 @@ def test_is_relevant_filters_irrelevant_and_missing_titles():
     assert is_relevant({"title": "   "}, variants, role) is False
 
 
+def test_core_noun_with_qualifier_kept_when_matching_variant_and_partial_overlaps_audited():
+    """Titles with core noun ('Analyst') + qualifier matching a variant token are kept; partial overlaps audited."""
+    from app.services.job_cleaning import sample_rejected_titles
+
+    variants = ["Data Analyst", "Junior Data Analyst", "Business Data Analyst", "SQL Analyst"]
+    role = "Data Analyst"
+
+    # Core noun 'Analyst' + qualifier matching title-variant tokens -> KEPT
+    assert is_relevant({"title": "Senior Business Analyst"}, variants, role) is True
+    assert is_relevant({"title": "Junior SQL Analyst"}, variants, role) is True
+    assert is_relevant({"title": "Data Visualization Analyst"}, variants, role) is True
+
+    # Partial overlap ('Analyst' alone without matching qualifier) -> REJECTED & surfaced in audit
+    raw_batch = [
+        {"id": "1", "title": "Data Analyst", "company": "A", "location": "Bangalore"},
+        {"id": "2", "title": "Senior Analyst", "company": "B", "location": "Bangalore"},
+        {"id": "3", "title": "Financial Analyst", "company": "C", "location": "Bangalore"},
+        {"id": "4", "title": "HR Manager", "company": "D", "location": "Bangalore"},
+    ]
+    partial = sample_rejected_titles(
+        raw_batch,
+        {"title_variants": variants},
+        role=role,
+        limit=15,
+        require_role_overlap=True,
+    )
+    assert partial == ["Senior Analyst", "Financial Analyst"]
+    assert "HR Manager" not in partial
+
+
 def test_clean_postings_returns_exact_stats_and_relevant_records():
     raw_batch = [
         {

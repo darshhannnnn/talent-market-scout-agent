@@ -110,7 +110,10 @@ def test_hybrid_union_llm_plus_keywords_counts_once_and_filters_generics(monkeyp
         assert by_skill[expected]["count"] == 1
         assert by_skill[expected]["posting_ids"] == ["1"]
 
-    assert any("truncated snippets" in n.lower() and "under 300 chars" in n.lower() for n in res["notes"])
+    assert any(
+        "truncated snippets" in n.lower() and "characters on average" in n.lower() and "lower bound" in n.lower()
+        for n in res["notes"]
+    )
 
 
 def test_skill_batching_450_postings_3_batches_no_double_count(monkeypatch):

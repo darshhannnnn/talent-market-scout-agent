@@ -74,7 +74,14 @@ def test_salary_currency_conversion_and_unknown_currency_note():
 
     converted = analyze_salaries(postings, country="in", requested_currency="USD")
     assert converted["currency"] == "USD"
-    assert any("static rate" in a.lower() for a in converted["assumptions"])
+    assert any(
+        "rate table" in a.lower() and "currency_rate_as_of" in a.lower() and "inr->usd" in a.lower()
+        for a in converted["assumptions"]
+    )
+
+    local_only = analyze_salaries(postings, country="in")
+    assert local_only["currency"] == "INR"
+    assert any("reported in local currency" in a.lower() and "no conversion applied" in a.lower() for a in local_only["assumptions"])
 
     unknown = analyze_salaries(postings, country="in", requested_currency="XYZ")
     assert unknown["currency"] == "INR"

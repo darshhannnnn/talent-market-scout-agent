@@ -264,7 +264,8 @@ def test_write_brief_zero_postings_completes_cleanly(monkeypatch):
     assert brief.run_notes.postings_analysed == 0
     assert brief.run_notes.data_limited is True
     assert brief.recommendations.salary_band.min is None
-    assert "no relevant postings" in brief.summary.lower()
+    assert "no data retrieved" in brief.summary.lower()
+    assert any("salary normalization:" in lim.lower() for lim in brief.run_notes.limitations)
 
 
 def test_render_outputs_json_roundtrip_and_markdown_sections(monkeypatch, tmp_path):
