@@ -143,12 +143,14 @@ _PLAN_SYSTEM_PROMPT = (
 
 _FETCH_SYSTEM_PROMPT = (
     "You retrieve live job postings using the search_jobs tool according to the provided SearchPlan.\n"
-    "Rules:\n"
-    "- Call search_jobs across the SearchPlan's title_variants and pages (starting at page=1, results_per_page=50).\n"
-    "- Use the SearchPlan's country, location (as 'where'), and max_days_old.\n"
-    "- You may issue multiple search_jobs calls per turn across different title_variants or next pages "
-    "until total retrieved postings reach target_postings or there are no more results to fetch.\n"
-    "- Stop calling tools once you have collected enough postings or exhausted useful variants/pages."
+    "Coverage and budget rules (MUST follow):\n"
+    "1. Search page=1 of EVERY title_variant in SearchPlan BEFORE requesting page > 1 for any variant.\n"
+    "2. On the first pass (page=1), split target_postings across variants using "
+    "results_per_page = per_variant_budget (provided in the prompt, capped at 50).\n"
+    "3. Only AFTER every title_variant has had page=1, if accumulated postings < target_postings, "
+    "fetch page=2+ of the highest-yield variants (those with the largest total_count) using the remaining budget.\n"
+    "4. Stop calling tools once all variants have had page=1 AND either target_postings is reached "
+    "or no high-yield variants have remaining pages."
 )
 
 
@@ -606,8 +608,25 @@ def _execute_search_call(args: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "postings": []}
 
 
+def _record_variant_stats(
+    variant_stats: dict[str, dict[str, Any]],
+    what: str,
+    page: int,
+    returned: int,
+    total_available: int,
+) -> None:
+    """Accumulate per-variant fetch statistics without deduplicating."""
+    entry = variant_stats.setdefault(
+        what,
+        {"pages": set(), "returned": 0, "total_available": 0},
+    )
+    entry["pages"].add(page)
+    entry["returned"] += returned
+    entry["total_available"] = max(entry["total_available"], total_available)
+
+
 def fetch_postings(state: ScoutState) -> dict:
-    """Retrieve live Adzuna postings using an LLM tool-calling loop with deterministic fallback."""
+    """Retrieve live Adzuna postings enforcing all-variant page-1 coverage and budget split."""
     plan = dict(state.get("search_plan") or {})
     existing_postings = list(state.get("postings") or [])
     collected_postings: list[dict[str, Any]] = []
@@ -615,9 +634,18 @@ def fetch_postings(state: ScoutState) -> dict:
 
     country = str(plan.get("country") or _infer_country_code(state.get("location")))
     where = str(plan.get("location") or state.get("location") or "")
-    variants = list(plan.get("title_variants") or [state.get("role") or ""])
+    raw_variants = list(plan.get("title_variants") or [state.get("role") or ""])
+    variants = [v.strip() for v in raw_variants if v and v.strip()]
     max_days_old = int(plan.get("max_days_old") or 30)
-    target_postings = int(plan.get("target_postings") or 100)
+    target_postings = max(1, int(plan.get("target_postings") or 100))
+
+    num_variants = max(1, len(variants))
+    per_variant_budget = max(1, min(50, target_postings // num_variants))
+    expected_keys = {v.lower(): v for v in variants}
+    queried_variants: set[str] = set()
+    variant_stats: dict[str, dict[str, Any]] = {
+        v: {"pages": set(), "returned": 0, "total_available": 0} for v in variants
+    }
 
     messages: list[Any] = [
         SystemMessage(content=_FETCH_SYSTEM_PROMPT),
@@ -631,6 +659,7 @@ def fetch_postings(state: ScoutState) -> dict:
                         "title_variants": variants,
                         "max_days_old": max_days_old,
                         "target_postings": target_postings,
+                        "per_variant_budget": per_variant_budget,
                         "already_accumulated": len(existing_postings),
                         "broadening_level": plan.get("broadening_level", 0),
                     }
@@ -643,6 +672,51 @@ def fetch_postings(state: ScoutState) -> dict:
     tool_calls_count = 0
     tool_failures = 0
     total_skipped_malformed = 0
+
+    def _run_and_record(
+        what: str,
+        page: int,
+        rpp: int,
+        note_prefix: str,
+        call_where: str = where,
+        call_country: str = country,
+        call_max_days: int = max_days_old,
+    ) -> dict[str, Any]:
+        nonlocal tool_calls_count, tool_failures, total_skipped_malformed
+        tool_calls_count += 1
+        args = {
+            "what": what,
+            "where": call_where,
+            "country": call_country,
+            "max_days_old": call_max_days,
+            "page": page,
+            "results_per_page": min(max(1, rpp), 50),
+        }
+        result = _execute_search_call(args)
+        canonical_what = expected_keys.get(what.strip().lower(), what.strip())
+        if what.strip():
+            queried_variants.add(what.strip().lower())
+
+        if result.get("ok"):
+            new_batch = list(result.get("postings") or [])
+            total_avail = int(result.get("total_count") or 0)
+            collected_postings.extend(new_batch)
+            total_skipped_malformed += int(result.get("skipped_malformed") or 0)
+            _record_variant_stats(
+                variant_stats, canonical_what, page, len(new_batch), total_avail
+            )
+            notes.append(
+                f"{note_prefix}: search_jobs(what={what!r}, where={call_where!r}, "
+                f"country={call_country!r}, page={page}, results_per_page={args['results_per_page']}) "
+                f"-> returned {len(new_batch)}/{total_avail}"
+            )
+        else:
+            tool_failures += 1
+            _record_variant_stats(variant_stats, canonical_what, page, 0, 0)
+            notes.append(
+                f"{note_prefix} error: search_jobs(what={what!r}, page={page}) -> {result.get('error')}"
+            )
+        return result
 
     try:
         llm_with_tools = get_llm().bind_tools([search_jobs])
@@ -673,9 +747,9 @@ def fetch_postings(state: ScoutState) -> dict:
                 call_id = str(call.get("id") or f"call_{round_idx}_{idx}")
                 call_name = str(call.get("name") or "search_jobs")
                 call_args = dict(call.get("args") or {})
-                tool_calls_count += 1
 
                 if call_name != "search_jobs":
+                    tool_calls_count += 1
                     tool_failures += 1
                     err_payload = {"ok": False, "error": f"Unknown tool: {call_name}"}
                     notes.append(f"fetch_postings tool error: unknown tool {call_name!r}")
@@ -688,40 +762,58 @@ def fetch_postings(state: ScoutState) -> dict:
                     )
                     continue
 
-                call_args.setdefault("country", country)
-                call_args.setdefault("where", where)
-                call_args.setdefault("max_days_old", max_days_old)
-                call_args.setdefault("page", 1)
-                call_args["results_per_page"] = min(int(call_args.get("results_per_page", 50)), 50)
+                req_what = str(call_args.get("what") or "").strip()
+                req_page = max(1, int(call_args.get("page") or 1))
+                unqueried_now = [v for v in variants if v.lower() not in queried_variants]
 
-                result = _execute_search_call(call_args)
-                if result.get("ok"):
-                    new_batch = list(result.get("postings") or [])
-                    collected_postings.extend(new_batch)
-                    total_skipped_malformed += int(result.get("skipped_malformed") or 0)
-                    notes.append(
-                        f"fetch_postings tool call: search_jobs(what={call_args.get('what')!r}, "
-                        f"where={call_args.get('where')!r}, country={call_args.get('country')!r}, "
-                        f"page={call_args.get('page')}) -> returned {len(new_batch)}/{result.get('total_count', 0)}"
+                # Enforce coverage rule: all title_variants must have page 1 before paging deeper.
+                if req_page > 1 and unqueried_now:
+                    blocked_msg = (
+                        f"Blocked premature page={req_page} for {req_what!r}: "
+                        f"query page=1 of remaining variants {unqueried_now} first."
                     )
+                    notes.append(f"fetch_postings coverage guard: {blocked_msg}")
+                    messages.append(
+                        ToolMessage(
+                            content=json.dumps({"ok": False, "error": blocked_msg}),
+                            tool_call_id=call_id,
+                            name=call_name,
+                        )
+                    )
+                    continue
+
+                requested_rpp = min(max(1, int(call_args.get("results_per_page") or per_variant_budget)), 50)
+                if req_page == 1:
+                    enforced_rpp = min(requested_rpp, per_variant_budget)
                 else:
-                    tool_failures += 1
-                    notes.append(
-                        f"fetch_postings tool error: search_jobs(what={call_args.get('what')!r}, "
-                        f"page={call_args.get('page')}) -> {result.get('error')}"
-                    )
+                    remaining_budget = max(1, target_postings - len(collected_postings))
+                    enforced_rpp = min(requested_rpp, remaining_budget, 50)
 
+                result = _run_and_record(
+                    what=req_what,
+                    page=req_page,
+                    rpp=enforced_rpp,
+                    note_prefix="fetch_postings tool call",
+                    call_where=str(call_args.get("where") or where),
+                    call_country=str(call_args.get("country") or country),
+                    call_max_days=int(call_args.get("max_days_old") or max_days_old),
+                )
+
+                remaining_after = max(0, target_postings - len(collected_postings))
+                unqueried_after = [v for v in variants if v.lower() not in queried_variants]
                 summary = {
                     "ok": bool(result.get("ok")),
-                    "what": call_args.get("what"),
-                    "where": call_args.get("where"),
-                    "country": call_args.get("country"),
-                    "page": call_args.get("page"),
+                    "what": req_what,
+                    "where": call_args.get("where") or where,
+                    "country": call_args.get("country") or country,
+                    "page": req_page,
+                    "results_per_page": enforced_rpp,
                     "total_count": result.get("total_count", 0),
                     "returned_count": len(result.get("postings") or []),
                     "skipped_malformed": result.get("skipped_malformed", 0),
-                    "accumulated_count": len(existing_postings) + len(collected_postings),
-                    "target_postings": target_postings,
+                    "collected_this_pass": len(collected_postings),
+                    "remaining_budget": remaining_after,
+                    "unqueried_variants": unqueried_after,
                     "error": result.get("error"),
                 }
                 messages.append(
@@ -732,36 +824,40 @@ def fetch_postings(state: ScoutState) -> dict:
                     )
                 )
 
-            if len(existing_postings) + len(collected_postings) >= target_postings:
+            all_covered = all(v.lower() in queried_variants for v in variants)
+            if all_covered and len(collected_postings) >= target_postings:
                 break
 
     if used_fallback:
         for variant in variants:
-            if not variant or len(existing_postings) + len(collected_postings) >= target_postings:
-                break
-            fallback_args = {
-                "what": variant,
-                "where": where,
-                "country": country,
-                "max_days_old": max_days_old,
-                "page": 1,
-                "results_per_page": 50,
-            }
-            tool_calls_count += 1
-            result = _execute_search_call(fallback_args)
-            if result.get("ok"):
-                new_batch = list(result.get("postings") or [])
-                collected_postings.extend(new_batch)
-                total_skipped_malformed += int(result.get("skipped_malformed") or 0)
-                notes.append(
-                    f"fetch_postings fallback call: search_jobs(what={variant!r}, where={where!r}, "
-                    f"country={country!r}, page=1) -> returned {len(new_batch)}/{result.get('total_count', 0)}"
+            _run_and_record(
+                what=variant,
+                page=1,
+                rpp=per_variant_budget,
+                note_prefix="fetch_postings fallback call",
+            )
+    else:
+        # Enforce coverage top-up deterministically for any variant never queried during the LLM loop.
+        unqueried = [v for v in variants if v.lower() not in queried_variants]
+        if unqueried:
+            notes.append(
+                f"fetch_postings coverage top-up: querying page=1 for missed variant(s): {unqueried!r}"
+            )
+            for variant in unqueried:
+                _run_and_record(
+                    what=variant,
+                    page=1,
+                    rpp=per_variant_budget,
+                    note_prefix="fetch_postings coverage top-up call",
                 )
-            else:
-                tool_failures += 1
-                notes.append(
-                    f"fetch_postings fallback error: search_jobs(what={variant!r}) -> {result.get('error')}"
-                )
+
+    for variant_name, stats in variant_stats.items():
+        pages_count = len(stats["pages"])
+        notes.append(
+            f"fetch_postings variant stats: variant={variant_name!r}, "
+            f"pages={pages_count}, returned={stats['returned']}, "
+            f"total_available={stats['total_available']}"
+        )
 
     all_postings = existing_postings + collected_postings
     notes.append(

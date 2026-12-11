@@ -9,10 +9,10 @@ from app.schemas.search_plan import SearchPlan
 
 
 class _FakeToolCallingLLM:
-    """Fake LLM implementing bind_tools() and scripted AIMessage responses."""
+    """Fake LLM implementing bind_tools() and scripted or callable AIMessage responses."""
 
-    def __init__(self, responses: list[AIMessage]):
-        self._responses = list(responses)
+    def __init__(self, responses):
+        self._responses = list(responses) if isinstance(responses, list) else responses
         self.seen_messages: list[list] = []
 
     def bind_tools(self, tools):
@@ -20,7 +20,10 @@ class _FakeToolCallingLLM:
         return self
 
     def invoke(self, messages):
+        round_idx = len(self.seen_messages)
         self.seen_messages.append(list(messages))
+        if callable(self._responses):
+            return self._responses(round_idx, messages)
         return self._responses.pop(0)
 
 
@@ -36,12 +39,12 @@ class _FakeStructuredPlanLLM:
         return self._plan
 
 
-def test_fetch_postings_executes_llm_tool_calls_and_collects_tool_results(monkeypatch):
-    """LLM tool call triggers search_jobs; postings come strictly from tool output."""
+def test_fetch_postings_first_variant_only_triggers_coverage_topup(monkeypatch):
+    """5(a) Fake LLM requesting only the first variant still queries all variants via top-up."""
     fake_llm = _FakeToolCallingLLM(
         [
             AIMessage(
-                content="I will search for Data Analyst in Bangalore.",
+                content="Searching first variant.",
                 tool_calls=[
                     {
                         "name": "search_jobs",
@@ -50,7 +53,7 @@ def test_fetch_postings_executes_llm_tool_calls_and_collects_tool_results(monkey
                             "where": "Bangalore",
                             "country": "in",
                             "page": 1,
-                            "results_per_page": 50,
+                            "results_per_page": 25,
                         },
                         "id": "tc-1",
                         "type": "tool_call",
@@ -72,13 +75,10 @@ def test_fetch_postings_executes_llm_tool_calls_and_collects_tool_results(monkey
             tool_calls_seen.append(dict(args))
             return {
                 "ok": True,
-                "total_count": 120,
-                "returned_count": 2,
+                "total_count": 50,
+                "returned_count": 1,
                 "skipped_malformed": 0,
-                "postings": [
-                    {"id": "real-1", "title": "Data Analyst", "company": "Alpha"},
-                    {"id": "real-2", "title": "Senior Data Analyst", "company": "Beta"},
-                ],
+                "postings": [{"id": f"id-{len(tool_calls_seen)}", "title": args["what"]}],
             }
 
     monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
@@ -92,16 +92,229 @@ def test_fetch_postings_executes_llm_tool_calls_and_collects_tool_results(monkey
                 "title_variants": ["Data Analyst", "BI Analyst", "SQL Analyst"],
                 "location": "Bangalore",
                 "max_days_old": 30,
-                "target_postings": 100,
+                "target_postings": 90,
             },
         }
     )
 
-    assert len(tool_calls_seen) == 1
-    assert tool_calls_seen[0]["what"] == "Data Analyst"
-    assert out["fetched_count"] == 2
-    assert [p["id"] for p in out["postings"]] == ["real-1", "real-2"]
+    assert [c["what"] for c in tool_calls_seen] == ["Data Analyst", "BI Analyst", "SQL Analyst"]
+    assert out["fetched_count"] == 3
+    assert [p["id"] for p in out["postings"]] == ["id-1", "id-2", "id-3"]
+    assert any("coverage top-up" in note.lower() for note in out["run_notes"])
     assert any(isinstance(m, ToolMessage) for m in fake_llm.seen_messages[1])
+
+
+def test_fetch_postings_all_variants_covered_skips_topup(monkeypatch):
+    """5(b) Fake LLM that covers all variants triggers no coverage top-up."""
+    variants = ["Data Analyst", "BI Analyst", "SQL Analyst"]
+    fake_llm = _FakeToolCallingLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"what": v, "where": "Bangalore", "country": "in", "page": 1},
+                        "id": f"tc-{i}",
+                        "type": "tool_call",
+                    }
+                    for i, v in enumerate(variants, start=1)
+                ],
+            ),
+            AIMessage(content="All covered.", tool_calls=[]),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+
+    tool_calls_seen: list[dict] = []
+
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            tool_calls_seen.append(dict(args))
+            return {
+                "ok": True,
+                "total_count": 10,
+                "returned_count": 1,
+                "skipped_malformed": 0,
+                "postings": [{"id": f"cov-{len(tool_calls_seen)}", "title": args["what"]}],
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
+
+    out = graph_nodes.fetch_postings(
+        {
+            "role": "Data Analyst",
+            "location": "Bangalore",
+            "search_plan": {
+                "country": "in",
+                "title_variants": variants,
+                "location": "Bangalore",
+                "target_postings": 90,
+            },
+        }
+    )
+
+    assert [c["what"] for c in tool_calls_seen] == variants
+    assert not any("coverage top-up" in note.lower() for note in out["run_notes"])
+    assert len([n for n in out["run_notes"] if "variant stats:" in n]) == 3
+
+
+def test_fetch_postings_respects_per_variant_budget_split(monkeypatch):
+    """5(c) Per-variant budget splits target_postings on pass 1 and caps deeper pages."""
+    variants = ["Data Analyst", "Junior Data Analyst", "Senior Data Analyst", "BI Analyst"]
+    fake_llm = _FakeToolCallingLLM(
+        [
+            # Pass 1: LLM asks for results_per_page=50, code enforces per_variant_budget=25 (100 // 4).
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": v,
+                            "where": "Bangalore",
+                            "country": "in",
+                            "page": 1,
+                            "results_per_page": 50,
+                        },
+                        "id": f"p1-{i}",
+                        "type": "tool_call",
+                    }
+                    for i, v in enumerate(variants, start=1)
+                ],
+            ),
+            # Pass 2: Remaining budget is 100 - (25 + 10 + 25 + 5) = 35; request 50 -> capped at 35.
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": "Data Analyst",
+                            "where": "Bangalore",
+                            "country": "in",
+                            "page": 2,
+                            "results_per_page": 50,
+                        },
+                        "id": "p2-1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+
+    yields = {
+        ("Data Analyst", 1): 25,
+        ("Junior Data Analyst", 1): 10,
+        ("Senior Data Analyst", 1): 25,
+        ("BI Analyst", 1): 5,
+        ("Data Analyst", 2): 35,
+    }
+    recorded_rpps: list[tuple[str, int, int]] = []
+
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            key = (args["what"], args["page"])
+            recorded_rpps.append((args["what"], args["page"], args["results_per_page"]))
+            count = min(args["results_per_page"], yields[key])
+            return {
+                "ok": True,
+                "total_count": 200,
+                "returned_count": count,
+                "skipped_malformed": 0,
+                "postings": [{"id": f"{args['what']}-{args['page']}-{j}"} for j in range(count)],
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
+
+    out = graph_nodes.fetch_postings(
+        {
+            "search_plan": {
+                "country": "in",
+                "title_variants": variants,
+                "location": "Bangalore",
+                "target_postings": 100,
+            }
+        }
+    )
+
+    assert recorded_rpps[:4] == [
+        ("Data Analyst", 1, 25),
+        ("Junior Data Analyst", 1, 25),
+        ("Senior Data Analyst", 1, 25),
+        ("BI Analyst", 1, 25),
+    ]
+    assert recorded_rpps[4] == ("Data Analyst", 2, 35)
+    assert out["fetched_count"] == 100
+
+
+def test_fetch_postings_bounded_by_max_tool_rounds(monkeypatch):
+    """5(d) MAX_TOOL_ROUNDS bounds the LLM loop even if it keeps emitting tool calls."""
+    variants = ["Data Analyst", "BI Analyst", "SQL Analyst"]
+
+    def _endless_llm(round_idx, _messages):
+        if round_idx == 0:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"what": v, "where": "Bangalore", "country": "in", "page": 1},
+                        "id": f"r0-{i}",
+                        "type": "tool_call",
+                    }
+                    for i, v in enumerate(variants, start=1)
+                ],
+            )
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "search_jobs",
+                    "args": {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": round_idx + 1},
+                    "id": f"r{round_idx}-1",
+                    "type": "tool_call",
+                }
+            ],
+        )
+
+    fake_llm = _FakeToolCallingLLM(_endless_llm)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            return {
+                "ok": True,
+                "total_count": 500,
+                "returned_count": 1,
+                "skipped_malformed": 0,
+                "postings": [{"id": f"{args['what']}-p{args['page']}"}],
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
+
+    out = graph_nodes.fetch_postings(
+        {
+            "search_plan": {
+                "country": "in",
+                "title_variants": variants,
+                "location": "Bangalore",
+                "target_postings": 100,
+            }
+        }
+    )
+
+    assert len(fake_llm.seen_messages) == graph_nodes.MAX_TOOL_ROUNDS
+    # Round 0 calls 3 variants + rounds 1..5 call 1 each = 8 postings.
+    assert out["fetched_count"] == 8
 
 
 def test_fetch_postings_fallback_when_llm_requests_no_tools(monkeypatch):
@@ -146,6 +359,7 @@ def test_fetch_postings_fallback_when_llm_requests_no_tools(monkeypatch):
 
 def test_fetch_postings_accumulates_across_broaden_rounds(monkeypatch):
     """Later fetch_postings calls append to existing postings rather than overwriting."""
+    variants = ["Data Analyst", "BI Analyst", "SQL Analyst"]
     fake_llm = _FakeToolCallingLLM(
         [
             AIMessage(
@@ -153,10 +367,11 @@ def test_fetch_postings_accumulates_across_broaden_rounds(monkeypatch):
                 tool_calls=[
                     {
                         "name": "search_jobs",
-                        "args": {"what": "Data Analyst", "where": "Bangalore", "country": "in", "page": 1},
-                        "id": "tc-acc",
+                        "args": {"what": v, "where": "Bangalore", "country": "in", "page": 1},
+                        "id": f"tc-{i}",
                         "type": "tool_call",
                     }
+                    for i, v in enumerate(variants, start=1)
                 ],
             ),
             AIMessage(content="Done.", tool_calls=[]),
@@ -173,7 +388,7 @@ def test_fetch_postings_accumulates_across_broaden_rounds(monkeypatch):
                 "total_count": 1,
                 "returned_count": 1,
                 "skipped_malformed": 0,
-                "postings": [{"id": "round2-1", "title": "Data Analyst"}],
+                "postings": [{"id": f"round2-{args['what']}", "title": args["what"]}],
             }
 
     monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
@@ -183,15 +398,20 @@ def test_fetch_postings_accumulates_across_broaden_rounds(monkeypatch):
             "postings": [{"id": "round1-1", "title": "BI Analyst"}],
             "search_plan": {
                 "country": "in",
-                "title_variants": ["Data Analyst", "BI Analyst", "SQL Analyst"],
+                "title_variants": variants,
                 "location": "Bangalore",
                 "target_postings": 100,
             },
         }
     )
 
-    assert out["fetched_count"] == 2
-    assert [p["id"] for p in out["postings"]] == ["round1-1", "round2-1"]
+    assert out["fetched_count"] == 4
+    assert out["postings"][0]["id"] == "round1-1"
+    assert [p["id"] for p in out["postings"][1:]] == [
+        "round2-Data Analyst",
+        "round2-BI Analyst",
+        "round2-SQL Analyst",
+    ]
 
 
 def test_plan_search_injects_seniority_and_work_mode_keywords(monkeypatch):
