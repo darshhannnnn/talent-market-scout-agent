@@ -42,6 +42,7 @@ class Recommendations(BaseModel):
     job_title: str
     salary_band: SalaryBand
     top_skills: list[str] = Field(default_factory=list)
+    skills_note: str | None = None
 
 
 class HiringOutlook(BaseModel):

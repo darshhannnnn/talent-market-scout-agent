@@ -1285,6 +1285,9 @@ _BRIEF_SYSTEM_PROMPT = (
     "- summary MUST be exactly 2 to 3 clear sentences grounded strictly in the provided facts.\n"
     "- Do NOT use the word 'active' to describe postings; say 'advertised' instead.\n"
     "- If data_limited is True or postings_analysed is 0, state that plainly in summary.\n"
+    "- When compensation_confidence is 'Low', summary MUST NOT state the salary median, Q1, Q3, "
+    "or monetary figures as a headline; if mentioning pay in summary, write it ONLY as "
+    "'only <n_disclosed> of <postings_analysed> postings disclose pay'.\n"
     "- insight_texts MUST have the exact same length and order as insight_candidates.\n"
     "- NEVER invent, round differently, or alter any number; every numeric value you write MUST appear "
     "in the supplied facts.\n"
@@ -1373,9 +1376,11 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
     ]
 
     # Insight 5: top skills
+    skills_conf = "Low"
     if skills_list:
         top_skill = skills_list[0]
         c5, r5 = compute_confidence(int(top_skill["count"]), relevant_count, data_limited=data_limited)
+        skills_conf = c5
         top3_str = ", ".join(f"{s['skill']} ({s['count']}, {s['pct']}%)" for s in skills_list[:3])
         t5 = (
             f"Top concrete skills mentioned across {relevant_count} advertised postings: {top3_str}; "
@@ -1391,12 +1396,23 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
     if n_disclosed > 0:
         band_min = comp.get("q1") if comp.get("q1") is not None else comp.get("min")
         band_max = comp.get("q3") if comp.get("q3") is not None else comp.get("max")
-        basis = f"Interquartile range (Q1-Q3) from {n_disclosed} disclosed annual postings"
+        if n_disclosed < 10:
+            basis = (
+                f"indicative ({n_disclosed} postings); interquartile range (Q1-Q3) "
+                f"from {n_disclosed} disclosed annual postings"
+            )
+        else:
+            basis = f"Interquartile range (Q1-Q3) from {n_disclosed} disclosed annual postings"
     else:
         band_min = None
         band_max = None
-        basis = "No disclosed salaries available"
+        basis = "indicative (0 postings); no disclosed salaries available"
 
+    skills_note = (
+        "indicative; lower bound from truncated snippets"
+        if skills_list and skills_conf == "Low"
+        else None
+    )
     recommendations = Recommendations(
         job_title=role,
         salary_band=SalaryBand(
@@ -1407,6 +1423,7 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
             basis=basis,
         ),
         top_skills=[s["skill"] for s in skills_list[:5]],
+        skills_note=skills_note,
     )
 
     limitations = list(dataset_notes)
@@ -1465,18 +1482,24 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
                 f"Hiring outlook is rated {outlook.rating} as a demand-side proxy."
             )
     elif data_limited:
+        pay_phrase = (
+            f"only {n_disclosed} of {relevant_count} postings disclose pay"
+            if c4 == "Low"
+            else f"{n_disclosed} disclosed salaries"
+        )
         default_summary = (
             f"Limited data was found for {role} in {location}, with {relevant_count} relevant advertised postings "
             f"analysed after search broadening (data_limited=True). "
-            f"Hiring outlook is rated {outlook.rating} based on {within_14} recent 14-day postings and {n_disclosed} disclosed salaries."
+            f"Hiring outlook is rated {outlook.rating} based on {within_14} recent 14-day postings and {pay_phrase}."
         )
     else:
         skill_phrase = skills_list[0]["skill"] if skills_list else "core analytical skills"
-        sal_phrase = (
-            f"median annual pay of {currency} {comp['median']:,.0f} across {n_disclosed} disclosed postings"
-            if n_disclosed > 0
-            else f"0 disclosed salary postings in {currency}"
-        )
+        if c4 == "Low":
+            sal_phrase = f"only {n_disclosed} of {relevant_count} postings disclose pay"
+        elif n_disclosed > 0:
+            sal_phrase = f"median annual pay of {currency} {comp['median']:,.0f} across {n_disclosed} disclosed postings"
+        else:
+            sal_phrase = f"only 0 of {relevant_count} postings disclose pay"
         default_summary = (
             f"The {location} market for {role} shows {relevant_count} relevant advertised postings across {unique_emp} employers, "
             f"with {within_14} posted in the last 14 days. "
@@ -1502,11 +1525,19 @@ def _build_brief_facts(state: ScoutState) -> dict[str, Any]:
         "run_notes": run_notes_model,
         "default_summary": default_summary,
         "allowed_numbers": allowed_numbers,
+        "comp_confidence": c4,
+        "skills_confidence": skills_conf,
+        "n_disclosed": n_disclosed,
+        "relevant_count": relevant_count,
+        "comp": comp,
         "facts_payload": {
             "role": role,
             "location": location,
             "data_limited": data_limited,
             "postings_analysed": relevant_count,
+            "n_disclosed": n_disclosed,
+            "compensation_confidence": c4,
+            "skills_confidence": skills_conf,
             "outlook_rating": outlook.rating,
             "outlook_reason": outlook.reason,
             "top_skills": recommendations.top_skills,
@@ -1531,6 +1562,61 @@ def _numbers_match_facts(
         for num in _extract_numbers(text):
             if not any(abs(num - allowed) <= 0.05 for allowed in allowed_numbers):
                 return f"Unverified number {num} found in {label}: {text!r}"
+    return None
+
+
+def _validate_brief_wording(
+    narrative: BriefNarrative,
+    recommendations: Recommendations,
+    *,
+    comp_confidence: str,
+    skills_confidence: str,
+    n_disclosed: int,
+    relevant_count: int,
+    comp: dict[str, Any],
+) -> str | None:
+    """Validate low-confidence pay summary rules and indicative recommendation labels."""
+    if comp_confidence == "Low":
+        summary_lower = narrative.summary.lower()
+        allowed_phrase = f"only {n_disclosed} of {relevant_count} postings disclose pay"
+        if "median" in summary_lower or re.search(r"\bq[13]\b", summary_lower):
+            return (
+                f"Low compensation confidence: summary must not state median/quartiles; "
+                f"mention pay only as '{allowed_phrase}'."
+            )
+        salary_nums = {
+            float(comp[k])
+            for k in ("min", "max", "median", "q1", "q3")
+            if comp.get(k) is not None
+        }
+        protected_counts = {float(relevant_count), float(n_disclosed), 14.0}
+        for num in _extract_numbers(narrative.summary):
+            if num in protected_counts:
+                continue
+            if any(abs(num - s) <= 0.05 for s in salary_nums):
+                return (
+                    f"Low compensation confidence: summary must not state salary number {num}; "
+                    f"mention pay only as '{allowed_phrase}'."
+                )
+        if re.search(
+            r"\b(pay|salary|salaries|compensation|disclos\w*|inr|usd|gbp)\b",
+            narrative.summary,
+            re.IGNORECASE,
+        ) and allowed_phrase not in summary_lower:
+            return (
+                f"Low compensation confidence: summary may mention pay only as '{allowed_phrase}'."
+            )
+
+    if n_disclosed < 10:
+        expected_label = f"indicative ({n_disclosed} postings)"
+        if expected_label not in recommendations.salary_band.basis.lower():
+            return f"Salary band basis must include '{expected_label}'."
+
+    if skills_confidence == "Low" and recommendations.top_skills:
+        expected_skills_note = "indicative; lower bound from truncated snippets"
+        if recommendations.skills_note != expected_skills_note:
+            return f"Top skills recommendation must include note '{expected_skills_note}'."
+
     return None
 
 
@@ -1564,6 +1650,25 @@ def write_brief(state: ScoutState) -> dict:
             if mismatch_err:
                 raise ValueError(mismatch_err)
 
+            updated_recs = Recommendations(
+                job_title=narrative.suggested_job_title.strip() or recommendations.job_title,
+                salary_band=recommendations.salary_band,
+                top_skills=recommendations.top_skills,
+                skills_note=recommendations.skills_note,
+            )
+
+            wording_err = _validate_brief_wording(
+                narrative,
+                updated_recs,
+                comp_confidence=facts["comp_confidence"],
+                skills_confidence=facts["skills_confidence"],
+                n_disclosed=facts["n_disclosed"],
+                relevant_count=facts["relevant_count"],
+                comp=facts["comp"],
+            )
+            if wording_err:
+                raise ValueError(wording_err)
+
             updated_insights = [
                 Insight(
                     text=narrative.insight_texts[i],
@@ -1574,11 +1679,6 @@ def write_brief(state: ScoutState) -> dict:
                 )
                 for i, cand in enumerate(candidates)
             ]
-            updated_recs = Recommendations(
-                job_title=narrative.suggested_job_title.strip() or recommendations.job_title,
-                salary_band=recommendations.salary_band,
-                top_skills=recommendations.top_skills,
-            )
             brief = MarketBrief(
                 summary=narrative.summary,
                 insights=updated_insights,
@@ -1663,7 +1763,10 @@ def _format_brief_markdown(brief: MarketBrief) -> str:
         band_str = f"N/A ({sb.currency}; {sb.basis})"
     lines.append(f"- **Salary Band:** {band_str}")
     skills_str = ", ".join(rec.top_skills) if rec.top_skills else "None extracted"
-    lines.append(f"- **Top Skills:** {skills_str}")
+    if rec.skills_note:
+        lines.append(f"- **Top Skills ({rec.skills_note}):** {skills_str}")
+    else:
+        lines.append(f"- **Top Skills:** {skills_str}")
     lines.append("")
 
     lines.append("## Hiring Outlook")

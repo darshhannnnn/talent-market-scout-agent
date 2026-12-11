@@ -336,3 +336,102 @@ def test_render_outputs_preserves_clarification_questions_and_answers(monkeypatc
     md_text = brief_md.read_text(encoding="utf-8")
     assert "**Clarification Questions:** Which specialization?; Which city in Texas?" in md_text
     assert "**Clarification Answers:** Software Engineer; Austin" in md_text
+
+
+def test_low_confidence_compensation_rejects_headline_median_and_labels_indicative(
+    monkeypatch, tmp_path
+):
+    """Low comp/skills confidence enforces pay summary wording, retries violations, and labels indicative."""
+    state = _sample_state(50)
+    state["analysis"]["compensation"]["n_disclosed"] = 4
+    state["analysis"]["compensation"]["pct_disclosed"] = 8.0
+    # Low skill confidence (< 10 backing postings)
+    state["analysis"]["skills"]["skills"] = [
+        {"skill": "SQL", "count": 6, "pct": 12.0, "posting_ids": []},
+        {"skill": "Python", "count": 4, "pct": 8.0, "posting_ids": []},
+    ]
+
+    attempts = {"n": 0}
+    seen_feedback: list[str] = []
+
+    class _HeadlineMedianNarrativeLLM:
+        def with_structured_output(self, schema):
+            assert schema is BriefNarrative
+
+            class _Runner:
+                def invoke(self, messages):
+                    attempts["n"] += 1
+                    seen_feedback.append(messages[-1].content)
+                    return BriefNarrative(
+                        summary=(
+                            "Demand is steady across 50 advertised postings with median pay of INR 1,000,000. "
+                            "Hiring outlook is Competitive."
+                        ),
+                        insight_texts=["A", "B", "C", "D", "E"],
+                        suggested_job_title="Data Analyst",
+                    )
+
+            return _Runner()
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _HeadlineMedianNarrativeLLM())
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
+
+    out = graph_nodes.write_brief(state)
+    assert attempts["n"] == 3  # 1 initial + 2 retries
+    assert "only 4 of 50 postings disclose pay" in seen_feedback[-1].lower()
+
+    brief = MarketBrief.model_validate(out["final_report"])
+    assert "median" not in brief.summary.lower()
+    assert "1,000,000" not in brief.summary
+    assert "only 4 of 50 postings disclose pay" in brief.summary.lower()
+    assert brief.recommendations.salary_band.basis.startswith("indicative (4 postings)")
+    assert brief.recommendations.skills_note == "indicative; lower bound from truncated snippets"
+    assert len(brief.run_notes.failures) == 1
+
+    state["final_report"] = out["final_report"]
+    rendered = graph_nodes.render_outputs(state)
+    md_text = Path(rendered["final_report"]["brief_md_path"]).read_text(encoding="utf-8")
+    assert "indicative (4 postings)" in md_text
+    assert "**Top Skills (indicative; lower bound from truncated snippets):**" in md_text
+
+
+def test_low_confidence_compensation_accepts_compliant_summary_and_unlabeled_when_high(
+    monkeypatch,
+):
+    """Compliant Low-comp summary passes on attempt 1; N>=10 comp and Medium+ skills omit indicative labels."""
+    state_low = _sample_state(50)
+    state_low["analysis"]["compensation"]["n_disclosed"] = 4
+
+    class _CompliantLowLLM:
+        def with_structured_output(self, _schema):
+            class _Runner:
+                def invoke(self, _messages):
+                    return BriefNarrative(
+                        summary=(
+                            "Advertised demand for Data Analyst in Bangalore spans 50 postings, "
+                            "while only 4 of 50 postings disclose pay. "
+                            "Hiring outlook is Competitive."
+                        ),
+                        insight_texts=["A", "B", "C", "D", "E"],
+                        suggested_job_title="Data Analyst",
+                    )
+
+            return _Runner()
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _CompliantLowLLM())
+    out_low = graph_nodes.write_brief(state_low)
+    brief_low = MarketBrief.model_validate(out_low["final_report"])
+    assert "only 4 of 50 postings disclose pay" in brief_low.summary.lower()
+    assert brief_low.run_notes.failures == []
+
+    # When N >= 10 and skills confidence is Medium/High, indicative labels are absent
+    state_high = _sample_state(50)
+    state_high["analysis"]["compensation"]["n_disclosed"] = 12
+    state_high["analysis"]["skills"]["skills"] = [
+        {"skill": "SQL", "count": 25, "pct": 50.0, "posting_ids": []},
+    ]
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: (_ for _ in ()).throw(RuntimeError("offline")))
+    out_high = graph_nodes.write_brief(state_high)
+    brief_high = MarketBrief.model_validate(out_high["final_report"])
+    assert "indicative" not in brief_high.recommendations.salary_band.basis.lower()
+    assert brief_high.recommendations.skills_note is None
