@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
@@ -10,6 +11,7 @@ import app.graph.nodes as graph_nodes
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.search_plan import SearchPlan
 
 
 class _FakeStructuredRunnable:
@@ -22,6 +24,25 @@ class _FakeStructuredRunnable:
         return self._handler(messages)
 
 
+class _FakeToolBoundRunnable:
+    """Minimal runnable mimicking ChatGoogleGenerativeAI.bind_tools([search_jobs])."""
+
+    def invoke(self, messages):
+        if any(getattr(m, "type", None) == "tool" for m in messages):
+            return AIMessage(content="Done.", tool_calls=[])
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "search_jobs",
+                    "args": {"what": "Role", "where": "City", "country": "in", "page": 1},
+                    "id": "fake-call-1",
+                    "type": "tool_call",
+                }
+            ],
+        )
+
+
 def _default_fake_intake(messages) -> IntakeParse:
     """Extract raw request text and apply simple comma parsing for existing HITL tests."""
     content = messages[-1].content
@@ -32,8 +53,16 @@ def _default_fake_intake(messages) -> IntakeParse:
     return IntakeParse(role=raw or None, location=None)
 
 
+def _default_fake_plan(_messages) -> SearchPlan:
+    return SearchPlan(
+        country="in",
+        title_variants=["Data Analyst", "BI Analyst", "SQL Analyst"],
+        location="Bangalore",
+    )
+
+
 class _FakeLLM:
-    """Fake LLM returning IntakeParse or ClarityAssessment objects without network calls."""
+    """Fake LLM returning IntakeParse, ClarityAssessment, SearchPlan, or tool calls offline."""
 
     def __init__(self, handler, intake_handler=None):
         self._handler = handler
@@ -42,13 +71,39 @@ class _FakeLLM:
     def with_structured_output(self, schema):
         if schema is IntakeParse:
             return _FakeStructuredRunnable(self._intake_handler)
+        if schema is SearchPlan:
+            return _FakeStructuredRunnable(_default_fake_plan)
         assert schema is ClarityAssessment
         return _FakeStructuredRunnable(self._handler)
 
+    def bind_tools(self, _tools):
+        return _FakeToolBoundRunnable()
+
 
 @pytest.fixture(autouse=True)
-def _sufficient_stub_postings(monkeypatch):
-    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS)
+def _offline_search_tool(monkeypatch):
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            batch = [
+                {
+                    "id": f"hitl-{i}",
+                    "title": args.get("what", "Role"),
+                    "company": "MockCo",
+                    "location": args.get("where", "City"),
+                }
+                for i in range(MIN_POSTINGS)
+            ]
+            return {
+                "ok": True,
+                "total_count": MIN_POSTINGS,
+                "returned_count": len(batch),
+                "skipped_malformed": 0,
+                "postings": batch,
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
 
 
 def test_clear_request_never_pauses(monkeypatch):

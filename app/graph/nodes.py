@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
+from app.config import load_adzuna_settings
 from app.graph.state import ScoutState
 from app.llm import get_llm
 from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.search_plan import SearchPlan
+from app.tools.jobs_api import search_jobs
 
-# TEST STUB configuration: replace with real Adzuna API fetching in a later milestone.
-STUB_POSTING_COUNT: int = 35
 MAX_CLARIFICATION_ROUNDS: int = 2
+MAX_TOOL_ROUNDS: int = 6
 
 _VAGUE_ROLES: frozenset[str] = frozenset({"engineer", "developer", "manager", "analyst"})
 
@@ -123,6 +126,29 @@ _CLARIFY_SYSTEM_PROMPT = (
     "- Set is_clear=True only if BOTH role (specific discipline, not just 'Engineer'/'Developer'/'Manager'/'Analyst') "
     "and location (specific city/metro, not missing and not just a US state name) are now clear.\n"
     "- If answers are still vague or incomplete, set is_clear=False and provide 1 to 3 targeted follow-up questions."
+)
+
+_PLAN_SYSTEM_PROMPT = (
+    "You build a structured Adzuna job search plan from a clarified talent market request.\n"
+    "Rules:\n"
+    "- Infer the two-letter lowercase Adzuna country code from location "
+    "(e.g., Bangalore/Pune/Mumbai/India -> 'in'; Austin/Texas/New York/US -> 'us'; London/UK -> 'gb'; "
+    "Toronto/Canada -> 'ca'; Sydney/Australia -> 'au').\n"
+    "- Provide 3 to 5 realistic job title_variants suitable for querying Adzuna.\n"
+    "- Adzuna has NO dedicated seniority or work_mode filter parameter, so when seniority or work_mode "
+    "is specified (other than 'Any'), inject them as keywords into the title_variants (for example, "
+    "'Senior Backend Engineer', 'Backend Engineer remote').\n"
+    "- Set max_days_old=30 and target_postings=100 unless broadened."
+)
+
+_FETCH_SYSTEM_PROMPT = (
+    "You retrieve live job postings using the search_jobs tool according to the provided SearchPlan.\n"
+    "Rules:\n"
+    "- Call search_jobs across the SearchPlan's title_variants and pages (starting at page=1, results_per_page=50).\n"
+    "- Use the SearchPlan's country, location (as 'where'), and max_days_old.\n"
+    "- You may issue multiple search_jobs calls per turn across different title_variants or next pages "
+    "until total retrieved postings reach target_postings or there are no more results to fetch.\n"
+    "- Stop calling tools once you have collected enough postings or exhausted useful variants/pages."
 )
 
 
@@ -431,36 +457,321 @@ def clarify(state: ScoutState) -> dict:
     }
 
 
+_IN_LOCATIONS = frozenset(
+    {"india", "bangalore", "bengaluru", "pune", "mumbai", "hyderabad", "delhi", "chennai", "noida", "gurgaon"}
+)
+_GB_LOCATIONS = frozenset({"uk", "united kingdom", "london", "manchester", "birmingham", "edinburgh"})
+_US_HINTS = _US_STATE_NAMES | frozenset(
+    {"usa", "us", "united states", "austin", "dallas", "houston", "san francisco", "new york", "seattle", "boston", "chicago"}
+)
+
+
+def _infer_country_code(location: str | None) -> str:
+    """Infer a default Adzuna country code from location text."""
+    loc = (location or "").lower()
+    if any(token in loc for token in _IN_LOCATIONS):
+        return "in"
+    if any(token in loc for token in _GB_LOCATIONS):
+        return "gb"
+    if any(token in loc for token in _US_HINTS):
+        return "us"
+    try:
+        return load_adzuna_settings().adzuna_default_country.lower()
+    except Exception:
+        return "in"
+
+
+def _inject_keyword_variants(
+    variants: list[str], seniority: str | None, work_mode: str | None
+) -> list[str]:
+    """Ensure seniority/work_mode keywords appear in variants since Adzuna lacks native filters."""
+    # Seniority and work_mode have no Adzuna API filter parameters, so append them as keywords.
+    keywords: list[str] = []
+    if seniority and seniority.lower() not in {"any", "unspecified"}:
+        keywords.append(seniority.strip())
+    if work_mode and work_mode.lower() not in {"any", "unspecified"}:
+        keywords.append(work_mode.strip())
+
+    cleaned = [v.strip() for v in variants if v and v.strip()]
+    if not keywords or not cleaned:
+        return cleaned[:5]
+
+    joined_lower = " ".join(cleaned).lower()
+    missing_kw = [kw for kw in keywords if kw.lower() not in joined_lower]
+    if missing_kw:
+        augmented = f"{cleaned[0]} {' '.join(missing_kw)}".strip()
+        if len(cleaned) < 5:
+            cleaned.insert(1 if len(cleaned) > 1 else 0, augmented)
+        else:
+            cleaned[-1] = augmented
+    return cleaned[:5]
+
+
+def _fallback_search_plan(state: ScoutState) -> SearchPlan:
+    """Build a deterministic SearchPlan when LLM planning is unavailable."""
+    role = (state.get("role") or "Software Engineer").strip()
+    location = (state.get("location") or "Bangalore").strip()
+    seniority = state.get("seniority")
+    work_mode = state.get("work_mode")
+    country = _infer_country_code(location)
+
+    base_variants = [
+        role,
+        f"{role} Specialist",
+        f"{role} Associate",
+    ]
+    # Seniority and work_mode have no Adzuna API filter; add them as title_variant keywords.
+    variants = _inject_keyword_variants(base_variants, seniority, work_mode)
+    while len(variants) < 3:
+        variants.append(f"{role} Jobs")
+
+    return SearchPlan(
+        country=country,
+        title_variants=variants[:5],
+        location=location,
+        max_days_old=30,
+        target_postings=100,
+        work_mode=work_mode,
+        seniority=seniority,
+        broadening_level=state.get("retry_count", 0),
+    )
+
+
 def plan_search(state: ScoutState) -> dict:
-    """Create a stub search plan from parsed role and location."""
-    plan = {
-        "what": state.get("role") or "",
-        "where": state.get("location") or "",
-        "broadening_level": state.get("retry_count", 0),
-    }
+    """Generate a structured SearchPlan via LLM with deterministic fallback."""
+    role = state.get("role")
+    location = state.get("location")
+    seniority = state.get("seniority")
+    work_mode = state.get("work_mode")
+    answers = state.get("clarification_answers") or []
+    retry_count = state.get("retry_count", 0)
+    notes: list[str] = []
+
+    try:
+        structured_llm = get_llm().with_structured_output(SearchPlan)
+        prompt = (
+            f"Role: {role!r}\n"
+            f"Location: {location!r}\n"
+            f"Seniority: {seniority!r}\n"
+            f"Work mode: {work_mode!r}\n"
+            f"Clarification answers: {answers!r}\n"
+            f"Broadening level: {retry_count}"
+        )
+        plan = structured_llm.invoke(
+            [
+                SystemMessage(content=_PLAN_SYSTEM_PROMPT),
+                HumanMessage(content=prompt),
+            ]
+        )
+        if not isinstance(plan, SearchPlan):
+            plan = SearchPlan.model_validate(plan)
+    except Exception as exc:
+        notes.append(f"plan_search: LLM call failed ({type(exc).__name__}); used deterministic fallback")
+        plan = _fallback_search_plan(state)
+
+    # Seniority and work_mode have no Adzuna API filter; ensure variants include those keywords.
+    plan.title_variants = _inject_keyword_variants(
+        plan.title_variants,
+        plan.seniority or seniority,
+        plan.work_mode or work_mode,
+    )
+    if len(plan.title_variants) < 3:
+        base = role or (plan.title_variants[0] if plan.title_variants else "Engineer")
+        for extra in (f"{base} Specialist", f"{base} Lead", base):
+            if len(plan.title_variants) >= 3:
+                break
+            if extra not in plan.title_variants:
+                plan.title_variants.append(extra)
+
+    plan.broadening_level = retry_count
+    plan_dict = plan.model_dump()
+    notes.append(
+        f"plan_search: country={plan.country!r}, location={plan.location!r}, "
+        f"variants={plan.title_variants!r}"
+    )
     return {
-        "search_plan": plan,
-        "run_notes": [
-            f"plan_search: created plan for what={plan['what']!r}, where={plan['where']!r}"
-        ],
+        "search_plan": plan_dict,
+        "run_notes": notes,
     }
+
+
+def _execute_search_call(args: dict[str, Any]) -> dict[str, Any]:
+    """Invoke search_jobs tool safely, capturing validation or runtime failures."""
+    try:
+        result = search_jobs.invoke(args)
+        if isinstance(result, dict):
+            return result
+        return {"ok": False, "error": "unexpected non-dict tool result", "postings": []}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "postings": []}
 
 
 def fetch_postings(state: ScoutState) -> dict:
-    """TEST STUB: return a configurable fake count of job postings."""
-    count = max(0, int(STUB_POSTING_COUNT))
-    role = state.get("role") or "Unknown Role"
-    location = state.get("location") or "Unknown Location"
-    fake_postings = [
-        {"id": f"stub-{i + 1}", "title": role, "location": location, "_stub": True}
-        for i in range(count)
+    """Retrieve live Adzuna postings using an LLM tool-calling loop with deterministic fallback."""
+    plan = dict(state.get("search_plan") or {})
+    existing_postings = list(state.get("postings") or [])
+    collected_postings: list[dict[str, Any]] = []
+    notes: list[str] = []
+
+    country = str(plan.get("country") or _infer_country_code(state.get("location")))
+    where = str(plan.get("location") or state.get("location") or "")
+    variants = list(plan.get("title_variants") or [state.get("role") or ""])
+    max_days_old = int(plan.get("max_days_old") or 30)
+    target_postings = int(plan.get("target_postings") or 100)
+
+    messages: list[Any] = [
+        SystemMessage(content=_FETCH_SYSTEM_PROMPT),
+        HumanMessage(
+            content=(
+                "Execute searches for this SearchPlan:\n"
+                + json.dumps(
+                    {
+                        "country": country,
+                        "location": where,
+                        "title_variants": variants,
+                        "max_days_old": max_days_old,
+                        "target_postings": target_postings,
+                        "already_accumulated": len(existing_postings),
+                        "broadening_level": plan.get("broadening_level", 0),
+                    }
+                )
+            )
+        ),
     ]
+
+    used_fallback = False
+    tool_calls_count = 0
+    tool_failures = 0
+    total_skipped_malformed = 0
+
+    try:
+        llm_with_tools = get_llm().bind_tools([search_jobs])
+    except Exception as exc:
+        notes.append(f"fetch_postings: LLM initialization failed ({type(exc).__name__}); using variant fallback")
+        llm_with_tools = None
+        used_fallback = True
+
+    if llm_with_tools is not None:
+        for round_idx in range(MAX_TOOL_ROUNDS):
+            try:
+                ai_msg = llm_with_tools.invoke(messages)
+            except Exception as exc:
+                notes.append(f"fetch_postings: LLM tool loop failed ({type(exc).__name__}); falling back")
+                if round_idx == 0:
+                    used_fallback = True
+                break
+
+            calls = getattr(ai_msg, "tool_calls", None) or []
+            if not calls:
+                if round_idx == 0:
+                    notes.append("fetch_postings: LLM requested no tool calls; using deterministic variant fallback")
+                    used_fallback = True
+                break
+
+            messages.append(ai_msg)
+            for idx, call in enumerate(calls):
+                call_id = str(call.get("id") or f"call_{round_idx}_{idx}")
+                call_name = str(call.get("name") or "search_jobs")
+                call_args = dict(call.get("args") or {})
+                tool_calls_count += 1
+
+                if call_name != "search_jobs":
+                    tool_failures += 1
+                    err_payload = {"ok": False, "error": f"Unknown tool: {call_name}"}
+                    notes.append(f"fetch_postings tool error: unknown tool {call_name!r}")
+                    messages.append(
+                        ToolMessage(
+                            content=json.dumps(err_payload),
+                            tool_call_id=call_id,
+                            name=call_name,
+                        )
+                    )
+                    continue
+
+                call_args.setdefault("country", country)
+                call_args.setdefault("where", where)
+                call_args.setdefault("max_days_old", max_days_old)
+                call_args.setdefault("page", 1)
+                call_args["results_per_page"] = min(int(call_args.get("results_per_page", 50)), 50)
+
+                result = _execute_search_call(call_args)
+                if result.get("ok"):
+                    new_batch = list(result.get("postings") or [])
+                    collected_postings.extend(new_batch)
+                    total_skipped_malformed += int(result.get("skipped_malformed") or 0)
+                    notes.append(
+                        f"fetch_postings tool call: search_jobs(what={call_args.get('what')!r}, "
+                        f"where={call_args.get('where')!r}, country={call_args.get('country')!r}, "
+                        f"page={call_args.get('page')}) -> returned {len(new_batch)}/{result.get('total_count', 0)}"
+                    )
+                else:
+                    tool_failures += 1
+                    notes.append(
+                        f"fetch_postings tool error: search_jobs(what={call_args.get('what')!r}, "
+                        f"page={call_args.get('page')}) -> {result.get('error')}"
+                    )
+
+                summary = {
+                    "ok": bool(result.get("ok")),
+                    "what": call_args.get("what"),
+                    "where": call_args.get("where"),
+                    "country": call_args.get("country"),
+                    "page": call_args.get("page"),
+                    "total_count": result.get("total_count", 0),
+                    "returned_count": len(result.get("postings") or []),
+                    "skipped_malformed": result.get("skipped_malformed", 0),
+                    "accumulated_count": len(existing_postings) + len(collected_postings),
+                    "target_postings": target_postings,
+                    "error": result.get("error"),
+                }
+                messages.append(
+                    ToolMessage(
+                        content=json.dumps(summary),
+                        tool_call_id=call_id,
+                        name=call_name,
+                    )
+                )
+
+            if len(existing_postings) + len(collected_postings) >= target_postings:
+                break
+
+    if used_fallback:
+        for variant in variants:
+            if not variant or len(existing_postings) + len(collected_postings) >= target_postings:
+                break
+            fallback_args = {
+                "what": variant,
+                "where": where,
+                "country": country,
+                "max_days_old": max_days_old,
+                "page": 1,
+                "results_per_page": 50,
+            }
+            tool_calls_count += 1
+            result = _execute_search_call(fallback_args)
+            if result.get("ok"):
+                new_batch = list(result.get("postings") or [])
+                collected_postings.extend(new_batch)
+                total_skipped_malformed += int(result.get("skipped_malformed") or 0)
+                notes.append(
+                    f"fetch_postings fallback call: search_jobs(what={variant!r}, where={where!r}, "
+                    f"country={country!r}, page=1) -> returned {len(new_batch)}/{result.get('total_count', 0)}"
+                )
+            else:
+                tool_failures += 1
+                notes.append(
+                    f"fetch_postings fallback error: search_jobs(what={variant!r}) -> {result.get('error')}"
+                )
+
+    all_postings = existing_postings + collected_postings
+    notes.append(
+        f"fetch_postings summary: tool_calls={tool_calls_count}, failures={tool_failures}, "
+        f"skipped_malformed={total_skipped_malformed}, added={len(collected_postings)}, total={len(all_postings)}"
+    )
     return {
-        "postings": fake_postings,
-        "fetched_count": len(fake_postings),
-        "run_notes": [
-            f"fetch_postings [TEST STUB]: returned {len(fake_postings)} fake postings"
-        ],
+        "postings": all_postings,
+        "fetched_count": len(all_postings),
+        "run_notes": notes,
     }
 
 
@@ -476,14 +787,24 @@ def clean_dedupe(state: ScoutState) -> dict:
 
 
 def broaden_search(state: ScoutState) -> dict:
-    """Increment retry_count and widen the stub search plan for another fetch pass."""
+    """Increment retry_count and widen SearchPlan parameters for another fetch pass."""
     next_retry = state.get("retry_count", 0) + 1
     plan = dict(state.get("search_plan") or {})
     plan["broadening_level"] = next_retry
+    plan["max_days_old"] = min(90, max(int(plan.get("max_days_old") or 30), 30) + 30)
+
+    base_role = (state.get("role") or "").strip()
+    variants = list(plan.get("title_variants") or [])
+    if base_role and base_role not in variants:
+        variants.insert(0, base_role)
+    plan["title_variants"] = variants[:5]
+
     return {
         "retry_count": next_retry,
         "search_plan": plan,
-        "run_notes": [f"broaden_search: incremented retry_count to {next_retry}"],
+        "run_notes": [
+            f"broaden_search: incremented retry_count to {next_retry}, max_days_old={plan['max_days_old']}"
+        ],
     }
 
 

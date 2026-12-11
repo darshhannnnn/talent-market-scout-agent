@@ -12,13 +12,42 @@ from app.graph.workflow import build_graph
 
 
 @pytest.fixture(autouse=True)
-def _offline_heuristic_llm(monkeypatch):
-    """Keep routing tests offline by forcing deterministic fallback instead of live LLM calls."""
+def _offline_routing_mocks(monkeypatch):
+    """Keep routing tests offline by mocking LLM calls and search_jobs."""
 
     def _offline():
         raise RuntimeError("offline routing test")
 
     monkeypatch.setattr(graph_nodes, "get_llm", _offline)
+
+
+def _mock_search_tool(monkeypatch, per_call_count: int) -> None:
+    """Replace search_jobs with an offline deterministic fake returning per_call_count postings."""
+    counter = {"n": 0}
+
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            counter["n"] += 1
+            batch = [
+                {
+                    "id": f"mock-{counter['n']}-{i}",
+                    "title": args.get("what", "Role"),
+                    "company": "MockCo",
+                    "location": args.get("where", "City"),
+                }
+                for i in range(per_call_count)
+            ]
+            return {
+                "ok": True,
+                "total_count": per_call_count,
+                "returned_count": len(batch),
+                "skipped_malformed": 0,
+                "postings": batch,
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
 
 
 def _run_and_trace(request_raw: str, resume_answers: list[str] | None = None) -> tuple[list[str], dict]:
@@ -51,7 +80,7 @@ def _run_and_trace(request_raw: str, resume_answers: list[str] | None = None) ->
 
 def test_clear_request_skips_clarify(monkeypatch):
     """(a) 'Data Analyst, Bangalore' is clear and skips the clarify node."""
-    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS)
+    _mock_search_tool(monkeypatch, per_call_count=12)
     visited, state = _run_and_trace("Data Analyst, Bangalore")
 
     assert "clarify" not in visited
@@ -63,7 +92,7 @@ def test_clear_request_skips_clarify(monkeypatch):
 
 def test_ambiguous_request_routes_to_clarify_with_questions(monkeypatch):
     """(b) 'Engineer, Texas' routes to clarify and sets 1-3 clarification questions."""
-    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS)
+    _mock_search_tool(monkeypatch, per_call_count=12)
     visited, state = _run_and_trace(
         "Engineer, Texas",
         resume_answers=["Software Engineer, Austin"],
@@ -78,7 +107,7 @@ def test_ambiguous_request_routes_to_clarify_with_questions(monkeypatch):
 
 def test_insufficient_postings_loops_twice_then_analyses(monkeypatch):
     """(c) Postings < MIN_POSTINGS loops through broaden_search twice, then analyses."""
-    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", 5)
+    _mock_search_tool(monkeypatch, per_call_count=1)  # 3 variants * 1 = 3 per pass -> 9 total < 30
     visited, state = _run_and_trace("Data Analyst, Bangalore")
 
     assert state["retry_count"] == 2
@@ -91,7 +120,7 @@ def test_insufficient_postings_loops_twice_then_analyses(monkeypatch):
 
 def test_sufficient_postings_goes_straight_to_analyse(monkeypatch):
     """(d) Postings >= MIN_POSTINGS skips broaden_search and goes straight to analyse."""
-    monkeypatch.setattr(graph_nodes, "STUB_POSTING_COUNT", MIN_POSTINGS + 5)
+    _mock_search_tool(monkeypatch, per_call_count=MIN_POSTINGS)
     visited, state = _run_and_trace("Data Analyst, Bangalore")
 
     assert state["retry_count"] == 0
