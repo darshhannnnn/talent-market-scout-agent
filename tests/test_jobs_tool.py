@@ -212,3 +212,90 @@ def test_search_jobs_missing_salary_kept_as_none(monkeypatch):
     posting = result["postings"][0]
     assert posting["salary_min"] is None
     assert posting["salary_max"] is None
+
+
+def test_search_jobs_non_json_response_logs_run_note_and_never_crashes(monkeypatch):
+    """Non-JSON HTTP 200 body returns clean error, empty postings, and logs failure in run_notes."""
+    import app.graph.nodes as graph_nodes
+    from langchain_core.messages import AIMessage
+
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda url, params=None, timeout=None: _FakeResponse(200, payload=None, text="<html>Gateway Error</html>"),
+    )
+
+    direct = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Pune", "country": "in"})
+    assert direct["ok"] is False
+    assert "invalid json" in direct["error"].lower()
+    assert direct["postings"] == []
+
+    class _NoToolsLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _msgs):
+            return AIMessage(content="", tool_calls=[])
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _NoToolsLLM())
+    out = graph_nodes.fetch_postings(
+        {
+            "role": "Data Analyst",
+            "location": "Pune",
+            "search_plan": {
+                "country": "in",
+                "title_variants": ["Data Analyst", "BI Analyst", "SQL Analyst"],
+                "location": "Pune",
+                "target_postings": 30,
+            },
+        }
+    )
+    assert out["fetched_count"] == 0
+    assert out["postings"] == []
+    assert any("invalid json" in n.lower() or "error" in n.lower() for n in out["run_notes"])
+
+
+def test_search_jobs_5xx_exhausts_retries_logs_run_note_and_never_crashes(monkeypatch):
+    """HTTP 5xx retries 3 times with backoff, returns clean error, and logs failure in run_notes."""
+    import app.graph.nodes as graph_nodes
+    from langchain_core.messages import AIMessage
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+    monkeypatch.setattr(jobs_api.time, "sleep", lambda s: sleeps.append(s))
+
+    def _fake_503(url, params=None, timeout=None):
+        calls["n"] += 1
+        return _FakeResponse(503, text="service unavailable")
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_503)
+
+    direct = jobs_api.search_jobs.invoke({"what": "Analyst", "where": "Pune", "country": "in"})
+    assert calls["n"] == 3
+    assert sleeps == [1.0, 2.0]
+    assert direct["ok"] is False
+    assert "503" in direct["error"]
+    assert direct["postings"] == []
+
+    class _NoToolsLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _msgs):
+            return AIMessage(content="", tool_calls=[])
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _NoToolsLLM())
+    out = graph_nodes.fetch_postings(
+        {
+            "role": "Data Analyst",
+            "location": "Pune",
+            "search_plan": {
+                "country": "in",
+                "title_variants": ["Data Analyst", "BI Analyst", "SQL Analyst"],
+                "location": "Pune",
+                "target_postings": 30,
+            },
+        }
+    )
+    assert out["fetched_count"] == 0
+    assert any("503" in n for n in out["run_notes"])

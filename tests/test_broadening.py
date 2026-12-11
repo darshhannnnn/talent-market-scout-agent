@@ -6,10 +6,12 @@ import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
 import app.graph.nodes as graph_nodes
+import app.services.skill_analysis as skill_analysis
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 from app.schemas.clarity import ClarityAssessment, IntakeParse
 from app.schemas.search_plan import SearchPlan
+from app.services.skill_analysis import SkillExtractionBatch
 
 
 class _FakeStructured:
@@ -62,6 +64,8 @@ class _FakeLLM:
                     work_mode=self._work_mode,
                 )
             )
+        if schema is SkillExtractionBatch:
+            return _FakeStructured(lambda _m: SkillExtractionBatch(items=[]))
         raise AssertionError(f"Unexpected schema: {schema}")
 
     def bind_tools(self, _tools):
@@ -73,6 +77,15 @@ class _FakeLLM:
                 return AIMessage(content="", tool_calls=[])
 
         return _NoTools()
+
+
+@pytest.fixture(autouse=True)
+def _offline_skill_llm(monkeypatch):
+    monkeypatch.setattr(
+        skill_analysis,
+        "get_llm",
+        lambda: _FakeLLM(role="Data Analyst", location="Bangalore"),
+    )
 
 
 def test_insufficient_results_broaden_twice_and_set_data_limited(monkeypatch):
@@ -249,3 +262,49 @@ def test_sufficient_results_never_broadens(monkeypatch):
     assert result["dataset_notes"] == []
     assert result["relevant_count"] >= MIN_POSTINGS
     assert result["final_report"]["rendered"] is True
+
+
+def test_broadening_refetch_dedupes_against_accumulated_postings(monkeypatch):
+    """Postings re-fetched across broadening rounds do not inflate relevant_count."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(role="Quantum Cryptography Engineer", location="Pune"),
+    )
+
+    # Every call returns the exact same 3 postings across all 3 fetch/clean rounds.
+    shared_postings = [
+        {
+            "id": f"dup-{i}",
+            "title": "Quantum Cryptography Engineer",
+            "company": f"Lab-{i}",
+            "location": "Pune",
+            "created": "2026-12-01T00:00:00Z",
+        }
+        for i in range(3)
+    ]
+
+    class _RepeatingSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, _args):
+            return {
+                "ok": True,
+                "total_count": 3,
+                "returned_count": 3,
+                "skipped_malformed": 0,
+                "postings": [dict(p) for p in shared_postings],
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _RepeatingSearchTool())
+
+    app = build_graph(checkpointer=MemorySaver())
+    result = app.invoke(
+        {"request_raw": "Quantum Cryptography Engineer, Pune"},
+        config={"configurable": {"thread_id": "broaden-dedupe-accum"}},
+    )
+
+    assert result["retry_count"] == 2
+    assert result["unique_count"] == 3
+    assert result["relevant_count"] == 3
+    assert len(result["postings"]) == 3

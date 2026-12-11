@@ -11,6 +11,39 @@ from pydantic import BaseModel
 _ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 MIN_POSTINGS: int = 30
+BATCH_SIZE: int = 200
+
+COUNTRY_CURRENCY_MAP: dict[str, str] = {
+    "in": "INR",
+    "us": "USD",
+    "gb": "GBP",
+    "ca": "CAD",
+    "au": "AUD",
+    "de": "EUR",
+    "fr": "EUR",
+    "sg": "SGD",
+}
+
+SALARY_BOUNDS: dict[str, tuple[float, float]] = {
+    "INR": (100_000.0, 50_000_000.0),
+    "USD": (15_000.0, 1_000_000.0),
+    "GBP": (10_000.0, 500_000.0),
+    "CAD": (20_000.0, 1_200_000.0),
+    "AUD": (25_000.0, 1_200_000.0),
+    "EUR": (15_000.0, 800_000.0),
+    "SGD": (20_000.0, 1_200_000.0),
+}
+
+CURRENCY_RATE_AS_OF: str = "2026-12-01"
+CURRENCY_RATES_TO_USD: dict[str, float] = {
+    "USD": 1.0,
+    "INR": 0.0119,
+    "GBP": 1.27,
+    "EUR": 1.06,
+    "CAD": 0.72,
+    "AUD": 0.65,
+    "SGD": 0.74,
+}
 
 
 class ConfigError(ValueError):

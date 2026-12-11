@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
 import app.graph.nodes as graph_nodes
+import app.services.skill_analysis as skill_analysis
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 
@@ -19,6 +20,7 @@ def _offline_routing_mocks(monkeypatch):
         raise RuntimeError("offline routing test")
 
     monkeypatch.setattr(graph_nodes, "get_llm", _offline)
+    monkeypatch.setattr(skill_analysis, "get_llm", _offline)
 
 
 def _mock_search_tool(monkeypatch, per_call_count: int) -> None:

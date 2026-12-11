@@ -8,10 +8,12 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
 import app.graph.nodes as graph_nodes
+import app.services.skill_analysis as skill_analysis
 from app.config import MIN_POSTINGS
 from app.graph.workflow import build_graph
 from app.schemas.clarity import ClarityAssessment, IntakeParse
 from app.schemas.search_plan import SearchPlan
+from app.services.skill_analysis import SkillExtractionBatch
 
 
 class _FakeStructuredRunnable:
@@ -73,6 +75,8 @@ class _FakeLLM:
             return _FakeStructuredRunnable(self._intake_handler)
         if schema is SearchPlan:
             return _FakeStructuredRunnable(_default_fake_plan)
+        if schema is SkillExtractionBatch:
+            return _FakeStructuredRunnable(lambda _m: SkillExtractionBatch(items=[]))
         assert schema is ClarityAssessment
         return _FakeStructuredRunnable(self._handler)
 
@@ -105,6 +109,11 @@ def _offline_search_tool(monkeypatch):
             }
 
     monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
+    monkeypatch.setattr(
+        skill_analysis,
+        "get_llm",
+        lambda: _FakeLLM(lambda _m: ClarityAssessment(is_clear=True)),
+    )
 
 
 def test_clear_request_never_pauses(monkeypatch):
@@ -532,3 +541,50 @@ def test_location_validator_strips_work_mode_from_mumbai_remote(monkeypatch):
     assert "__interrupt__" not in resumed
     assert resumed["location"] == "Mumbai"
     assert resumed["work_mode"] == "remote"
+
+
+def test_clarify_node_has_no_side_effects_before_interrupt(monkeypatch):
+    """Resuming clarify re-runs from top with zero LLM calls or writes before interrupt()."""
+    clarity_calls: list[str] = []
+
+    def _counting_clarity_handler(messages):
+        clarity_calls.append(messages[-1].content)
+        if len(clarity_calls) == 1:
+            return ClarityAssessment(
+                is_clear=False,
+                role="Engineer",
+                location="Texas",
+                questions=["What specialization?", "Which city?"],
+            )
+        return ClarityAssessment(
+            is_clear=True,
+            role="Software Engineer",
+            location="Austin",
+            questions=[],
+        )
+
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeLLM(_counting_clarity_handler),
+    )
+
+    app = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "thread-idempotent-clarify"}}
+    paused = app.invoke({"request_raw": "Engineer, Texas"}, config=config)
+
+    assert "__interrupt__" in paused
+    # Before resume: only assess_clarity invoked ClarityAssessment once; clarify did not call LLM.
+    assert len(clarity_calls) == 1
+    snapshot = app.get_state(config)
+    assert snapshot.values.get("clarification_answers") is None
+    assert snapshot.values.get("clarification_round") == 0
+
+    resumed = app.invoke(Command(resume=["Software Engineer", "Austin"]), config=config)
+
+    assert "__interrupt__" not in resumed
+    # After resume: clarify called ClarityAssessment exactly once (total = 2), no duplicate writes.
+    assert len(clarity_calls) == 2
+    assert resumed["clarification_answers"] == ["Software Engineer", "Austin"]
+    assert resumed["clarification_round"] == 1
+    assert sum(1 for n in resumed["run_notes"] if n.startswith("clarify (round 1):")) == 1

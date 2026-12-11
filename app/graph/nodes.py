@@ -14,7 +14,10 @@ from app.graph.state import ScoutState
 from app.llm import get_llm
 from app.schemas.clarity import ClarityAssessment, IntakeParse
 from app.schemas.search_plan import SearchPlan
-from app.services.job_cleaning import clean_postings
+from app.services.demand_analysis import analyze_demand
+from app.services.job_cleaning import clean_postings, sample_rejected_titles
+from app.services.salary_analysis import analyze_salaries
+from app.services.skill_analysis import analyze_skills
 from app.tools.jobs_api import search_jobs
 
 MAX_CLARIFICATION_ROUNDS: int = 2
@@ -893,6 +896,7 @@ def clean_dedupe(state: ScoutState) -> dict:
     retry_count = state.get("retry_count", 0)
 
     relevant_postings, stats = clean_postings(raw_postings, plan, role=role)
+    rejected_samples = sample_rejected_titles(raw_postings, plan, role=role, limit=10)
     relevant_count = stats["relevant_count"]
 
     data_limited = False
@@ -915,6 +919,8 @@ def clean_dedupe(state: ScoutState) -> dict:
         f"irrelevant_removed={stats['irrelevant_removed']}, missing_title={stats['missing_title']}, "
         f"missing_company={stats['missing_company']}, missing_date={stats['missing_date']}"
     ]
+    if rejected_samples:
+        notes.append(f"clean_dedupe rejected samples (up to 10): {rejected_samples!r}")
     if dataset_notes:
         notes.extend(f"clean_dedupe caveat: {note}" for note in dataset_notes)
 
@@ -1089,19 +1095,64 @@ def broaden_search(state: ScoutState) -> dict:
 
 
 def analyse(state: ScoutState) -> dict:
-    """Stub market analysis step summarizing relevant posting counts."""
-    relevant = state.get("relevant_count", 0)
+    """Run demand, salary, and batched skill analysis on cleaned relevant postings."""
+    postings = list(state.get("postings") or [])
+    plan = dict(state.get("search_plan") or {})
+    country = str(plan.get("country") or _infer_country_code(state.get("location")))
+    requested_currency = state.get("currency")
+    data_limited = bool(state.get("data_limited", False))
+    dataset_notes = list(state.get("dataset_notes") or [])
+
+    if not postings:
+        demand = analyze_demand([])
+        compensation = analyze_salaries([], country=country, requested_currency=requested_currency)
+        skills = analyze_skills([])
+        assumptions = list(compensation.get("assumptions") or [])
+        analysis_notes = ["No relevant postings available for market analysis."]
+        analysis = {
+            "demand": demand,
+            "compensation": compensation,
+            "skills": skills,
+            "batches": 0,
+            "assumptions": assumptions,
+            "notes": analysis_notes,
+            "data_limited": data_limited,
+            "dataset_notes": dataset_notes,
+        }
+        return {
+            "analysis": analysis,
+            "run_notes": ["analyse: 0 postings to analyze (batches=0, data_limited=True)"],
+        }
+
+    demand = analyze_demand(postings)
+    compensation = analyze_salaries(postings, country=country, requested_currency=requested_currency)
+    skills = analyze_skills(postings)
+
+    assumptions = list(compensation.get("assumptions") or [])
+    analysis_notes = list(skills.get("notes") or [])
+    batches_count = int(skills.get("batches") or 0)
+
     analysis = {
-        "relevant_count": relevant,
-        "role": state.get("role"),
-        "location": state.get("location"),
-        "data_limited": bool(state.get("data_limited", False)),
-        "dataset_notes": list(state.get("dataset_notes") or []),
-        "stub": True,
+        "demand": demand,
+        "compensation": compensation,
+        "skills": skills,
+        "batches": batches_count,
+        "assumptions": assumptions,
+        "notes": analysis_notes,
+        "data_limited": data_limited,
+        "dataset_notes": dataset_notes,
     }
+
+    run_notes = [
+        f"analyse: analysed {len(postings)} posting(s) across {batches_count} skill batch(es), "
+        f"n_disclosed={compensation['n_disclosed']}, unique_skills={len(skills.get('skills', []))}, "
+        f"data_limited={data_limited}"
+    ]
+    run_notes.extend(f"analyse skill note: {n}" for n in analysis_notes)
+
     return {
         "analysis": analysis,
-        "run_notes": [f"analyse: analyzed {relevant} posting(s) (data_limited={analysis['data_limited']})"],
+        "run_notes": run_notes,
     }
 
 

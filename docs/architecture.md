@@ -1,5 +1,16 @@
 # Talent Market Scout Architecture
 
+## System Architecture
+
+```mermaid
+flowchart LR
+    U[User / CLI] --> LG[LangGraph StateGraph]
+    LG --> GEM[Google Gemini LLM]
+    LG --> ADZ[Adzuna Jobs API]
+    LG --> SVC[Services: cleaning, demand, salary, skills]
+    SVC --> OUT[JSON & Markdown Outputs]
+```
+
 ## Workflow Diagram
 
 ```mermaid

@@ -299,3 +299,25 @@ def clean_postings(
         "missing_date": missing_date,
     }
     return relevant_postings, stats
+
+
+def sample_rejected_titles(
+    raw_postings: list[dict[str, Any]],
+    plan: dict[str, Any],
+    role: str | None = None,
+    *,
+    limit: int = 10,
+) -> list[str]:
+    """Return up to `limit` sample titles rejected by is_relevant (for auditability)."""
+    normalized = [normalize_posting(rec) for rec in raw_postings]
+    unique_postings, _ = dedupe(normalized)
+    title_variants = list((plan or {}).get("title_variants") or [])
+    effective_role = role if role is not None else (plan or {}).get("role")
+
+    rejected: list[str] = []
+    for posting in unique_postings:
+        if not is_relevant(posting, title_variants, effective_role):
+            rejected.append(posting.get("title") or "[missing title]")
+            if len(rejected) >= limit:
+                break
+    return rejected
