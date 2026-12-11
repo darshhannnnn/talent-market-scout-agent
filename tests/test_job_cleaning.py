@@ -102,28 +102,32 @@ def test_is_relevant_filters_irrelevant_and_missing_titles():
     assert is_relevant({"title": "Senior Data Analyst (Remote)"}, variants, role) is True
     assert is_relevant({"title": "BI Analyst - SQL"}, variants, role) is True
     assert is_relevant({"title": "HR Generalist"}, variants, role) is False
-    assert is_relevant({"title": "Financial Analyst"}, variants, role) is False
+    # Replaced Financial Analyst with Data Engineer/Data Scientist under role-noun class rule.
+    assert is_relevant({"title": "Data Engineer"}, variants, role) is False
+    assert is_relevant({"title": "Data Scientist"}, variants, role) is False
     assert is_relevant({"title": None}, variants, role) is False
     assert is_relevant({"title": "   "}, variants, role) is False
 
 
 def test_core_noun_with_qualifier_kept_when_matching_variant_and_partial_overlaps_audited():
-    """Titles with core noun ('Analyst') + qualifier matching a variant token are kept; partial overlaps audited."""
+    """Titles with core noun ('Analyst') + qualifier are kept; wrong-family partial overlaps audited."""
     from app.services.job_cleaning import sample_rejected_titles
 
     variants = ["Data Analyst", "Junior Data Analyst", "Business Data Analyst", "SQL Analyst"]
     role = "Data Analyst"
 
-    # Core noun 'Analyst' + qualifier matching title-variant tokens -> KEPT
+    # Core noun 'Analyst' + seniority/domain qualifiers -> KEPT
+    assert is_relevant({"title": "Senior Analyst"}, variants, role) is True
     assert is_relevant({"title": "Senior Business Analyst"}, variants, role) is True
     assert is_relevant({"title": "Junior SQL Analyst"}, variants, role) is True
     assert is_relevant({"title": "Data Visualization Analyst"}, variants, role) is True
+    assert is_relevant({"title": "Business Data Analyst"}, variants, role) is True
 
-    # Partial overlap ('Analyst' alone without matching qualifier) -> REJECTED & surfaced in audit
+    # Partial overlap from other job families -> REJECTED & surfaced in audit
     raw_batch = [
         {"id": "1", "title": "Data Analyst", "company": "A", "location": "Bangalore"},
-        {"id": "2", "title": "Senior Analyst", "company": "B", "location": "Bangalore"},
-        {"id": "3", "title": "Financial Analyst", "company": "C", "location": "Bangalore"},
+        {"id": "2", "title": "Data Engineer", "company": "B", "location": "Bangalore"},
+        {"id": "3", "title": "Data Scientist", "company": "C", "location": "Bangalore"},
         {"id": "4", "title": "HR Manager", "company": "D", "location": "Bangalore"},
     ]
     partial = sample_rejected_titles(
@@ -133,8 +137,52 @@ def test_core_noun_with_qualifier_kept_when_matching_variant_and_partial_overlap
         limit=15,
         require_role_overlap=True,
     )
-    assert partial == ["Senior Analyst", "Financial Analyst"]
+    assert partial == ["Data Engineer", "Data Scientist"]
     assert "HR Manager" not in partial
+
+
+def test_is_relevant_software_engineer_and_data_analyst_synonym_and_family_rules():
+    """Verify synonym normalization, qualifier preservation, and job-family exclusions."""
+    se_variants = ["Software Engineer", "Software Developer", "Backend Developer"]
+    se_role = "Software Engineer"
+
+    # Kept for Software Engineer (synonyms, seniority, languages/frameworks, location qualifiers)
+    for title in (
+        "Full Stack Developer | Austin, TX",
+        "Senior Full Stack Developer (React, TypeScript & Python/FastAPI)",
+        "Senior .NET Developer",
+        "Front-End Engineer - React & Live Streaming",
+        "Staff Native Apps Engineer",
+        "Sr. SWE - Backend",
+        "Jr SDE (Python)",
+    ):
+        assert is_relevant({"title": title}, se_variants, se_role) is True, f"Expected KEEP: {title}"
+
+    # Rejected for Software Engineer (excluded families or wrong role class)
+    for title in (
+        "Senior Manager, Software Development & Engineering Lead (PL)",
+        "Recruiter, Engineering",
+        "Data Scientist",
+        "Sales Engineer",
+        "Technical Support Engineer",
+        "Software Engineer Intern",
+        "Solutions Architect",
+        "Engineering Director",
+    ):
+        assert is_relevant({"title": title}, se_variants, se_role) is False, f"Expected REJECT: {title}"
+
+    # Excluded families become allowed when explicitly searched
+    assert is_relevant({"title": "Data Scientist"}, ["Data Scientist"], "Data Scientist") is True
+    assert is_relevant({"title": "Software Engineer Intern"}, ["Software Engineer Intern"], "Software Engineer Intern") is True
+    assert is_relevant({"title": "Solutions Architect"}, ["Solutions Architect"], "Solutions Architect") is True
+
+    # Data Analyst specific keeps & rejects
+    da_variants = ["Data Analyst", "BI Analyst"]
+    da_role = "Data Analyst"
+    assert is_relevant({"title": "Senior Data Analyst"}, da_variants, da_role) is True
+    assert is_relevant({"title": "Business Data Analyst"}, da_variants, da_role) is True
+    assert is_relevant({"title": "Data Engineer"}, da_variants, da_role) is False
+    assert is_relevant({"title": "Data Scientist"}, da_variants, da_role) is False
 
 
 def test_clean_postings_returns_exact_stats_and_relevant_records():

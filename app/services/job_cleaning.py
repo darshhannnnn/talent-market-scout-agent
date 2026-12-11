@@ -40,6 +40,73 @@ _STOPWORDS: frozenset[str] = frozenset(
 )
 
 
+_PHRASE_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bfront[\s-]+end\b", re.IGNORECASE), "frontend"),
+    (re.compile(r"\bback[\s-]+end\b", re.IGNORECASE), "backend"),
+    (re.compile(r"\bfull[\s-]+stack\b", re.IGNORECASE), "fullstack"),
+)
+
+_TOKEN_SYNONYMS: dict[str, str] = {
+    "engineer": "engineer",
+    "engineers": "engineer",
+    "developer": "engineer",
+    "developers": "engineer",
+    "programmer": "engineer",
+    "programmers": "engineer",
+    "swe": "engineer",
+    "sde": "engineer",
+    "analyst": "analyst",
+    "analysts": "analyst",
+    "scientist": "scientist",
+    "scientists": "scientist",
+    "manager": "manager",
+    "managers": "manager",
+    "director": "director",
+    "directors": "director",
+    "architect": "architect",
+    "architects": "architect",
+    "recruiter": "recruiter",
+    "recruiters": "recruiter",
+    "intern": "intern",
+    "interns": "intern",
+    "sr": "senior",
+    "senior": "senior",
+    "jr": "junior",
+    "junior": "junior",
+}
+
+_ROLE_NOUN_CLASSES: dict[str, str] = {
+    "engineer": "engineer",
+    "analyst": "analyst",
+    "scientist": "scientist",
+    "manager": "manager",
+    "director": "director",
+    "architect": "architect",
+    "designer": "designer",
+    "recruiter": "recruiter",
+    "specialist": "specialist",
+    "consultant": "consultant",
+    "lead": "lead",
+    "administrator": "administrator",
+    "coordinator": "coordinator",
+    "technician": "technician",
+    "executive": "executive",
+}
+
+_JOB_FAMILY_EXCLUSIONS: frozenset[str] = frozenset(
+    {
+        "manager",
+        "director",
+        "scientist",
+        "recruiter",
+        "sales",
+        "support",
+        "intern",
+        "architect",
+    }
+)
+
+
 def _clean_str(value: Any) -> str | None:
     if value is None:
         return None
@@ -76,11 +143,15 @@ def _normalize_key_part(value: str | None) -> str:
 
 
 def _tokenize(text: str) -> set[str]:
-    return {
-        tok
-        for tok in re.findall(r"[a-z0-9]+", text.lower())
-        if tok not in _STOPWORDS
-    }
+    normalized = text.lower()
+    for pattern, repl in _PHRASE_REPLACEMENTS:
+        normalized = pattern.sub(repl, normalized)
+    tokens: set[str] = set()
+    for tok in re.findall(r"[a-z0-9]+", normalized):
+        if tok in _STOPWORDS:
+            continue
+        tokens.add(_TOKEN_SYNONYMS.get(tok, tok))
+    return tokens
 
 
 def _completeness_score(posting: dict[str, Any]) -> int:
@@ -232,16 +303,22 @@ def is_relevant(
     title_variants: list[str],
     role: str | None,
 ) -> bool:
-    """Return True if posting title matches role or title_variants via normalized token overlap.
+    """Return True if posting title matches searched role class without excluded job families.
 
     Rule:
     1. Postings with a missing or empty title are always irrelevant (False).
-    2. Lowercase alphanumeric tokens are extracted after removing common stopwords and
-       work-mode words (e.g., remote, hybrid, onsite, in, for, and, of).
-    3. Against each candidate phrase (role and each item in title_variants):
-       - 1-token target: the token must appear in the posting title.
-       - 2-token target: both tokens must appear in the posting title.
-       - 3+-token target: at least 60% of target tokens (minimum 2) must overlap.
+    2. Normalize multi-word qualifiers (front-end/front end -> frontend, back-end -> backend,
+       full stack/full-stack -> fullstack) and single-token synonyms (engineer/developer/
+       programmer/swe/sde -> engineer, sr -> senior, jr -> junior) before matching.
+    3. Extract the searched role-noun class from `role` (or `title_variants` if `role` has none).
+       When a role-noun class is found:
+       - Keep the posting only if its normalized title contains a role-noun in the same class, AND
+       - None of its non-role tokens match the job-family exclusion list
+         (manager, director, scientist, recruiter, sales, support, intern, architect),
+         except when that family token is explicitly present in the searched role/variants.
+       Qualifiers such as seniority, language, framework, or location never cause rejection.
+    4. Fallback for custom titles without a known role-noun class: exclude other job families
+       as above and require normalized token overlap against `role` or `title_variants`.
     """
     title = _clean_str(posting.get("title"))
     if not title:
@@ -252,6 +329,40 @@ def is_relevant(
         return False
 
     targets = [t.strip() for t in ([role or ""] + list(title_variants or [])) if t and t.strip()]
+    if not targets:
+        return False
+
+    role_tokens = _tokenize(role) if role and role.strip() else set()
+    searched_all_tokens: set[str] = set()
+    for target in targets:
+        searched_all_tokens.update(_tokenize(target))
+
+    searched_role_classes = {
+        _ROLE_NOUN_CLASSES[t] for t in role_tokens if t in _ROLE_NOUN_CLASSES
+    }
+    if not searched_role_classes:
+        searched_role_classes = {
+            _ROLE_NOUN_CLASSES[t] for t in searched_all_tokens if t in _ROLE_NOUN_CLASSES
+        }
+
+    active_exclusions = _JOB_FAMILY_EXCLUSIONS - searched_all_tokens
+
+    if searched_role_classes:
+        matching_role_tokens = {
+            tok
+            for tok in title_tokens
+            if _ROLE_NOUN_CLASSES.get(tok) in searched_role_classes
+        }
+        if not matching_role_tokens:
+            return False
+        non_role_tokens = title_tokens - matching_role_tokens
+        if non_role_tokens & active_exclusions:
+            return False
+        return True
+
+    if title_tokens & active_exclusions:
+        return False
+
     for target in targets:
         target_tokens = _tokenize(target)
         if not target_tokens:
