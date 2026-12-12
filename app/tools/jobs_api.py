@@ -13,7 +13,12 @@ import httpx
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from app.config import ConfigError, load_adzuna_cache_settings, load_adzuna_settings
+from app.config import (
+    ConfigError,
+    get_adzuna_base_url,
+    load_adzuna_cache_settings,
+    load_adzuna_settings,
+)
 
 _ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 _REQUEST_TIMEOUT_SECONDS = 20.0
@@ -274,7 +279,8 @@ def search_jobs(
             where=where,
         )
 
-    url = f"{_ADZUNA_BASE_URL}/{country_code}/search/{page}"
+    base_url = get_adzuna_base_url()
+    url = f"{base_url}/{country_code}/search/{page}"
     params: dict[str, Any] = {
         "app_id": cfg.adzuna_app_id,
         "app_key": cfg.adzuna_app_key,
@@ -308,7 +314,7 @@ def search_jobs(
                     status_code=response.status_code,
                 )
         except httpx.TimeoutException:
-            last_error = f"Adzuna API request timed out after {_REQUEST_TIMEOUT_SECONDS:.0f}s"
+            last_error = f"Adzuna API request timed out after {_REQUEST_TIMEOUT_SECONDS:g}s"
             response = None
         except httpx.RequestError as exc:
             # Never log exception strings that may contain URLs with app_id/app_key query params.

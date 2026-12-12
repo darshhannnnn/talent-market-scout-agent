@@ -10,8 +10,16 @@ from pydantic import BaseModel
 
 _ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
+ADZUNA_DEFAULT_BASE_URL: str = "https://api.adzuna.com/v1/api/jobs"
 MIN_POSTINGS: int = 30
 BATCH_SIZE: int = 200
+
+
+def get_adzuna_base_url() -> str:
+    """Return Adzuna API base URL, allowing ADZUNA_BASE_URL override for local test servers."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    override = os.getenv("ADZUNA_BASE_URL", "").strip().rstrip("/")
+    return override or ADZUNA_DEFAULT_BASE_URL
 
 COUNTRY_CURRENCY_MAP: dict[str, str] = {
     "in": "INR",
