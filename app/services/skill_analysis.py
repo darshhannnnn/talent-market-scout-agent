@@ -70,7 +70,9 @@ def extract_skills_batch(
         pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
         valid_ids.add(pid)
         title = str(posting.get("title") or "")
-        desc_clean = _strip_html(posting.get("description"))
+        raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
+        desc_raw = posting.get("description") or raw_obj.get("description")
+        desc_clean = _strip_html(desc_raw)
         keyword_matches[pid] = extract_skills_keywords(title, desc_clean)
         payload_items.append(
             {
@@ -118,7 +120,7 @@ def extract_skills_batch(
 def analyze_skills(
     postings: list[dict[str, Any]],
     *,
-    batch_size: int = BATCH_SIZE,
+    batch_size: int | None = None,
 ) -> dict[str, Any]:
     """Batch postings (<= BATCH_SIZE) and aggregate canonical concrete skills once per posting ID."""
     if not postings:
@@ -133,7 +135,7 @@ def analyze_skills(
             "notes": [],
         }
 
-    eff_batch_size = max(1, int(batch_size))
+    eff_batch_size = max(1, int(batch_size if batch_size is not None else BATCH_SIZE))
     batches = [
         postings[i : i + eff_batch_size]
         for i in range(0, len(postings), eff_batch_size)
@@ -152,7 +154,8 @@ def analyze_skills(
             seen_ids.add(pid)
             unique_posting_order.append(pid)
             skills_by_posting[pid] = set()
-            desc_text = _strip_html(posting.get("description"), max_chars=10_000)
+            raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
+            desc_text = _strip_html(posting.get("description") or raw_obj.get("description"), max_chars=10_000)
             total_desc_chars += len(desc_text)
             if len(desc_text) < 300:
                 short_desc_count += 1
