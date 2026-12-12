@@ -121,8 +121,8 @@ Each sample directory contains:
 - `transcript.txt`: terminal interaction log (prompts, answers, and output paths).
 - `graph_trace.json`: execution metadata (`node_order`, `interrupt_fired`, pause/resume `thread_id`, `retry_count`, and fetched/unique/relevant counts).
 
-### Headline Results (to be populated after live sample runs)
-| Sample | Request | Interrupt Fired | Relevant Postings | Disclosed Salaries | Hiring Outlook |
+### Headline Results
+| Sample | Request | Interrupt Fired | Fetched / Unique / Relevant | Pay Disclosure | Hiring Outlook |
 | --- | --- | --- | --- | --- | --- |
-| `samples/clear_request` | `Data Analyst, Bangalore` | _pending_ | _pending_ | _pending_ | _pending_ |
-| `samples/ambiguous_request` | `Engineer, Texas` | _pending_ | _pending_ | _pending_ | _pending_ |
+| [`samples/clear_request`](samples/clear_request/brief.md) | `Data Analyst, Bangalore` | `False` | `97 / 81 / 64` | `6 / 64 (9.38%, Low)` | `Competitive` |
+| [`samples/ambiguous_request`](samples/ambiguous_request/brief.md) | `Engineer, Texas` (resolved: `Software Engineer, Austin, Texas`) | `True` | `105 / 89 / 76` | `15 / 76 (19.74%, Medium)` | `Competitive` |
