@@ -19,13 +19,13 @@ Because LangGraph re-executes the interrupted node from the top upon resume, eve
 
 ## Failure modes
 
-- **Truncated descriptions:** Adzuna snippets averaged about 500 characters in both live samples, making extracted skill percentages conservative lower bounds (`SQL` at 7.81% in Bangalore; `C++` at 7.89% in Austin).
-- **Low pay disclosure:** Only 6 of 64 Bangalore postings (Low confidence) and 15 of 76 Austin postings disclosed salaries, and 61 Adzuna-predicted Austin salaries were excluded, making salary bands indicative.
+- **Truncated descriptions:** Adzuna snippets averaged about 500 characters in both live samples, making extracted skill percentages conservative lower bounds (`SQL` at 4.76% in Bangalore; `Java`/`React` at 10.2% in Austin).
+- **Low pay disclosure:** Only 6 of 63 Bangalore postings (Low confidence) and 14 of 98 Austin postings disclosed salaries, and 84 Adzuna-predicted Austin salaries were excluded, making salary bands indicative.
 - **Demand-side proxy:** `HiringOutlook` uses only job-posting signals because candidate-supply and applicant-volume data are unavailable.
-- **Rule-based filter edges:** Deterministic exclusions reject edge cases such as `'Systems Engineer (Angular)'`, `'Front-End Technical Lead'`, and `'Data Analytics Lead'` in the sample `run_notes.md` logs.
-- **API & cache constraints:** Free-tier Gemini and Adzuna quotas can throttle runs (handled via fallbacks), and 4 of 5 searches in `samples/clear_request` were served from `.cache/adzuna/` rather than live HTTP.
+- **Rule-based filter edges:** Deterministic exclusions reject edge cases such as `'Senior Systems Engineer – Angular / Node.js Full-Stack Developer'`, `'Architect Software Engineer'`, and `'Data Analytics Lead'` in the sample `run_notes.md` logs.
+- **API & cache constraints:** Free-tier Gemini and Adzuna quotas can throttle runs (handled via fallbacks); 6 of 6 searches in `samples/clear_request` and 3 of 5 in `samples/ambiguous_request` were served from `.cache/adzuna/` rather than live HTTP.
 - **Unverified at live scale:** Hourly/monthly salary conversion and `>200`-posting batching are verified with mocked tests and a replay of real postings with a reduced batch size (`BATCH_SIZE = 20`), but not with a live `200+` dataset.
-- **Minor sample wording slips:** In `samples/ambiguous_request/brief.md`, the LLM summary calls the market `"highly competitive"` while the rating is `"Competitive"`, and recommends unexpanded `"OCI"`; both wording slips are fixed in code, though the committed samples predate the fix.
+- **Regenerated samples:** Both sample bundles were regenerated after the summary intensity and `OCI` alias fixes, with some Adzuna responses served from cache.
 
 ## What's next
 

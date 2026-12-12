@@ -124,5 +124,5 @@ Each sample directory contains:
 ### Headline Results
 | Sample | Request | Interrupt Fired | Fetched / Unique / Relevant | Pay Disclosure | Hiring Outlook |
 | --- | --- | --- | --- | --- | --- |
-| [`samples/clear_request`](samples/clear_request/brief.md) | `Data Analyst, Bangalore` | `False` | `97 / 81 / 64` | `6 / 64 (9.38%, Low)` | `Competitive` |
-| [`samples/ambiguous_request`](samples/ambiguous_request/brief.md) | `Engineer, Texas` (resolved: `Software Engineer, Austin, Texas`) | `True` | `105 / 89 / 76` | `15 / 76 (19.74%, Medium)` | `Competitive` |
+| [`samples/clear_request`](samples/clear_request/brief.md) | `Data Analyst, Bangalore` | `False` | `122 / 103 / 63` | `6 / 63 (9.52%, Low)` | `Competitive` |
+| [`samples/ambiguous_request`](samples/ambiguous_request/brief.md) | `Engineer, Texas` (resolved: `Software Engineer, Austin, Texas`) | `True` | `125 / 108 / 98` | `14 / 98 (14.29%, Medium)` | `Competitive` |
