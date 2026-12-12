@@ -1,88 +1,89 @@
 {
-  "summary": "The market for Software Engineers in Austin, Texas, is highly competitive with 76 advertised postings across 45 employers. Compensation data is available for only 15 of 76 postings, reflecting a median annual salary of 165,000 USD.",
+  "summary": "There are 98 Software Engineer positions currently advertised across 61 employers in Austin, Texas. The competitive market reflects a demand-side proxy with 70.4% of roles posted within the last 14 days.",
   "insights": [
     {
-      "text": "76 relevant Software Engineer postings were identified in Austin, Texas.",
+      "text": "98 relevant Software Engineer postings were identified in Austin, Texas.",
       "confidence": "High",
-      "confidence_reason": "n=76 backing postings (>= 30 with consistent evidence)",
-      "n_postings": 76,
+      "confidence_reason": "n=98 backing postings (>= 30 with consistent evidence)",
+      "n_postings": 98,
       "metric": "demand_volume"
     },
     {
-      "text": "56 of 76 postings were listed within 14 days (median age 6.18 days).",
+      "text": "69 of 98 postings were listed within 14 days (median age 7.8 days).",
       "confidence": "High",
-      "confidence_reason": "n=56 backing postings (>= 30 with 73.7% >= 40% coverage)",
-      "n_postings": 56,
+      "confidence_reason": "n=69 backing postings (>= 30 with 70.4% >= 40% coverage)",
+      "n_postings": 69,
       "metric": "recency_14d"
     },
     {
-      "text": "Demand spans 45 unique employers, led by Oracle with 11 postings.",
+      "text": "Demand spans 61 unique employers, led by Oracle with 12 postings.",
       "confidence": "High",
-      "confidence_reason": "n=76 backing postings (>= 30 with 100.0% >= 40% coverage)",
-      "n_postings": 76,
+      "confidence_reason": "n=98 backing postings (>= 30 with 100.0% >= 40% coverage)",
+      "n_postings": 98,
       "metric": "employer_breadth"
     },
     {
-      "text": "Disclosed annual pay spans 15 postings (19.74%), with median USD 165,000 (Q1 131,975 to Q3 181,500).",
+      "text": "Disclosed annual pay spans 14 postings (14.29%), with median USD 177,836 (Q1 140,250 to Q3 200,000).",
       "confidence": "Medium",
-      "confidence_reason": "n=15 backing postings (10-29 range; 19.7% of 76 analysed)",
-      "n_postings": 15,
+      "confidence_reason": "n=14 backing postings (10-29 range; 14.3% of 98 analysed)",
+      "n_postings": 14,
       "metric": "compensation"
     },
     {
-      "text": "Top concrete skills mentioned across 76 advertised postings: C++ (6, 7.89%), Elasticsearch (6, 7.89%), Java (6, 7.89%); percentages reflect the share of postings whose truncated snippet mentions the skill (a lower bound).",
-      "confidence": "Low",
-      "confidence_reason": "n=6 backing posting(s) (< 10 threshold; 7.9% of 76 analysed)",
-      "n_postings": 6,
+      "text": "Top concrete skills mentioned across 98 advertised postings: Java (10, 10.2%), React (10, 10.2%), C++ (7, 7.14%); percentages reflect the share of postings whose truncated snippet mentions the skill (a lower bound).",
+      "confidence": "Medium",
+      "confidence_reason": "n=10 backing postings (10-29 range; 10.2% of 98 analysed)",
+      "n_postings": 10,
       "metric": "top_skills"
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
     "salary_band": {
-      "min": 131975.0,
-      "max": 181500.0,
+      "min": 140250.0,
+      "max": 200000.0,
       "currency": "USD",
       "period": "annual",
-      "basis": "Interquartile range (Q1-Q3) from 15 disclosed annual postings"
+      "basis": "Interquartile range (Q1-Q3) from 14 disclosed annual postings"
     },
     "top_skills": [
-      "C++",
-      "Elasticsearch",
       "Java",
-      "OCI",
+      "React",
+      "C++",
+      "Python",
       "TypeScript"
     ],
-    "skills_note": "indicative; lower bound from truncated snippets"
+    "skills_note": null
   },
   "hiring_outlook": {
     "rating": "Competitive",
-    "reason": "76 postings across 45 employers (73.7% <=14d, Q3/Q1=1.38, 19.7% pay disclosed) indicate a Competitive market (demand-side proxy)."
+    "reason": "98 postings across 61 employers (70.4% <=14d, Q3/Q1=1.43, 14.3% pay disclosed) indicate a Competitive market (demand-side proxy)."
   },
   "run_notes": {
     "original_request": "Engineer, Texas",
     "clarification_questions": [
-      "Could you specify the engineering discipline (e.g., Software, Civil, Mechanical)?",
-      "Which specific city or metropolitan area in Texas are you looking to work in?"
+      "Could you specify the engineering discipline (e.g., Software, Mechanical, Civil)?",
+      "Could you specify a city or metropolitan area in Texas instead of the whole state?"
     ],
     "clarification_answers": [
       "Software Engineer",
       "Austin"
     ],
-    "postings_fetched": 105,
-    "postings_analysed": 76,
+    "postings_fetched": 125,
+    "postings_analysed": 98,
     "assumptions": [
       "Salaries normalized to annual figures in USD (plausibility bounds 15,000\u20131,000,000).",
-      "Excluded 61 Adzuna-predicted salary posting(s) from disclosed pay.",
+      "Excluded 84 Adzuna-predicted salary posting(s) from disclosed pay.",
       "Reported in local currency (USD), no conversion applied."
     ],
     "limitations": [
       "Adzuna descriptions are truncated snippets (about 500 characters on average); skill frequencies are a lower bound.",
-      "Salary normalization: 0 hourly converted, 0 monthly converted, 0 implausible excluded, and 61 predicted excluded.",
-      "Demand-side proxy only; no candidate-supply or application-volume data available."
+      "Salary normalization: 0 hourly converted, 0 monthly converted, 0 implausible excluded, and 84 predicted excluded.",
+      "Demand-side proxy only; no candidate-supply or application-volume data available.",
+      "One or more Adzuna job search responses were served from local cache rather than freshly fetched."
     ],
     "failures": [],
     "data_limited": false
   },
-  "generated_at": "2026-12-12T15:23:00+00:00"
+  "generated_at": "2026-12-12T16:18:01+00:00"
 }

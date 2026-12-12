@@ -1,39 +1,39 @@
 {
-  "summary": "There are 64 advertised Data Analyst roles in Bangalore, indicating a competitive market across 56 unique employers. Because compensation data is limited, only 6 of 64 postings disclose pay.",
+  "summary": "There are 63 Data Analyst roles currently advertised across 54 unique employers in Bangalore. Only 6 of 63 postings disclose pay, reflecting a competitive market.",
   "insights": [
     {
-      "text": "64 relevant Data Analyst postings were identified in Bangalore.",
+      "text": "63 relevant Data Analyst postings were identified in Bangalore.",
       "confidence": "High",
-      "confidence_reason": "n=64 backing postings (>= 30 with consistent evidence)",
-      "n_postings": 64,
+      "confidence_reason": "n=63 backing postings (>= 30 with consistent evidence)",
+      "n_postings": 63,
       "metric": "demand_volume"
     },
     {
-      "text": "42 of 64 postings were listed within 14 days (median age 9.24 days).",
+      "text": "43 of 63 postings were listed within 14 days (median age 8.92 days).",
       "confidence": "High",
-      "confidence_reason": "n=42 backing postings (>= 30 with 65.6% >= 40% coverage)",
-      "n_postings": 42,
+      "confidence_reason": "n=43 backing postings (>= 30 with 68.3% >= 40% coverage)",
+      "n_postings": 43,
       "metric": "recency_14d"
     },
     {
-      "text": "Demand spans 56 unique employers, led by Eurofins GSC IT DC with 3 postings.",
+      "text": "Demand spans 54 unique employers, led by Amazon with 4 postings.",
       "confidence": "High",
-      "confidence_reason": "n=64 backing postings (>= 30 with 100.0% >= 40% coverage)",
-      "n_postings": 64,
+      "confidence_reason": "n=63 backing postings (>= 30 with 100.0% >= 40% coverage)",
+      "n_postings": 63,
       "metric": "employer_breadth"
     },
     {
-      "text": "Disclosed annual pay spans 6 postings (9.38%).",
+      "text": "Disclosed annual pay spans 6 postings (9.52%), with median INR 1,275,000 (Q1 1,100,000 to Q3 1,562,500).",
       "confidence": "Low",
-      "confidence_reason": "n=6 backing posting(s) (< 10 threshold; 9.4% of 64 analysed)",
+      "confidence_reason": "n=6 backing posting(s) (< 10 threshold; 9.5% of 63 analysed)",
       "n_postings": 6,
       "metric": "compensation"
     },
     {
-      "text": "Top concrete skills mentioned across 64 advertised postings: SQL (5, 7.81%), Data Modeling (2, 3.12%), Data Warehousing (2, 3.12%).",
+      "text": "Top concrete skills mentioned across 63 advertised postings: SQL (3, 4.76%), Data Modeling (2, 3.17%), Machine Learning (2, 3.17%); percentages reflect the share of postings whose truncated snippet mentions the skill (a lower bound).",
       "confidence": "Low",
-      "confidence_reason": "n=5 backing posting(s) (< 10 threshold; 7.8% of 64 analysed)",
-      "n_postings": 5,
+      "confidence_reason": "n=3 backing posting(s) (< 10 threshold; 4.8% of 63 analysed)",
+      "n_postings": 3,
       "metric": "top_skills"
     }
   ],
@@ -49,22 +49,22 @@
     "top_skills": [
       "SQL",
       "Data Modeling",
-      "Data Warehousing",
+      "Machine Learning",
       "Power BI",
-      "Python"
+      "R"
     ],
     "skills_note": "indicative; lower bound from truncated snippets"
   },
   "hiring_outlook": {
     "rating": "Competitive",
-    "reason": "64 postings across 56 employers (65.6% <=14d, Q3/Q1=1.42, 9.4% pay disclosed) indicate a Competitive market (demand-side proxy)."
+    "reason": "63 postings across 54 employers (68.3% <=14d, Q3/Q1=1.42, 9.5% pay disclosed) indicate a Competitive market (demand-side proxy)."
   },
   "run_notes": {
     "original_request": "Data Analyst, Bangalore",
     "clarification_questions": [],
     "clarification_answers": [],
-    "postings_fetched": 97,
-    "postings_analysed": 64,
+    "postings_fetched": 122,
+    "postings_analysed": 63,
     "assumptions": [
       "Salaries normalized to annual figures in INR (plausibility bounds 100,000\u201350,000,000).",
       "Reported in local currency (INR), no conversion applied."
@@ -78,5 +78,5 @@
     "failures": [],
     "data_limited": false
   },
-  "generated_at": "2026-12-12T15:21:47+00:00"
+  "generated_at": "2026-12-12T16:17:15+00:00"
 }

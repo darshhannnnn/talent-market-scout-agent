@@ -1302,6 +1302,327 @@
     }
   },
   {
+    "id": "5967974292",
+    "title": "Business Analyst Data Analyst JobID JC0015828",
+    "company": "WLEN WorldJobs LLP",
+    "location": "Bangalore, Karnataka",
+    "salary_min": 600000,
+    "salary_max": 600000,
+    "salary_is_predicted": "0",
+    "created": "2026-11-16T22:16:20Z",
+    "redirect_url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "display_name": "WLEN WorldJobs LLP",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "created": "2026-11-16T22:16:20Z",
+      "id": "5967974292",
+      "salary_min": 600000,
+      "salary_is_predicted": "0",
+      "salary_max": 600000,
+      "contract_time": "full_time",
+      "description": "Job location : Bangalore Job Type: Full-Time Job Description: We are looking for a Technical Business Analyst with experience in Azure cloud technologies. In this role, you will play a pivotal role in shaping our digital transformation initiatives, ensuring that our operations leverage the full potential of Azure cloud services. You will collaborate with various stakeholders to analyze, define, and execute strategic projects aimed at enhancing our services and achieving operational excellence. \u2026",
+      "redirect_url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTY3OTc0MjkyIn0.QqfVgGAtryXAVc-t3LIYvPoz8qhp_P9NbX9XuQOBuTU",
+      "title": "Business Analyst Data Analyst JobID JC0015828",
+      "location": {
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "display_name": "Bangalore, Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      }
+    }
+  },
+  {
+    "id": "5989807319",
+    "title": "Technical Business Analyst \u2013 Data & Digital",
+    "company": "Resmed",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-04T22:24:50Z",
+    "redirect_url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "id": "5989807319",
+      "company": {
+        "display_name": "Resmed",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "created": "2026-12-04T22:24:50Z",
+      "salary_is_predicted": "0",
+      "latitude": 12.95703,
+      "redirect_url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=922dc851",
+      "description": "Why Join Resmed At Resmed, your work helps enable better customer experiences, smarter decision-making, and more effective digital and marketing capabilities across a global organisation. You\u2019ll collaborate with teams spanning Marketing, Data, Product, Analytics, and Technology while contributing to enterprise-scale initiatives that drive innovation, operational excellence, and business performance. If you enjoy solving complex problems, working with data, and helping organisations maximise the\u2026",
+      "contract_time": "full_time",
+      "location": {
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bangalore, Karnataka"
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "longitude": 77.59837,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTg5ODA3MzE5In0.c9zhQLgcJ-fLOefo_sEn8_BYQpnoGK-C_oGV4sjYQoU",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Technical Business Analyst \u2013 Data & Digital"
+    }
+  },
+  {
+    "id": "5986169743",
+    "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+    "company": "ADCI - Karnataka",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-02T18:08:44Z",
+    "redirect_url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "id": "5986169743",
+      "company": {
+        "display_name": "ADCI - Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "created": "2026-12-02T18:08:44Z",
+      "salary_is_predicted": "0",
+      "description": "Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \u201cthe world\u2019s most customer centric company.\u201d Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners\u2019 needs, our smart, diver\u2026",
+      "redirect_url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=922dc851",
+      "contract_time": "full_time",
+      "location": {
+        "display_name": "Bangalore, Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ]
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTg2MTY5NzQzIn0.TM-dSAFv0glMS6yW034S2BSyYqpRVqY3k9UrfU4to6Y"
+    }
+  },
+  {
+    "id": "5989225523",
+    "title": "Business Analyst III",
+    "company": "ThermoFisher Scientific",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-04T12:44:58Z",
+    "redirect_url": "https://www.adzuna.in/details/5989225523?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.in/details/5989225523?utm_medium=api&utm_source=922dc851",
+      "description": "Work Schedule Standard (Mon-Fri) Environmental Conditions Office Job Description About the Role We are seeking an experienced Business Analyst to support and drive the regional Finance database/ data platform development, management, and related BI solutions. This role will act as a key bridge between Finance, Business Intelligence, Data Engineering, and Technology teams. The ideal candidate will bring a strong Finance background combined with hands-on functional experience in enterprise data p\u2026",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bangalore, Karnataka",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ]
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "longitude": 77.59837,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTg5MjI1NTIzIn0.JHi7CzhUUMs38PvipjOwoCP87VLOxMYIqroFoR5DVBQ",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Business Analyst III",
+      "id": "5989225523",
+      "created": "2026-12-04T12:44:58Z",
+      "company": {
+        "display_name": "ThermoFisher Scientific",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "0",
+      "latitude": 12.95703
+    }
+  },
+  {
+    "id": "5990725079",
+    "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+    "company": "Amazon",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-05T12:41:44Z",
+    "redirect_url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "location": {
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "display_name": "Bangalore, Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTkwNzI1MDc5In0.WBQIyrKdixLZfffI2JWMtbYKCkHVfVBgJgoSLrT5dsE",
+      "redirect_url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=922dc851",
+      "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our \u2026",
+      "salary_is_predicted": "0",
+      "id": "5990725079",
+      "created": "2026-12-05T12:41:44Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Amazon"
+      }
+    }
+  },
+  {
+    "id": "5971227402",
+    "title": "Business Analyst II, WW FBA, FBA Analytics",
+    "company": "Amazon",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-11-19T12:38:12Z",
+    "redirect_url": "https://www.adzuna.in/details/5971227402?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.in/details/5971227402?utm_medium=api&utm_source=922dc851",
+      "description": "Description At Amazon, we're working to be the most customer-centric company on earth. To get there, we need exceptionally talented, bright, and driven people. Over 2 million Sellers in 10 countries ship billions of products for sale on the Amazon Marketplace. To meet our sellers' needs, we are constantly innovating and building on new ideas. Fulfillment by Amazon (FBA) Inbound analytics and data science team partners with product team to optimize inbound supply chain by influencing right trade\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTcxMjI3NDAyIn0._ak2sFmc6E_9bnnBsWOtgvoo3iOjN0lE7JNLhxSXyh4",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Business Analyst II, WW FBA, FBA Analytics",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bangalore, Karnataka",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ]
+      },
+      "company": {
+        "display_name": "Amazon",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "created": "2026-11-19T12:38:12Z",
+      "id": "5971227402",
+      "salary_is_predicted": "0"
+    }
+  },
+  {
+    "id": "5990727962",
+    "title": "Business Analyst",
+    "company": "NetApp",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-05T12:43:59Z",
+    "redirect_url": "https://www.adzuna.in/details/5990727962?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "id": "5990727962",
+      "created": "2026-12-05T12:43:59Z",
+      "company": {
+        "display_name": "NetApp",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "0",
+      "redirect_url": "https://www.adzuna.in/details/5990727962?utm_medium=api&utm_source=922dc851",
+      "description": "Job Summary The Business Data Analyst will support Master Data Management (MDM) for the Product domain, ensuring accurate, complete, and timely product data across enterprise systems such as ERP Cloud. The role will focus on operational excellence, Product Portfolio View (PPV) enablement, supporting enterprise reporting, Hyperscaler product mapping, Product Lifecycle Management (PLM), and continuous process improvement, while contributing to enterprise projects and transformation initiatives. J\u2026",
+      "location": {
+        "display_name": "Bangalore, Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ]
+      },
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Business Analyst",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTkwNzI3OTYyIn0.QvcgWFy4XqB2oMMQyJVE4PlwQ3Vnix7-ZepQZtDGau8"
+    }
+  },
+  {
+    "id": "5990725336",
+    "title": "Business Analyst II, Account Integrity",
+    "company": "Amazon",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-05T12:41:46Z",
+    "redirect_url": "https://www.adzuna.in/details/5990725336?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "id": "5990725336",
+      "created": "2026-12-05T12:41:46Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Amazon"
+      },
+      "salary_is_predicted": "0",
+      "description": "Description Amazon's Account Integrity Team (AIT) within Buyer Risk Prevention (BRP) team protects hundreds of millions of customers and selling partners by finding and stopping fraud before it causes harm. Fraud and abuse prevention is a real-money game: our software, science and analytics teams work to stay ahead of people who try to defraud Amazon and our customers. Our decisions directly affect customer trust, selling partner experience and Amazon's bottom line. We're looking for a results-\u2026",
+      "redirect_url": "https://www.adzuna.in/details/5990725336?utm_medium=api&utm_source=922dc851",
+      "location": {
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "display_name": "Bangalore, Karnataka",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Business Analyst II, Account Integrity",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoid0ZabDhxejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTkwNzI1MzM2In0.lYZIzJhecuu0nBsq2bNFjtxizhQf9BUYUiMCQGmJc40"
+    }
+  },
+  {
     "id": "5983333533",
     "title": "DATA ANALYST L3",
     "company": "Wipro",
@@ -1616,48 +1937,6 @@
       "redirect_url": "https://www.adzuna.in/details/5997131553?utm_medium=api&utm_source=922dc851",
       "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiZUtXODg2ejE4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk3MTMxNTUzIn0.Oah4CQ5BsZbJ23-DuMoMKcr5rim615SCEZsoUHlnyL4",
       "description": "ABOUT CITI Citi's mission is to serve as a trusted partner to our clients by responsibly providing financial services that enable growth and economic progress. We have 200 years of experience helping our clients meet the world's toughest challenges and embrace its greatest opportunities. ANALYTICS AND INFORMATION MANAGEMENT (AIM) Citi AIM was established in 2003 and is located across multiple cities in India - Bengaluru, Chennai, Pune and Mumbai. It is a global community that objectively connec\u2026"
-    }
-  },
-  {
-    "id": "5967974292",
-    "title": "Business Analyst Data Analyst JobID JC0015828",
-    "company": "WLEN WorldJobs LLP",
-    "location": "Bangalore, Karnataka",
-    "salary_min": 600000,
-    "salary_max": 600000,
-    "salary_is_predicted": "0",
-    "created": "2026-11-16T22:16:20Z",
-    "redirect_url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "redirect_url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=922dc851",
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiZUtXODg2ejE4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTY3OTc0MjkyIn0.udMfeVNb2IQBJE-CUrb8EShK7bHfrHuJfHy4YO1RexQ",
-      "salary_max": 600000,
-      "description": "Job location : Bangalore Job Type: Full-Time Job Description: We are looking for a Technical Business Analyst with experience in Azure cloud technologies. In this role, you will play a pivotal role in shaping our digital transformation initiatives, ensuring that our operations leverage the full potential of Azure cloud services. You will collaborate with various stakeholders to analyze, define, and execute strategic projects aimed at enhancing our services and achieving operational excellence. \u2026",
-      "contract_time": "full_time",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "created": "2026-11-16T22:16:20Z",
-      "id": "5967974292",
-      "salary_min": 600000,
-      "salary_is_predicted": "0",
-      "title": "Business Analyst Data Analyst JobID JC0015828",
-      "location": {
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "company": {
-        "display_name": "WLEN WorldJobs LLP",
-        "__CLASS__": "Adzuna::API::Response::Company"
-      },
-      "category": {
-        "label": "IT Jobs",
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs"
-      }
     }
   },
   {
@@ -2071,532 +2350,202 @@
     }
   },
   {
-    "id": "5996267978",
-    "title": "Analyst, Data Management",
-    "company": "BlackRock",
-    "location": "Richmond Town, Bangalore",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-09T22:27:53Z",
-    "redirect_url": "https://www.adzuna.in/details/5996267978?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI2Nzk3OCIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.kDF67sr8n2dx2qmGodSAW_XDHavRRJIyORxgohHc3yY",
-      "company": {
-        "display_name": "BlackRock",
-        "__CLASS__": "Adzuna::API::Response::Company"
-      },
-      "description": "About this role About Preqin (A BlackRock Company) Preqin, part of BlackRock, is a global leader in alternative assets data and intelligence. Preqin is at the forefront of delivering high-quality data, research, and technology solutions that power better investment decisions. The Company Intelligence (CI) team is central to this mission \u2014 transforming fragmented market signals into structured, decision-ready intelligence across companies, deals, and ownership networks. About the role We are hir\u2026",
-      "title": "Analyst, Data Management",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "id": "5996267978",
-      "salary_is_predicted": "0",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore",
-          "Richmond Town"
-        ],
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "display_name": "Richmond Town, Bangalore"
-      },
-      "category": {
-        "label": "IT Jobs",
-        "tag": "it-jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "latitude": 12.9706,
-      "created": "2026-12-09T22:27:53Z",
-      "contract_time": "full_time",
-      "redirect_url": "https://www.adzuna.in/details/5996267978?utm_medium=api&utm_source=922dc851",
-      "longitude": 77.60024
-    }
-  },
-  {
-    "id": "5999171090",
-    "title": "Analyst, Data Management",
-    "company": "BlackRock",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-11T12:44:27Z",
-    "redirect_url": "https://www.adzuna.in/details/5999171090?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTk5MTcxMDkwIn0.mqY4h4reHWDdZIjEWYPbCWO3M9rEU2gK-3ssGXjDdFQ",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "BlackRock"
-      },
-      "description": "About this role About Preqin (A BlackRock Company) Preqin, part of BlackRock, is a global leader in alternative assets data and intelligence. Preqin is at the forefront of delivering high-quality data, research, and technology solutions that power better investment decisions. The Company Intelligence (CI) team is central to this mission - transforming fragmented market signals into structured, decision-ready intelligence across companies, deals, and ownership networks. About the role We are hir\u2026",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Analyst, Data Management",
-      "salary_is_predicted": "0",
-      "id": "5999171090",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ],
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "display_name": "Bangalore, Karnataka"
-      },
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs",
-        "label": "IT Jobs"
-      },
-      "created": "2026-12-11T12:44:27Z",
-      "redirect_url": "https://www.adzuna.in/details/5999171090?utm_medium=api&utm_source=922dc851"
-    }
-  },
-  {
-    "id": "5983333916",
-    "title": "Data Management Analyst (EMEA Time Zone)",
-    "company": "Qualcomm",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-11-30T18:17:22Z",
-    "redirect_url": "https://www.adzuna.in/details/5983333916?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "salary_is_predicted": "0",
-      "id": "5983333916",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ],
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location"
-      },
-      "category": {
-        "label": "HR & Recruitment Jobs",
-        "tag": "hr-jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "created": "2026-11-30T18:17:22Z",
-      "contract_time": "full_time",
-      "redirect_url": "https://www.adzuna.in/details/5983333916?utm_medium=api&utm_source=922dc851",
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MzMzMzkxNiIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.DjlMcI17IjUZIoXRRJGvK55OuiKDz-wIPmEd5HHyroY",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Qualcomm"
-      },
-      "description": "Company Qualcomm India Private Limited Job Area Human Resources Group, Human Resources Group > HR Management Systems General Summary Data Management Analyst Job Summary The Data management Administrator is responsible for the creation, maintenance, governance, and lifecycle management of workforce within Workday. This role serves as the primary administrator for all kinds of employee data management in Workday including position management processes and acts as the operational liaison between b\u2026",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Data Management Analyst (EMEA Time Zone)"
-    }
-  },
-  {
-    "id": "5998119869",
-    "title": "GIS Analyst - Data Solutions",
-    "company": "Azira",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-10T22:22:50Z",
-    "redirect_url": "https://www.adzuna.in/details/5998119869?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "redirect_url": "https://www.adzuna.in/details/5998119869?utm_medium=api&utm_source=922dc851",
-      "contract_time": "full_time",
-      "id": "5998119869",
-      "location": {
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "salary_is_predicted": "0",
-      "created": "2026-12-10T22:22:50Z",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs",
-        "label": "IT Jobs"
-      },
-      "title": "GIS Analyst - Data Solutions",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Azira"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODExOTg2OSIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.4lCN3ola2OuoqUKAv8NUiSmVCNVRAVx8nbBGXjRIxfA",
-      "description": "Why This Role Matters This role will contribute to building and maintaining high-quality geospatial data that supports Azira\u2019s Places and Geospatial Data products. The work involves processing large-scale geospatial datasets, building reliable data pipelines, and ensuring the accuracy and usability of location-based data for production use. The role will also contribute to improving how geospatial data is extracted, processed, and analyzed using GIS tools, Python, PySpark, SQL, and AWS. What yo\u2026"
-    }
-  },
-  {
-    "id": "5979867013",
-    "title": "Lead Data Management Analyst(UR Regulatory Reporting) - R01571480",
-    "company": "Brillio",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-11-26T22:25:06Z",
-    "redirect_url": "https://www.adzuna.in/details/5979867013?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "longitude": 77.59837,
-      "redirect_url": "https://www.adzuna.in/details/5979867013?utm_medium=api&utm_source=922dc851",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs",
-        "label": "IT Jobs"
-      },
-      "latitude": 12.95703,
-      "created": "2026-11-26T22:25:06Z",
-      "id": "5979867013",
-      "location": {
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "salary_is_predicted": "0",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Lead Data Management Analyst(UR Regulatory Reporting) - R01571480",
-      "description": "Lead Data Management analyst Experience on enterprise data warehousing Understands the ecosystem, controls to apply US Banking experience mandatory Data Profiling, Validation, Mapping and can speak to internal stakeholders SQL skills to profile data, performing trend analysis, providing inputs to business based on data Primary Skills Data Profiling, Lineage, source to target mapping, validation SQL US Regulatory reporting EDW Banking domain Specialization Lead Data Management Analyst Job requir\u2026",
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTc5ODY3MDEzIn0.6wUwkzUfm2ICmbwGBaMqSA0IglvA9JUO5Kz3WuiECBQ",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Brillio"
-      }
-    }
-  },
-  {
-    "id": "5989807319",
-    "title": "Technical Business Analyst \u2013 Data & Digital",
-    "company": "Resmed",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-04T22:24:50Z",
-    "redirect_url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "category": {
-        "tag": "it-jobs",
-        "label": "IT Jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "created": "2026-12-04T22:24:50Z",
-      "latitude": 12.95703,
-      "id": "5989807319",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ],
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "display_name": "Bangalore, Karnataka"
-      },
-      "salary_is_predicted": "0",
-      "longitude": 77.59837,
-      "contract_time": "full_time",
-      "redirect_url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=922dc851",
-      "description": "Why Join Resmed At Resmed, your work helps enable better customer experiences, smarter decision-making, and more effective digital and marketing capabilities across a global organisation. You\u2019ll collaborate with teams spanning Marketing, Data, Product, Analytics, and Technology while contributing to enterprise-scale initiatives that drive innovation, operational excellence, and business performance. If you enjoy solving complex problems, working with data, and helping organisations maximise the\u2026",
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTg5ODA3MzE5In0.rnhDVl5bE7rnGX2OlqgNkYSLXf4V3EXZ0X-a8TP4EVo",
-      "company": {
-        "display_name": "Resmed",
-        "__CLASS__": "Adzuna::API::Response::Company"
-      },
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Technical Business Analyst \u2013 Data & Digital"
-    }
-  },
-  {
-    "id": "5964769841",
-    "title": "Analyst, Data Governance & Reporting, Brio India",
-    "company": "Revantage",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-11-13T22:16:30Z",
-    "redirect_url": "https://www.adzuna.in/details/5964769841?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "redirect_url": "https://www.adzuna.in/details/5964769841?utm_medium=api&utm_source=922dc851",
-      "contract_time": "full_time",
-      "id": "5964769841",
-      "salary_is_predicted": "0",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ],
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location"
-      },
-      "created": "2026-11-13T22:16:30Z",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "accounting-finance-jobs",
-        "label": "Accounting & Finance Jobs"
-      },
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Analyst, Data Governance & Reporting, Brio India",
-      "company": {
-        "display_name": "Revantage",
-        "__CLASS__": "Adzuna::API::Response::Company"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTY0NzY5ODQxIn0.gVx4an7ikSrdRn0q-Kw9v7I562pu0q8j6Iq_SmCeJtM",
-      "description": "TITLE: Analyst, Data Governance and Reporting DEPARTMENT: Finance and Operations In 2025, Blackstone established Brio Real Estate (\u201cBrio\u201d) as a portfolio company focused on real estate credit. Brio is a specialized global commercial real estate asset services platform that manages and supports Blackstone\u2019s Real Estate Debt Strategies business (\u201cBREDS\u201d) across the globe. Today, BREDS has more than $77 billion in investor capital across high yield / opportunistic real estate credit funds, a publi\u2026"
-    }
-  },
-  {
-    "id": "5986169743",
-    "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
-    "company": "ADCI - Karnataka",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-02T18:08:44Z",
-    "redirect_url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "created": "2026-12-02T18:08:44Z",
-      "category": {
-        "tag": "it-jobs",
-        "label": "IT Jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "id": "5986169743",
-      "location": {
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ],
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location"
-      },
-      "salary_is_predicted": "0",
-      "redirect_url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=922dc851",
-      "contract_time": "full_time",
-      "description": "Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \u201cthe world\u2019s most customer centric company.\u201d Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners\u2019 needs, our smart, diver\u2026",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "ADCI - Karnataka"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTg2MTY5NzQzIn0.fPxtZeRl3gWeOmlE_Toh-Y2sQb1yu0KYGp2Y4APmeps",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)"
-    }
-  },
-  {
-    "id": "5978634946",
-    "title": "Data Management Financial Controller-Analyst",
-    "company": "JPMorganChase",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-11-25T22:20:21Z",
-    "redirect_url": "https://www.adzuna.in/details/5978634946?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "JPMorganChase"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3ODYzNDk0NiIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.RTYRoS8RMemLUVKHSo3vjW3OxD-JPCChLpi1W_mhqHY",
-      "description": "Description You are a strategic thinker passionate about driving solutions in data management, and you have found the right team. Regulatory reporting depends on trusted data, and this team scans, identifies, and remediates data quality issues across trading and banking book transactions and positions that support submissions to regulators and central banks worldwide. You will take pride in daily sign-off of complete and accurate data, balancing tactical adjustments with root-cause remediation \u2026",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Data Management Financial Controller-Analyst",
-      "id": "5978634946",
-      "salary_is_predicted": "0",
-      "location": {
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "display_name": "Bangalore, Karnataka",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "created": "2026-11-25T22:20:21Z",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "label": "Accounting & Finance Jobs",
-        "tag": "accounting-finance-jobs"
-      },
-      "redirect_url": "https://www.adzuna.in/details/5978634946?utm_medium=api&utm_source=922dc851",
-      "contract_time": "full_time"
-    }
-  },
-  {
-    "id": "5990725079",
-    "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+    "id": "5990725273",
+    "title": "Risk Analyst II, Account Integrity",
     "company": "Amazon",
     "location": "Bangalore, Karnataka",
     "salary_min": null,
     "salary_max": null,
     "salary_is_predicted": "0",
-    "created": "2026-12-05T12:41:44Z",
-    "redirect_url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=922dc851",
+    "created": "2026-12-05T12:41:46Z",
+    "redirect_url": "https://www.adzuna.in/details/5990725273?utm_medium=api&utm_source=922dc851",
     "raw": {
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Amazon"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MDcyNTA3OSIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.UC6MLOudch0mPWlQzqS0dQAXZ4U-WUZSJ7feulNwHJ0",
-      "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our \u2026",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
       "location": {
-        "display_name": "Bangalore, Karnataka",
         "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "id": "5990725079",
-      "salary_is_predicted": "0",
-      "created": "2026-12-05T12:41:44Z",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs",
-        "label": "IT Jobs"
-      },
-      "redirect_url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=922dc851"
-    }
-  },
-  {
-    "id": "5966103129",
-    "title": "Analyst Planview Platform Data & Reporting",
-    "company": "Magna International",
-    "location": "Rameshnagar, Bangalore",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-11-14T22:31:45Z",
-    "redirect_url": "https://www.adzuna.in/details/5966103129?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "longitude": 77.6778,
-      "contract_time": "full_time",
-      "redirect_url": "https://www.adzuna.in/details/5966103129?utm_medium=api&utm_source=922dc851",
-      "contract_type": "permanent",
-      "category": {
-        "__CLASS__": "Adzuna::API::Response::Category",
-        "tag": "it-jobs",
-        "label": "IT Jobs"
-      },
-      "created": "2026-11-14T22:31:45Z",
-      "latitude": 12.92025,
-      "salary_is_predicted": "0",
-      "id": "5966103129",
-      "location": {
-        "display_name": "Rameshnagar, Bangalore",
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore",
-          "Rameshnagar"
-        ]
-      },
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Analyst Planview Platform Data & Reporting",
-      "description": "Job descriptions may display in multiple languages based on your language selection. What we offer: At Magna, you can expect an engaging and dynamic environment where you can help to develop industry-leading automotive technologies. We invest in our employees, providing them with the support and resources they need to succeed. As a member of our global team, you can expect exciting, varied responsibilities as well as a wide range of development prospects. Because we believe that your career pat\u2026",
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NjEwMzEyOSIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.2kDd8H9lVbh1wtvRqhw3u_vzOKnH4VKdRXKeIccwWW4",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Magna International"
-      }
-    }
-  },
-  {
-    "id": "5992075787",
-    "title": "Analyst Planview Platform Data & Reporting",
-    "company": "Magna International, Inc",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-06T12:28:43Z",
-    "redirect_url": "https://www.adzuna.in/details/5992075787?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "title": "Analyst Planview Platform Data & Reporting",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "description": "We see a future where everyone can live and move without limitations. That's why we are developing technologies, systems and concepts that make vehicles safer and cleaner, while serving our communities, the planet and, above all, people. In the right environment, your ideas can turn into industry-changing automotive technologies and improve the lives of people around the world. Let's create the future of mobility, together. Job descriptions may display in multiple languages based on your langua\u2026",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Magna International, Inc"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MjA3NTc4NyIsInMiOiJMQkhRdVRfMjhSR2o2bzVKc3NNLWV3In0.xcMfarbCXjiVA6qrw3Zjgcr0nsUFRb4jB_cJw8PICm0",
-      "redirect_url": "https://www.adzuna.in/details/5992075787?utm_medium=api&utm_source=922dc851",
-      "contract_type": "permanent",
-      "contract_time": "full_time",
-      "created": "2026-12-06T12:28:43Z",
-      "category": {
-        "label": "IT Jobs",
-        "tag": "it-jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "location": {
-        "display_name": "Bangalore, Karnataka",
-        "__CLASS__": "Adzuna::API::Response::Location",
-        "area": [
-          "India",
-          "Karnataka",
-          "Bangalore"
-        ]
-      },
-      "id": "5992075787",
-      "salary_is_predicted": "0"
-    }
-  },
-  {
-    "id": "5991340294",
-    "title": "Analyst, Information Security",
-    "company": "Lowe's Home Centers",
-    "location": "Bangalore, Karnataka",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": "0",
-    "created": "2026-12-05T22:26:25Z",
-    "redirect_url": "https://www.adzuna.in/details/5991340294?utm_medium=api&utm_source=922dc851",
-    "raw": {
-      "description": "Innovate in Bengaluru This position is based at our on-site office in Bengaluru. Lowe's offers an ultramodern work environment, complete with cutting-edge technology, collaborative workspaces, an on-site gym and clinic, and other perks to enhance your work experience. About Lowe\u2019s Lowe\u2019s is a FORTUNE\u00ae 100 home improvement company serving approximately 16 million customer transactions a week in the United States. With total fiscal year 2024 sales of more than $83 billion, Lowe\u2019s operates over 1,\u2026",
-      "company": {
-        "__CLASS__": "Adzuna::API::Response::Company",
-        "display_name": "Lowe's Home Centers"
-      },
-      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiTEJIUXVUXzI4UkdqNm81SnNzTS1ldyIsImkiOiI1OTkxMzQwMjk0In0.aRHgDnWyaeqDgthQIv4CwP4lJ014ty3QE8yjlqb_-qY",
-      "__CLASS__": "Adzuna::API::Response::Job",
-      "title": "Analyst, Information Security",
-      "created": "2026-12-05T22:26:25Z",
-      "category": {
-        "label": "IT Jobs",
-        "tag": "it-jobs",
-        "__CLASS__": "Adzuna::API::Response::Category"
-      },
-      "salary_is_predicted": "0",
-      "id": "5991340294",
-      "location": {
         "area": [
           "India",
           "Karnataka",
           "Bangalore"
         ],
+        "display_name": "Bangalore, Karnataka"
+      },
+      "created": "2026-12-05T12:41:46Z",
+      "id": "5990725273",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTkwNzI1MjczIn0.DlKxSO7J0MCvqPgkR8xePc-ihfjxe0whOYeQFIaG9oI",
+      "title": "Risk Analyst II, Account Integrity",
+      "description": "Description Amazon's Account Integrity Team (AIT) within Buyer Risk Prevention (BRP) protects hundreds of millions of customers by identifying and stopping fraudulent activity before it causes harm. The Risk Mining function is where human ingenuity meets machine learning - our team detects emerging modus operandi (MOs) that automated systems alone can't catch, and feeds those signals back into scalable upstream defenses. Nowhere is that fight sharper than in Anti-Automation, where we go head-to\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Amazon"
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "redirect_url": "https://www.adzuna.in/details/5990725273?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0"
+    }
+  },
+  {
+    "id": "5989549926",
+    "title": "Business Analyst",
+    "company": "Lokal App",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-04T18:18:35Z",
+    "redirect_url": "https://www.adzuna.in/details/5989549926?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "created": "2026-12-04T18:18:35Z",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
         "display_name": "Bangalore, Karnataka",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ]
+      },
+      "id": "5989549926",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTU0OTkyNiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.V6bGtFJoFeeDYkxVqUqKy91FOlcBKh-ZQW2CqMuiwMQ",
+      "title": "Business Analyst",
+      "contract_time": "full_time",
+      "company": {
+        "display_name": "Lokal App",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "Role : Business Analyst Location : Bangalore (Onsite) About Lokal : In 2018, we began with a WhatsApp group with a simple hypothesis: people in tier-2/3 towns weren\u2019t really using the internet meaningfully yet. We believed that if we started with local content in their own language, they\u2019d come back every day; once there was a habit and trust, that same space could naturally grow into classifieds and, eventually, something they used for almost everything online. This spark became Lokal. Our fir\u2026",
+      "redirect_url": "https://www.adzuna.in/details/5989549926?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      }
+    }
+  },
+  {
+    "id": "5997830362",
+    "title": "Business and Growth Analyst",
+    "company": "Apna",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-10T18:22:28Z",
+    "redirect_url": "https://www.adzuna.in/details/5997830362?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "created": "2026-12-10T18:22:28Z",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "display_name": "Bangalore, Karnataka"
+      },
+      "id": "5997830362",
+      "title": "Business and Growth Analyst",
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NzgzMDM2MiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.0S1xUaFONjIazG0mX2FVpfynPA1FvevRh5-K-B0GBBE",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Apna"
+      },
+      "description": "Job Description: Business Analyst \u2013 Revenue & Operations About Apna Founded in 2019, Apna is one of India\u2019s leading professional networking platforms, dedicated to empowering the country\u2019s workforce with employment, professional networking, and skilling opportunities. Operating across 60 cities in 20 states, Apna is backed by marquee investors, including Tiger Global, Lightspeed, Sequoia, Owl Ventures, and Greenoaks Capital. With over 16 million users and 100,000 employers on the platform, Apna\u2026",
+      "redirect_url": "https://www.adzuna.in/details/5997830362?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "Sales Jobs",
+        "tag": "sales-jobs"
+      }
+    }
+  },
+  {
+    "id": "5994826359",
+    "title": "Advanced Business Analyst I",
+    "company": "Novo Nordisk",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-12-08T22:51:56Z",
+    "redirect_url": "https://www.adzuna.in/details/5994826359?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "created": "2026-12-08T22:51:56Z",
+      "location": {
+        "display_name": "Bangalore, Karnataka",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
         "__CLASS__": "Adzuna::API::Response::Location"
       },
-      "redirect_url": "https://www.adzuna.in/details/5991340294?utm_medium=api&utm_source=922dc851",
-      "contract_time": "full_time"
+      "id": "5994826359",
+      "longitude": 77.59837,
+      "latitude": 12.95703,
+      "title": "Advanced Business Analyst I",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTk0ODI2MzU5In0.y4VYzyd4L_LD0qA6tW0-MuPqLWc3IVSznLpNUum42oY",
+      "company": {
+        "display_name": "Novo Nordisk",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "Department - Commercial AI & Data Global Business Services (GBS) Your impact begins here As Business Analyst in Commercial AI & Data, you will turn business problems into clear requirements for AI and analytics products. You will identify use cases, map how work happens today and define what better looks like, so technical teams build what the business needs. Your work helps commercial colleagues use data and AI with confidence, and supports progress for people living with serious chronic disea\u2026",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "redirect_url": "https://www.adzuna.in/details/5994826359?utm_medium=api&utm_source=922dc851",
+      "salary_is_predicted": "0",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      }
+    }
+  },
+  {
+    "id": "5966625143",
+    "title": "Finance Business Analyst",
+    "company": "NetApp",
+    "location": "Bangalore, Karnataka",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": "0",
+    "created": "2026-11-15T12:34:07Z",
+    "redirect_url": "https://www.adzuna.in/details/5966625143?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "title": "Finance Business Analyst",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTY2NjI1MTQzIn0.T5ntMnebNeZbWCLzi2jQugaUV7iWN8J0yOc66V3qI9U",
+      "id": "5966625143",
+      "created": "2026-11-15T12:34:07Z",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Karnataka",
+          "Bangalore"
+        ],
+        "display_name": "Bangalore, Karnataka"
+      },
+      "redirect_url": "https://www.adzuna.in/details/5966625143?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "company": {
+        "display_name": "NetApp",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "Job Summary The ERDM (Enterprise Reporting and Data Management) Business Analyst is responsible for ensuring that Sales & Finance AI solutions operate with the highest levels of trust, accuracy, control, and compliance. We are seeking a detail-obsessed, data driven expert to serve as the guardian of accuracy for our Sales & Finance AI chat assistants. You will design validation frameworks, partner with data engineering teams, and ensure every metric the AI surfaces - especially Bookings and Rev\u2026"
     }
   }
 ]

@@ -1,43 +1,45 @@
-Thread ID: 89e439df-f71d-43d5-981a-9f1e196d0a35
+Thread ID: 4feec9bd-1624-466e-97e6-ca2f4ffe4759
 
 Completed search for role='Data Analyst', location='Bangalore', work_mode=None, seniority=None, currency='INR', clarification_round=0
 
 Top 10 skills:
-  1. SQL: 5 (7.81%)
-  2. Data Modeling: 2 (3.12%)
-  3. Data Warehousing: 2 (3.12%)
-  4. Power BI: 2 (3.12%)
-  5. Python: 2 (3.12%)
-  6. R: 2 (3.12%)
-  7. Statistics: 2 (3.12%)
-  8. AWS: 1 (1.56%)
-  9. Azure: 1 (1.56%)
-  10. Data Visualization: 1 (1.56%)
+  1. SQL: 3 (4.76%)
+  2. Data Modeling: 2 (3.17%)
+  3. Machine Learning: 2 (3.17%)
+  4. Power BI: 2 (3.17%)
+  5. R: 2 (3.17%)
+  6. Statistics: 2 (3.17%)
+  7. Apache Spark: 1 (1.59%)
+  8. API: 1 (1.59%)
+  9. Azure: 1 (1.59%)
+  10. Data Visualization: 1 (1.59%)
 
 Output artifacts:
-  dir:      /Users/darshanthummar/joveo/outputs/20261212_152149_data_analyst_bangalore
-  brief.md: /Users/darshanthummar/joveo/outputs/20261212_152149_data_analyst_bangalore/brief.md
-  brief.json: /Users/darshanthummar/joveo/outputs/20261212_152149_data_analyst_bangalore/brief.json
-  postings.json: /Users/darshanthummar/joveo/outputs/20261212_152149_data_analyst_bangalore/postings.json
+  dir:      /Users/darshanthummar/joveo/outputs/20261212_161717_data_analyst_bangalore
+  brief.md: /Users/darshanthummar/joveo/outputs/20261212_161717_data_analyst_bangalore/brief.md
+  brief.json: /Users/darshanthummar/joveo/outputs/20261212_161717_data_analyst_bangalore/brief.json
+  postings.json: /Users/darshanthummar/joveo/outputs/20261212_161717_data_analyst_bangalore/postings.json
 
 Run notes:
   - intake: parsed role='Data Analyst', location='Bangalore', seniority=None, work_mode=None, currency=None
   - assess_clarity: marked clear (0 question(s))
-  - plan_search: dropped excluded/off-role title_variants ['Data Analytics Specialist', 'Data Associate'] for role='Data Analyst'
-  - plan_search: country='in', location='Bangalore', variants=['Data Analyst', 'Junior Data Analyst', 'Senior Data Analyst']
+  - plan_search: dropped excluded/off-role title_variants ['Data Analytics Specialist'] for role='Data Analyst'
+  - plan_search: country='in', location='Bangalore', variants=['Data Analyst', 'Junior Data Analyst', 'Senior Data Analyst', 'Business Data Analyst']
   - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:50:54+00:00]: search_jobs(what='Data Analyst', where='Bangalore', country='in', page=1, results_per_page=25) -> returned 25/212 (served from cache, not fresh)
   - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:50:55+00:00]: search_jobs(what='Junior Data Analyst', where='Bangalore', country='in', page=1, results_per_page=25) -> returned 3/3 (served from cache, not fresh)
   - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:50:56+00:00]: search_jobs(what='Senior Data Analyst', where='Bangalore', country='in', page=1, results_per_page=25) -> returned 19/19 (served from cache, not fresh)
+  - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:50:58+00:00]: search_jobs(what='Business Data Analyst', where='Bangalore', country='in', page=1, results_per_page=25) -> returned 25/54 (served from cache, not fresh)
   - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:51:00+00:00]: search_jobs(what='Data Analyst', where='Bangalore', country='in', page=2, results_per_page=25) -> returned 25/212 (served from cache, not fresh)
-  - fetch_postings tool call: search_jobs(what='Data Analyst', where='Bangalore', country='in', page=3, results_per_page=25) -> returned 25/211
-  - fetch_postings variant stats: variant='Data Analyst', pages=3, returned=75, total_available=212
+  - fetch_postings tool call [CACHED fetched_at=2026-12-11T21:51:01+00:00]: search_jobs(what='Business Data Analyst', where='Bangalore', country='in', page=2, results_per_page=25) -> returned 25/54 (served from cache, not fresh)
+  - fetch_postings variant stats: variant='Data Analyst', pages=2, returned=50, total_available=212
   - fetch_postings variant stats: variant='Junior Data Analyst', pages=1, returned=3, total_available=3
   - fetch_postings variant stats: variant='Senior Data Analyst', pages=1, returned=19, total_available=19
-  - fetch_postings summary: tool_calls=5, failures=0, skipped_malformed=0, added=97, total=97
-  - clean_dedupe: fetched=97, unique=81, relevant=64, duplicates_removed=16, irrelevant_removed=17, missing_title=0, missing_company=0, missing_date=0
-  - clean_dedupe partial-overlap rejected titles (up to 15): ['Sr. Data Scientist', 'Sr Data Scientist- MarTech', 'Data Analytics Lead', 'Sr Product Performance Specialist, Farm Data', 'Intern - Associate Data Analyst', 'Data Analyst and Auditor Support - Environment Health and Safety', 'Data Engineer - OTC']
-  - clean_dedupe rejected samples (up to 10): ['Sr. Data Scientist', 'Sr Data Scientist- MarTech', 'Senior Finance Operations Specialist', 'Data Analytics Lead', 'Sr Product Performance Specialist, Farm Data', 'Databricks Architect', 'Intern - Associate Data Analyst', 'Data Analyst and Auditor Support - Environment Health and Safety', 'Senior Manager Analytics', 'AWS Engineer']
-  - analyse: analysed 64 posting(s) across 1 skill batch(es), n_disclosed=6, unique_skills=22, data_limited=False
+  - fetch_postings variant stats: variant='Business Data Analyst', pages=2, returned=50, total_available=54
+  - fetch_postings summary: tool_calls=6, failures=0, skipped_malformed=0, added=122, total=122
+  - clean_dedupe: fetched=122, unique=103, relevant=63, duplicates_removed=19, irrelevant_removed=40, missing_title=0, missing_company=0, missing_date=0
+  - clean_dedupe partial-overlap rejected titles (up to 15): ['Sr. Data Scientist', 'Sr Data Scientist- MarTech', 'Data Analytics Lead', 'Sr Product Performance Specialist, Farm Data', 'Data Modeller', 'Senior Data specialist - R01573377', 'Data Engineer – Informatica Developer', 'Group Data Engineer II', 'Data Engineer', 'Master Data Management Technical Manager', 'Intern - Associate Data Analyst', 'Data Analyst and Auditor Support - Environment Health and Safety', 'Lead Data Scientist', 'Data Engineer', 'Senior Azure Data Engineer']
+  - clean_dedupe rejected samples (up to 10): ['Sr. Data Scientist', 'Sr Data Scientist- MarTech', 'Senior Finance Operations Specialist', 'Data Analytics Lead', 'Sr Product Performance Specialist, Farm Data', 'Databricks Architect', 'Data Modeller', 'Support Engineer, Merchant Support, Amazon Supply Chain Services', 'Supply Chain - Advanced Analytics Advisor', 'Support Engineer, Global Solutions & Risk Compliance (GSRC)']
+  - analyse: analysed 63 posting(s) across 1 skill batch(es), n_disclosed=6, unique_skills=28, data_limited=False
   - analyse skill note: Adzuna descriptions are truncated snippets (about 500 characters on average); skill frequencies are a lower bound.
   - write_brief: validated MarketBrief via LLM narrative (attempt 1)
-  - render_outputs: wrote brief.json, brief.md, postings.json to /Users/darshanthummar/joveo/outputs/20261212_152149_data_analyst_bangalore
+  - render_outputs: wrote brief.json, brief.md, postings.json to /Users/darshanthummar/joveo/outputs/20261212_161717_data_analyst_bangalore
