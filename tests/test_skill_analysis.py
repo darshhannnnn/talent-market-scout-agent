@@ -223,3 +223,16 @@ def test_dotnet_normalization_and_standalone_c_matching():
     ):
         matched = extract_skills_keywords("Engineer", negative)
         assert "C" not in matched, f"Unexpected 'C' match in {negative!r}"
+
+
+def test_oci_alias_expands_to_oracle_cloud_infrastructure():
+    """'OCI' normalizes and keyword-matches as 'Oracle Cloud Infrastructure (OCI)'."""
+    for raw in ("OCI", "oci", "Oracle Cloud", "Oracle Cloud Infrastructure"):
+        assert normalize_skill(raw) == "Oracle Cloud Infrastructure (OCI)"
+
+    matched = extract_skills_keywords(
+        "Software Engineer",
+        "Deploy distributed microservices on OCI with Kubernetes and Java.",
+    )
+    assert "Oracle Cloud Infrastructure (OCI)" in matched
+    assert "OCI" not in matched

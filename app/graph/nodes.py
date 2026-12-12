@@ -1311,6 +1311,8 @@ _BRIEF_SYSTEM_PROMPT = (
     "- When compensation_confidence is 'Low', summary MUST NOT state the salary median, Q1, Q3, "
     "or monetary figures as a headline; if mentioning pay in summary, write it ONLY as "
     "'only <n_disclosed> of <postings_analysed> postings disclose pay'.\n"
+    "- Match intensity to outlook_rating: do NOT use intensity adverbs ('highly', 'extremely', 'very', 'intensely') "
+    "in summary unless outlook_rating is 'Hard to fill'.\n"
     "- insight_texts MUST have the exact same length and order as insight_candidates.\n"
     "- NEVER invent, round differently, or alter any number; every numeric value you write MUST appear "
     "in the supplied facts.\n"
@@ -1588,6 +1590,12 @@ def _numbers_match_facts(
     return None
 
 
+_INTENSITY_ADVERB_RE = re.compile(
+    r"\b(highly|extremely|very|intensely)\b",
+    re.IGNORECASE,
+)
+
+
 def _validate_brief_wording(
     narrative: BriefNarrative,
     recommendations: Recommendations,
@@ -1597,8 +1605,17 @@ def _validate_brief_wording(
     n_disclosed: int,
     relevant_count: int,
     comp: dict[str, Any],
+    outlook_rating: str = "Competitive",
 ) -> str | None:
-    """Validate low-confidence pay summary rules and indicative recommendation labels."""
+    """Validate low-confidence pay summary rules, outlook intensity, and indicative labels."""
+    if outlook_rating != "Hard to fill":
+        intensity_match = _INTENSITY_ADVERB_RE.search(narrative.summary)
+        if intensity_match:
+            return (
+                f"Unsupported intensity word '{intensity_match.group(1)}' in summary for "
+                f"outlook rating '{outlook_rating}'; match the computed rating without exaggeration."
+            )
+
     if comp_confidence == "Low":
         summary_lower = narrative.summary.lower()
         allowed_phrase = f"only {n_disclosed} of {relevant_count} postings disclose pay"
@@ -1688,6 +1705,7 @@ def write_brief(state: ScoutState) -> dict:
                 n_disclosed=facts["n_disclosed"],
                 relevant_count=facts["relevant_count"],
                 comp=facts["comp"],
+                outlook_rating=outlook.rating,
             )
             if wording_err:
                 raise ValueError(wording_err)

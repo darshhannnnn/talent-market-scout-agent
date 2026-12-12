@@ -435,3 +435,79 @@ def test_low_confidence_compensation_accepts_compliant_summary_and_unlabeled_whe
     brief_high = MarketBrief.model_validate(out_high["final_report"])
     assert "indicative" not in brief_high.recommendations.salary_band.basis.lower()
     assert brief_high.recommendations.skills_note is None
+
+
+@pytest.mark.parametrize("bad_word", ["highly", "extremely", "very", "intensely"])
+def test_write_brief_rejects_unsupported_intensity_words_retries_and_falls_back(
+    monkeypatch, bad_word
+):
+    """Summary intensity adverbs unsupported by 'Competitive' outlook trigger retries then fallback."""
+    state = _sample_state(50)
+    state["analysis"]["compensation"]["n_disclosed"] = 12
+    attempts = {"n": 0}
+    seen_prompts: list[str] = []
+
+    class _IntenseNarrativeLLM:
+        def with_structured_output(self, _schema):
+            class _Runner:
+                def invoke(self, messages):
+                    attempts["n"] += 1
+                    seen_prompts.append(messages[-1].content)
+                    return BriefNarrative(
+                        summary=(
+                            f"The Bangalore Data Analyst market is {bad_word} competitive with 50 advertised postings. "
+                            "Hiring outlook is Competitive."
+                        ),
+                        insight_texts=["A", "B", "C", "D", "E"],
+                        suggested_job_title="Data Analyst",
+                    )
+
+            return _Runner()
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _IntenseNarrativeLLM())
+    out = graph_nodes.write_brief(state)
+
+    assert attempts["n"] == 3  # 1 initial + 2 retries
+    assert bad_word in seen_prompts[-1].lower()
+    brief = MarketBrief.model_validate(out["final_report"])
+    assert brief.hiring_outlook.rating == "Competitive"
+    assert bad_word not in brief.summary.lower()
+    assert len(brief.run_notes.failures) == 1
+
+
+def test_write_brief_allows_intensity_word_when_outlook_is_hard_to_fill(monkeypatch):
+    """'Hard to fill' outlook supports intensity phrasing in summary without rejection."""
+    state = _sample_state(4)
+    state["data_limited"] = True
+    state["analysis"]["demand"]["unique_employer_count"] = 3
+    state["analysis"]["compensation"]["n_disclosed"] = 0
+    state["analysis"]["compensation"]["pct_disclosed"] = 0.0
+    state["analysis"]["compensation"]["median"] = None
+    state["analysis"]["compensation"]["q1"] = None
+    state["analysis"]["compensation"]["q3"] = None
+    state["analysis"]["skills"]["skills"] = [
+        {"skill": "SQL", "count": 2, "pct": 50.0, "posting_ids": []},
+    ]
+
+    class _HardToFillLLM:
+        def with_structured_output(self, _schema):
+            class _Runner:
+                def invoke(self, _messages):
+                    return BriefNarrative(
+                        summary=(
+                            "Data-limited market with 4 advertised Data Analyst postings reflects a "
+                            "highly constrained Hard to fill outlook. "
+                            "Only 0 of 4 postings disclose pay."
+                        ),
+                        insight_texts=["A", "B", "C", "D", "E"],
+                        suggested_job_title="Data Analyst",
+                    )
+
+            return _Runner()
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _HardToFillLLM())
+    out = graph_nodes.write_brief(state)
+    brief = MarketBrief.model_validate(out["final_report"])
+    assert brief.hiring_outlook.rating == "Hard to fill"
+    assert "highly" in brief.summary.lower()
+    assert brief.run_notes.failures == []
