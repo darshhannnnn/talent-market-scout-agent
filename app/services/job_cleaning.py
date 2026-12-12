@@ -44,6 +44,7 @@ _PHRASE_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bfront[\s-]+end\b", re.IGNORECASE), "frontend"),
     (re.compile(r"\bback[\s-]+end\b", re.IGNORECASE), "backend"),
     (re.compile(r"\bfull[\s-]+stack\b", re.IGNORECASE), "fullstack"),
+    (re.compile(r"\bdev[\s-]+ops\b", re.IGNORECASE), "devops"),
 )
 
 _TOKEN_SYNONYMS: dict[str, str] = {
@@ -104,6 +105,33 @@ _JOB_FAMILY_EXCLUSIONS: frozenset[str] = frozenset(
         "intern",
         "architect",
     }
+)
+
+_DISCIPLINE_EXCLUSIONS: frozenset[str] = frozenset(
+    {
+        "mechanical",
+        "civil",
+        "electrical",
+        "chemical",
+        "hardware",
+        "network",
+        "sales",
+        "field",
+        "manufacturing",
+        "process",
+        "quality",
+        "qa",
+    }
+)
+
+_SOFTWARE_EXCLUDED_ENG_RE = re.compile(
+    r"\b(systems?|solutions?|support)\s+(engineer|developer|programmer|swe|sde)s?\b",
+    re.IGNORECASE,
+)
+
+_ROLE_MODIFIER_STRIP_RE = re.compile(
+    r"\b(senior|sr|junior|jr|lead|staff|principal|mid|remote|hybrid|onsite|on-site|wfh)\b",
+    re.IGNORECASE,
 )
 
 
@@ -298,27 +326,38 @@ def dedupe(postings: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
     return unique, duplicates_removed
 
 
+def _is_software_dev_role(role: str | None) -> bool:
+    if not role or not role.strip():
+        return False
+    base = re.sub(r"\s+", " ", _ROLE_MODIFIER_STRIP_RE.sub(" ", role.lower())).strip()
+    return base in {"software engineer", "software developer", "software"}
+
+
 def is_relevant(
     posting: dict[str, Any],
     title_variants: list[str],
     role: str | None,
 ) -> bool:
-    """Return True if posting title matches searched role class without excluded job families.
+    """Return True if posting title matches searched role class without excluded families/disciplines.
 
     Rule:
     1. Postings with a missing or empty title are always irrelevant (False).
     2. Normalize multi-word qualifiers (front-end/front end -> frontend, back-end -> backend,
-       full stack/full-stack -> fullstack) and single-token synonyms (engineer/developer/
-       programmer/swe/sde -> engineer, sr -> senior, jr -> junior) before matching.
-    3. Extract the searched role-noun class from `role` (or `title_variants` if `role` has none).
+       full stack/full-stack -> fullstack, dev-ops -> devops) and single-token synonyms
+       (engineer/developer/programmer/swe/sde -> engineer, sr -> senior, jr -> junior).
+    3. Reject titles containing an excluded non-searched engineering/functional discipline
+       (mechanical, civil, electrical, chemical, hardware, network, sales, field, manufacturing,
+       process, quality/qa), plus systems/solutions/support engineer or devops when searching for
+       'software engineer' or 'software developer'.
+    4. Extract the searched role-noun class from `role` (or `title_variants` if `role` has none).
        When a role-noun class is found:
        - Keep the posting only if its normalized title contains a role-noun in the same class, AND
        - None of its non-role tokens match the job-family exclusion list
          (manager, director, scientist, recruiter, sales, support, intern, architect),
-         except when that family token is explicitly present in the searched role/variants.
+         except when explicitly present in the searched role/variants.
        Qualifiers such as seniority, language, framework, or location never cause rejection.
-    4. Fallback for custom titles without a known role-noun class: exclude other job families
-       as above and require normalized token overlap against `role` or `title_variants`.
+    5. Fallback for custom titles without a known role-noun class: enforce exclusions above
+       and require normalized token overlap against `role` or `title_variants`.
     """
     title = _clean_str(posting.get("title"))
     if not title:
@@ -337,6 +376,12 @@ def is_relevant(
     for target in targets:
         searched_all_tokens.update(_tokenize(target))
 
+    allowed_search_tokens = set(role_tokens) if role_tokens else set(searched_all_tokens)
+    if "quality" in allowed_search_tokens or "qa" in allowed_search_tokens:
+        allowed_search_tokens.update({"quality", "qa"})
+
+    active_discipline_exclusions = _DISCIPLINE_EXCLUSIONS - allowed_search_tokens
+
     searched_role_classes = {
         _ROLE_NOUN_CLASSES[t] for t in role_tokens if t in _ROLE_NOUN_CLASSES
     }
@@ -345,7 +390,11 @@ def is_relevant(
             _ROLE_NOUN_CLASSES[t] for t in searched_all_tokens if t in _ROLE_NOUN_CLASSES
         }
 
-    active_exclusions = _JOB_FAMILY_EXCLUSIONS - searched_all_tokens
+    active_family_exclusions = _JOB_FAMILY_EXCLUSIONS - searched_all_tokens
+
+    if _is_software_dev_role(role):
+        if "devops" in title_tokens or _SOFTWARE_EXCLUDED_ENG_RE.search(title):
+            return False
 
     if searched_role_classes:
         matching_role_tokens = {
@@ -356,11 +405,11 @@ def is_relevant(
         if not matching_role_tokens:
             return False
         non_role_tokens = title_tokens - matching_role_tokens
-        if non_role_tokens & active_exclusions:
+        if non_role_tokens & (active_family_exclusions | active_discipline_exclusions):
             return False
         return True
 
-    if title_tokens & active_exclusions:
+    if title_tokens & (active_family_exclusions | active_discipline_exclusions):
         return False
 
     for target in targets:
@@ -377,6 +426,33 @@ def is_relevant(
             return True
 
     return False
+
+
+def filter_title_variants(
+    variants: list[str],
+    role: str | None,
+) -> tuple[list[str], list[str]]:
+    """Filter candidate search variants against role relevance, returning (kept, dropped)."""
+    kept: list[str] = []
+    dropped: list[str] = []
+    seen_lower: set[str] = set()
+    role_variants = [role.strip()] if role and role.strip() else []
+
+    for variant in variants:
+        cleaned = (variant or "").strip()
+        if not cleaned:
+            continue
+        key = cleaned.lower()
+        if key in seen_lower:
+            continue
+        seen_lower.add(key)
+
+        if not role_variants or is_relevant({"title": cleaned}, role_variants, role):
+            kept.append(cleaned)
+        else:
+            dropped.append(cleaned)
+
+    return kept, dropped
 
 
 def clean_postings(

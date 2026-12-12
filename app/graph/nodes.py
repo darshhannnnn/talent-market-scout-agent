@@ -27,7 +27,7 @@ from app.schemas.market_brief import (
 from app.schemas.search_plan import SearchPlan
 from app.services.confidence import compute_confidence
 from app.services.demand_analysis import analyze_demand
-from app.services.job_cleaning import clean_postings, sample_rejected_titles
+from app.services.job_cleaning import clean_postings, filter_title_variants, sample_rejected_titles
 from app.services.outlook import compute_hiring_outlook
 from app.services.salary_analysis import analyze_salaries
 from app.services.skill_analysis import analyze_skills
@@ -615,6 +615,30 @@ def _inject_keyword_variants(
     return cleaned[:5]
 
 
+def _deterministic_role_variants(role: str | None) -> list[str]:
+    """Generate clean, same-family deterministic title variants for fallback or padding."""
+    base = (role or "Software Engineer").strip()
+    lower = base.lower()
+    candidates: list[str] = [base]
+    if re.search(r"\bengineers?\b", lower):
+        swapped = re.sub(r"\bengineers?\b", "Developer", base, flags=re.IGNORECASE)
+        candidates.append(swapped)
+        if "software" in lower:
+            candidates.extend(["Backend Engineer", "Full Stack Developer"])
+        else:
+            candidates.extend([f"Senior {base}", f"Lead {base}"])
+    elif re.search(r"\bdevelopers?\b", lower):
+        swapped = re.sub(r"\bdevelopers?\b", "Engineer", base, flags=re.IGNORECASE)
+        candidates.extend([swapped, f"Senior {base}", f"Lead {base}"])
+    elif re.search(r"\banalysts?\b", lower):
+        candidates.extend([f"Senior {base}", "BI Analyst", f"Business {base}"])
+    else:
+        candidates.extend([f"Senior {base}", f"Lead {base}", f"{base} Associate"])
+
+    kept, _ = filter_title_variants(candidates, role)
+    return kept or [base]
+
+
 def _fallback_search_plan(state: ScoutState) -> SearchPlan:
     """Build a deterministic SearchPlan when LLM planning is unavailable."""
     role = (state.get("role") or "Software Engineer").strip()
@@ -623,11 +647,7 @@ def _fallback_search_plan(state: ScoutState) -> SearchPlan:
     work_mode = state.get("work_mode")
     country = _infer_country_code(location)
 
-    base_variants = [
-        role,
-        f"{role} Specialist",
-        f"{role} Associate",
-    ]
+    base_variants = _deterministic_role_variants(role)[:3]
     # Seniority and work_mode have no Adzuna API filter; add them as title_variant keywords.
     variants = _inject_keyword_variants(base_variants, seniority, work_mode)
     while len(variants) < 3:
@@ -677,19 +697,28 @@ def plan_search(state: ScoutState) -> dict:
         notes.append(f"plan_search: LLM call failed ({type(exc).__name__}); used deterministic fallback")
         plan = _fallback_search_plan(state)
 
+    # Post-validate LLM variants: drop excluded disciplines or unrelated role families.
+    kept_variants, dropped_variants = filter_title_variants(plan.title_variants, role)
+    if dropped_variants:
+        notes.append(
+            f"plan_search: dropped excluded/off-role title_variants {dropped_variants!r} for role={role!r}"
+        )
+    plan.title_variants = kept_variants
+
     # Seniority and work_mode have no Adzuna API filter; ensure variants include those keywords.
     plan.title_variants = _inject_keyword_variants(
-        plan.title_variants,
+        plan.title_variants or ([role.strip()] if role and role.strip() else ["Software Engineer"]),
         plan.seniority or seniority,
         plan.work_mode or work_mode,
     )
     if len(plan.title_variants) < 3:
-        base = role or (plan.title_variants[0] if plan.title_variants else "Engineer")
-        for extra in (f"{base} Specialist", f"{base} Lead", base):
+        seen_lower = {v.lower() for v in plan.title_variants}
+        for extra in _deterministic_role_variants(role):
             if len(plan.title_variants) >= 3:
                 break
-            if extra not in plan.title_variants:
+            if extra.lower() not in seen_lower:
                 plan.title_variants.append(extra)
+                seen_lower.add(extra.lower())
 
     # Keep qualified '<City>, <State>' location from state if planner dropped the state qualifier.
     if location and (

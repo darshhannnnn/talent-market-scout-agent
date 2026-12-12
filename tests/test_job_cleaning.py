@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from app.services.job_cleaning import clean_postings, dedupe, is_relevant, normalize_posting
+from app.services.job_cleaning import (
+    clean_postings,
+    dedupe,
+    filter_title_variants,
+    is_relevant,
+    normalize_posting,
+)
 
 
 def test_normalize_posting_handles_missing_fields_and_preserves_raw():
@@ -153,13 +159,30 @@ def test_is_relevant_software_engineer_and_data_analyst_synonym_and_family_rules
         "Senior .NET Developer",
         "Front-End Engineer - React & Live Streaming",
         "Staff Native Apps Engineer",
+        "Backend Engineer (Java)",
         "Sr. SWE - Backend",
         "Jr SDE (Python)",
     ):
         assert is_relevant({"title": title}, se_variants, se_role) is True, f"Expected KEEP: {title}"
 
-    # Rejected for Software Engineer (excluded families or wrong role class)
+    # Rejected for Software Engineer (excluded families, non-software disciplines, systems/devops)
     for title in (
+        "Mechanical Engineer",
+        "Civil Engineer",
+        "Electrical Engineer",
+        "Chemical Engineer",
+        "Hardware Engineer",
+        "Network Engineer",
+        "Field Sales Engineer",
+        "Manufacturing Engineer",
+        "Process Engineer",
+        "Quality Engineer",
+        "QA Engineer",
+        "Systems Engineer",
+        "Solutions Engineer",
+        "Support Engineer",
+        "DevOps Engineer",
+        "Senior Manager, Software Development",
         "Senior Manager, Software Development & Engineering Lead (PL)",
         "Recruiter, Engineering",
         "Data Scientist",
@@ -171,10 +194,20 @@ def test_is_relevant_software_engineer_and_data_analyst_synonym_and_family_rules
     ):
         assert is_relevant({"title": title}, se_variants, se_role) is False, f"Expected REJECT: {title}"
 
-    # Excluded families become allowed when explicitly searched
+    # Excluded families/disciplines become allowed when explicitly searched
     assert is_relevant({"title": "Data Scientist"}, ["Data Scientist"], "Data Scientist") is True
+    assert is_relevant({"title": "Mechanical Engineer"}, ["Mechanical Engineer"], "Mechanical Engineer") is True
+    assert is_relevant({"title": "QA Engineer"}, ["QA Engineer"], "QA Engineer") is True
     assert is_relevant({"title": "Software Engineer Intern"}, ["Software Engineer Intern"], "Software Engineer Intern") is True
     assert is_relevant({"title": "Solutions Architect"}, ["Solutions Architect"], "Solutions Architect") is True
+
+    # Variant post-filtering drops Systems Engineer cleanly
+    kept, dropped = filter_title_variants(
+        ["Software Engineer", "Systems Engineer", "Full Stack Developer"],
+        "Software Engineer",
+    )
+    assert kept == ["Software Engineer", "Full Stack Developer"]
+    assert dropped == ["Systems Engineer"]
 
     # Data Analyst specific keeps & rejects
     da_variants = ["Data Analyst", "BI Analyst"]

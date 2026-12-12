@@ -572,3 +572,35 @@ def test_plan_search_injects_seniority_and_work_mode_keywords(monkeypatch):
     joined = " ".join(plan["title_variants"]).lower()
     assert "senior" in joined
     assert "remote" in joined
+
+
+def test_plan_search_drops_excluded_discipline_variants_and_records_run_note(monkeypatch):
+    """plan_search drops 'Systems Engineer', logs it in run_notes, and pads to 3 clean variants."""
+    monkeypatch.setattr(
+        graph_nodes,
+        "get_llm",
+        lambda: _FakeStructuredPlanLLM(
+            SearchPlan(
+                country="us",
+                title_variants=["Software Engineer", "Systems Engineer", "Full Stack Developer"],
+                location="Austin, Texas",
+            )
+        ),
+    )
+
+    out = graph_nodes.plan_search(
+        {
+            "role": "Software Engineer",
+            "location": "Austin, Texas",
+            "retry_count": 0,
+        }
+    )
+
+    variants = out["search_plan"]["title_variants"]
+    assert "Systems Engineer" not in variants
+    assert variants[:2] == ["Software Engineer", "Full Stack Developer"]
+    assert len(variants) >= 3
+    assert any(
+        "dropped" in n.lower() and "systems engineer" in n.lower()
+        for n in out["run_notes"]
+    )
