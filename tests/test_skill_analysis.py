@@ -184,3 +184,42 @@ def test_skill_extraction_retries_once_then_falls_back_to_keywords(monkeypatch):
     assert res["by_skill"]["Power BI"]["count"] == 1
     assert res["by_skill"]["SQL"]["count"] == 1
     assert res["by_skill"]["Excel"]["count"] == 1
+
+
+def test_dotnet_normalization_and_standalone_c_matching():
+    """Verify .NET keeps its leading dot (never bare 'NET') and standalone C avoids false positives."""
+    for raw in (".NET", "NET", "net", "dotnet", ".net core", "asp.net", "(.NET)"):
+        assert normalize_skill(raw) == ".NET"
+        assert normalize_skill(raw) != "NET"
+
+    kw_dotnet = extract_skills_keywords(
+        "Senior .NET Developer",
+        "Build services in .NET Core and ASP.NET with net compensation bonus.",
+    )
+    assert ".NET" in kw_dotnet
+    assert "NET" not in kw_dotnet
+
+    kw_plain_net = extract_skills_keywords(
+        "Finance Analyst",
+        "Calculate net revenue and net salary payouts.",
+    )
+    assert ".NET" not in kw_plain_net
+    assert "NET" not in kw_plain_net
+
+    # Standalone C matches only in language-list or explicit language context
+    for positive in (
+        "Systems work with C/C++",
+        "Required skills: C, C++, Python",
+        "Embedded firmware written in C and Python",
+    ):
+        matched = extract_skills_keywords("Software Engineer", positive)
+        assert "C" in matched, f"Expected 'C' in {positive!r}"
+
+    # False-positive strings must NOT trigger 'C'
+    for negative in (
+        "Must meet Grade C compliance standards.",
+        "Present roadmaps to C-level stakeholders and ABC Corp.",
+        "Experience with Objective-C or C# only.",
+    ):
+        matched = extract_skills_keywords("Engineer", negative)
+        assert "C" not in matched, f"Unexpected 'C' match in {negative!r}"

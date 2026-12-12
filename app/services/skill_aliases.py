@@ -105,10 +105,17 @@ SKILL_ALIASES: dict[str, str] = {
     "data modelling": "Data Modeling",
     "data warehousing": "Data Warehousing",
     "java": "Java",
+    "c": "C",
     "c++": "C++",
     "cpp": "C++",
     "c#": "C#",
     "csharp": "C#",
+    ".net": ".NET",
+    "net": ".NET",
+    "dotnet": ".NET",
+    ".net core": ".NET",
+    "asp.net": ".NET",
+    "aspnet": ".NET",
     "go": "Go",
     "golang": "Go",
     "rust": "Rust",
@@ -172,7 +179,7 @@ GENERIC_TERMS: frozenset[str] = frozenset(
 _COMPACT_ALIASES: dict[str, str] = {
     re.sub(r"[^a-z0-9]+", "", k): v
     for k, v in SKILL_ALIASES.items()
-    if re.sub(r"[^a-z0-9]+", "", k) and k not in {"c++", "c#", "r", "go"}
+    if re.sub(r"[^a-z0-9]+", "", k) and k not in {"c", "c++", "c#", "r", "go", "net"}
 }
 
 KEYWORD_FALLBACK: list[str] = [
@@ -233,8 +240,10 @@ KEYWORD_FALLBACK: list[str] = [
     "SSRS",
     "SSIS",
     "Java",
+    "C",
     "C++",
     "C#",
+    ".NET",
     "JavaScript",
     "TypeScript",
     "Go",
@@ -259,10 +268,15 @@ _FALLBACK_PATTERNS: list[tuple[re.Pattern[str], str]] = []
 for _alias, _canonical in SKILL_ALIASES.items():
     if _canonical.lower() in GENERIC_TERMS:
         continue
+    # Skip bare 'c' and bare 'net' here; handled via dedicated strict patterns below.
+    if _alias in {"c", "net"}:
+        continue
     # Skip ambiguous short 1-2 letter tokens except explicit safe ones.
     if len(_alias) <= 2 and _alias not in {"r", "js", "ts", "ml", "dl", "go", "c#"}:
         continue
-    if _alias in {"c++", "c#"}:
+    if _alias in {".net", ".net core", "asp.net"}:
+        _pat = re.compile(rf"(?:^|(?<!\w)){re.escape(_alias)}(?!\w)", re.IGNORECASE)
+    elif _alias in {"c++", "c#"}:
         _pat = re.compile(rf"(?<!\w){re.escape(_alias)}(?!\w)", re.IGNORECASE)
     elif _alias in {"r", "go"}:
         # Match uppercase R / Go only with strict word boundaries so common English words never match.
@@ -270,6 +284,21 @@ for _alias, _canonical in SKILL_ALIASES.items():
     else:
         _pat = re.compile(rf"\b{re.escape(_alias)}\b", re.IGNORECASE)
     _FALLBACK_PATTERNS.append((_pat, _canonical))
+
+# Standalone uppercase 'C' only matches in explicit programming-language list or preposition context.
+_C_LANG_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"(?<![\w-])C\s*[,/]\s*"
+        r"(?:C\+\+(?![\w+])|Python\b|Java\b|JavaScript\b|TypeScript\b|Rust\b|Go\b|SQL\b|Ruby\b|Scala\b|Perl\b|Assembly\b)"
+    ),
+    re.compile(
+        r"(?:C\+\+|Python|Java|JavaScript|TypeScript|Rust|Go|SQL|Ruby|Scala|Perl|Assembly)\s*[,/]\s*C(?![\w+#-])"
+    ),
+    re.compile(
+        r"(?i:\b(?:in|using|with))\s+C(?=\s*(?:[,.;:)!?/\]]|$|\s+(?:and|or|to|for|with|on|programming|language|code|development)\b))(?![-\w+#])"
+    ),
+    re.compile(r"(?<![\w-])C\s+(?:programming|language)\b"),
+)
 
 
 def is_generic_skill(skill_name: str) -> bool:
@@ -287,7 +316,8 @@ def normalize_skill(text: str) -> str:
     if lower in SKILL_ALIASES:
         return SKILL_ALIASES[lower]
 
-    trimmed = re.sub(r"^[\s.,;:/\-()\[\]]+|[\s.,;:/\-()\[\]]+$", "", lower)
+    # Preserve leading dot (e.g. '.NET', '.NET Core') while trimming wrapping punctuation.
+    trimmed = re.sub(r"^[\s,;:/\-()\[\]]+|[\s.,;:/\-()\[\]]+$", "", lower)
     if trimmed in SKILL_ALIASES:
         return SKILL_ALIASES[trimmed]
 
@@ -300,7 +330,7 @@ def normalize_skill(text: str) -> str:
     if compact in _COMPACT_ALIASES:
         return _COMPACT_ALIASES[compact]
 
-    cleaned = re.sub(r"^[\s.,;:\-]+|[\s.,;:\-]+$", "", raw)
+    cleaned = re.sub(r"^[\s,;:\-]+|[\s.,;:\-]+$", "", raw)
     if cleaned.islower():
         return cleaned.title()
     return cleaned
@@ -313,4 +343,6 @@ def extract_skills_keywords(title: str | None, description: str | None) -> set[s
     for pattern, canonical in _FALLBACK_PATTERNS:
         if not is_generic_skill(canonical) and pattern.search(combined):
             found.add(canonical)
+    if any(pat.search(combined) for pat in _C_LANG_PATTERNS):
+        found.add("C")
     return found
