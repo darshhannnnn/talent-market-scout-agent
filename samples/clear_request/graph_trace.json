@@ -1,0 +1,22 @@
+{
+  "node_order": [
+    "intake",
+    "assess_clarity",
+    "plan_search",
+    "fetch_postings",
+    "clean_dedupe",
+    "analyse",
+    "write_brief",
+    "render_outputs"
+  ],
+  "interrupt_fired": false,
+  "thread_id": "89e439df-f71d-43d5-981a-9f1e196d0a35",
+  "pause_thread_id": null,
+  "resume_thread_id": null,
+  "pause_thread_ids": [],
+  "resume_thread_ids": [],
+  "retry_count": 0,
+  "fetched_count": 97,
+  "unique_count": 81,
+  "relevant_count": 64
+}

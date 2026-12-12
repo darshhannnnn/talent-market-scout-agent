@@ -1,0 +1,25 @@
+# Run Notes
+
+- intake: parsed role='Engineer', location='Texas', seniority=None, work_mode=None, currency=None
+- assess_clarity: marked ambiguous (2 question(s))
+- clarify (round 1): received 2 answer(s)
+- clarify resolved: role='Software Engineer', location='Austin, Texas'
+- plan_search: country='us', location='Austin, Texas', variants=['Software Engineer', 'Software Developer', 'Full Stack Engineer', 'Back End Engineer', 'Front End Engineer']
+- fetch_postings tool call: search_jobs(what='Software Engineer', where='Austin, Texas', country='us', page=1, results_per_page=25) -> returned 25/1073
+- fetch_postings tool call: search_jobs(what='Software Developer', where='Austin, Texas', country='us', page=1, results_per_page=25) -> returned 25/979
+- fetch_postings tool call: search_jobs(what='Full Stack Engineer', where='Austin, Texas', country='us', page=1, results_per_page=25) -> returned 25/86
+- fetch_postings tool call: search_jobs(what='Back End Engineer', where='Austin, Texas', country='us', page=1, results_per_page=25) -> returned 11/11
+- fetch_postings tool call: search_jobs(what='Front End Engineer', where='Austin, Texas', country='us', page=1, results_per_page=25) -> returned 19/19
+- fetch_postings variant stats: variant='Software Engineer', pages=1, returned=25, total_available=1073
+- fetch_postings variant stats: variant='Software Developer', pages=1, returned=25, total_available=979
+- fetch_postings variant stats: variant='Full Stack Engineer', pages=1, returned=25, total_available=86
+- fetch_postings variant stats: variant='Back End Engineer', pages=1, returned=11, total_available=11
+- fetch_postings variant stats: variant='Front End Engineer', pages=1, returned=19, total_available=19
+- fetch_postings summary: tool_calls=5, failures=0, skipped_malformed=0, added=105, total=105
+- clean_dedupe: fetched=105, unique=89, relevant=76, duplicates_removed=16, irrelevant_removed=13, missing_title=0, missing_company=0, missing_date=0
+- clean_dedupe partial-overlap rejected titles (up to 15): ['Architect Software Engineer', 'Senior Manager, Software Development & Engineering Lead (PL)', 'Staff full- Stack Engineer (Remote Eligible) - Director IC', 'Junior Data Scientist/Junior Full-Stack Engineer – Remote', 'Systems Engineer (Angular)', 'Systems Engineer (Angular)', 'Intern- Software Engineer, Front-End', 'Principal Electrical Engineer']
+- clean_dedupe rejected samples (up to 10): ['Architect Software Engineer', 'Senior Manager, Software Development & Engineering Lead (PL)', 'Staff full- Stack Engineer (Remote Eligible) - Director IC', 'Junior Data Scientist/Junior Full-Stack Engineer – Remote', 'Coder (part-time work from home) - AI Trainer', 'Front-End Technical Lead', 'Systems Engineer (Angular)', 'Systems Engineer (Angular)', 'Intern- Software Engineer, Front-End', 'Senior Principal Concept Architect, Hardware Engineering']
+- analyse: analysed 76 posting(s) across 1 skill batch(es), n_disclosed=15, unique_skills=40, data_limited=False
+- analyse skill note: Adzuna descriptions are truncated snippets (about 500 characters on average); skill frequencies are a lower bound.
+- write_brief: validated MarketBrief via LLM narrative (attempt 1)
+- render_outputs: wrote brief.json, brief.md, postings.json to /Users/darshanthummar/joveo/outputs/20261212_152302_software_engineer_austin_texas

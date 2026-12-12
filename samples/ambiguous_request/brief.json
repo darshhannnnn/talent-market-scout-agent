@@ -1,0 +1,88 @@
+{
+  "summary": "The market for Software Engineers in Austin, Texas, is highly competitive with 76 advertised postings across 45 employers. Compensation data is available for only 15 of 76 postings, reflecting a median annual salary of 165,000 USD.",
+  "insights": [
+    {
+      "text": "76 relevant Software Engineer postings were identified in Austin, Texas.",
+      "confidence": "High",
+      "confidence_reason": "n=76 backing postings (>= 30 with consistent evidence)",
+      "n_postings": 76,
+      "metric": "demand_volume"
+    },
+    {
+      "text": "56 of 76 postings were listed within 14 days (median age 6.18 days).",
+      "confidence": "High",
+      "confidence_reason": "n=56 backing postings (>= 30 with 73.7% >= 40% coverage)",
+      "n_postings": 56,
+      "metric": "recency_14d"
+    },
+    {
+      "text": "Demand spans 45 unique employers, led by Oracle with 11 postings.",
+      "confidence": "High",
+      "confidence_reason": "n=76 backing postings (>= 30 with 100.0% >= 40% coverage)",
+      "n_postings": 76,
+      "metric": "employer_breadth"
+    },
+    {
+      "text": "Disclosed annual pay spans 15 postings (19.74%), with median USD 165,000 (Q1 131,975 to Q3 181,500).",
+      "confidence": "Medium",
+      "confidence_reason": "n=15 backing postings (10-29 range; 19.7% of 76 analysed)",
+      "n_postings": 15,
+      "metric": "compensation"
+    },
+    {
+      "text": "Top concrete skills mentioned across 76 advertised postings: C++ (6, 7.89%), Elasticsearch (6, 7.89%), Java (6, 7.89%); percentages reflect the share of postings whose truncated snippet mentions the skill (a lower bound).",
+      "confidence": "Low",
+      "confidence_reason": "n=6 backing posting(s) (< 10 threshold; 7.9% of 76 analysed)",
+      "n_postings": 6,
+      "metric": "top_skills"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": {
+      "min": 131975.0,
+      "max": 181500.0,
+      "currency": "USD",
+      "period": "annual",
+      "basis": "Interquartile range (Q1-Q3) from 15 disclosed annual postings"
+    },
+    "top_skills": [
+      "C++",
+      "Elasticsearch",
+      "Java",
+      "OCI",
+      "TypeScript"
+    ],
+    "skills_note": "indicative; lower bound from truncated snippets"
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "76 postings across 45 employers (73.7% <=14d, Q3/Q1=1.38, 19.7% pay disclosed) indicate a Competitive market (demand-side proxy)."
+  },
+  "run_notes": {
+    "original_request": "Engineer, Texas",
+    "clarification_questions": [
+      "Could you specify the engineering discipline (e.g., Software, Civil, Mechanical)?",
+      "Which specific city or metropolitan area in Texas are you looking to work in?"
+    ],
+    "clarification_answers": [
+      "Software Engineer",
+      "Austin"
+    ],
+    "postings_fetched": 105,
+    "postings_analysed": 76,
+    "assumptions": [
+      "Salaries normalized to annual figures in USD (plausibility bounds 15,000\u20131,000,000).",
+      "Excluded 61 Adzuna-predicted salary posting(s) from disclosed pay.",
+      "Reported in local currency (USD), no conversion applied."
+    ],
+    "limitations": [
+      "Adzuna descriptions are truncated snippets (about 500 characters on average); skill frequencies are a lower bound.",
+      "Salary normalization: 0 hourly converted, 0 monthly converted, 0 implausible excluded, and 61 predicted excluded.",
+      "Demand-side proxy only; no candidate-supply or application-volume data available."
+    ],
+    "failures": [],
+    "data_limited": false
+  },
+  "generated_at": "2026-12-12T15:23:00+00:00"
+}

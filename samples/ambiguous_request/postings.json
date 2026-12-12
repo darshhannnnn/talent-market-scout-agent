@@ -1,0 +1,3386 @@
+[
+  {
+    "id": "5996272974",
+    "title": "Confluent - Staff Software Engineer - Infrastructure",
+    "company": "IBM",
+    "location": "Austin, Travis County",
+    "salary_min": 161000,
+    "salary_max": 299000,
+    "salary_is_predicted": "0",
+    "created": "2026-12-09T12:05:45Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
+    "raw": {
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "IBM"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
+      "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTk2MjcyOTc0In0.AzOE8PEIKID3nWXcys-CzgW8yfNqahY-uO8QCWSlUKs",
+      "latitude": 30.272921,
+      "longitude": -97.744386,
+      "salary_is_predicted": "0",
+      "id": "5996272974",
+      "title": "Confluent - Staff Software Engineer - Infrastructure",
+      "salary_min": 161000,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-09T12:05:45Z",
+      "category": {
+        "tag": "engineering-jobs",
+        "label": "Engineering Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 299000
+    }
+  },
+  {
+    "id": "5996272946",
+    "title": "Confluent Senior Software Engineer II, Secure Compute",
+    "company": "IBM",
+    "location": "Austin, Travis County",
+    "salary_min": 131000,
+    "salary_max": 245000,
+    "salary_is_predicted": "0",
+    "created": "2026-12-09T12:05:44Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
+    "raw": {
+      "salary_is_predicted": "0",
+      "id": "5996272946",
+      "category": {
+        "label": "Engineering Jobs",
+        "tag": "engineering-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "created": "2026-12-09T12:05:44Z",
+      "salary_max": 245000,
+      "title": "Confluent Senior Software Engineer II, Secure Compute",
+      "salary_min": 131000,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "description": "Introduction At IBM Software, we transform client challenges into solutions. Building the world\u2019s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn, grow, and make an impact on a global scale. Working in Software means joining a team fueled by curiosity and collaboration. You\u2019ll work with diverse technologies, partners, and industries to design, develop, and deliver solutions that p\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "IBM"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTk2MjcyOTQ2In0.8xKeBJMnY1boHThrSUHU9PGLm5eRzsLBloGZExjA60A",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "longitude": -97.744386,
+      "latitude": 30.272921
+    }
+  },
+  {
+    "id": "5975947797",
+    "title": "Software Engineer",
+    "company": "Jobot",
+    "location": "Austin, Travis County",
+    "salary_min": 120000,
+    "salary_max": 150000,
+    "salary_is_predicted": "0",
+    "created": "2026-11-23T03:56:45Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5975947797?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
+    "raw": {
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTc1OTQ3Nzk3In0.n5r4iA7OLDoKvGiwFIi5DwaM0y_rFnSazM8fktiZKNM",
+      "longitude": -97.74138,
+      "latitude": 30.2847,
+      "description": "TypeScript Developer | Own Full-Stack Architecture in a High-Impact Consulting Environment This Jobot Job is hosted by: Andrew Nguyen Are you a fit? Easy Apply now by clicking the \"Quick Apply\" button and sending us your resume. Salary: $120,000 - $150,000 per year A bit about us: We are a high-end technology consulting firm based in the Northern Virginia area. Our customers routinely call upon us to solve some of the largest scale and hardest problems in computer science and software developme\u2026",
+      "company": {
+        "display_name": "Jobot",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5975947797?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
+      "created": "2026-11-23T03:56:45Z",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "salary_max": 150000,
+      "salary_min": 120000,
+      "title": "Software Engineer",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0",
+      "id": "5975947797"
+    }
+  },
+  {
+    "id": "5996233668",
+    "title": "Staff Software Engineer",
+    "company": "dbt Labs",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 137461.94,
+    "salary_max": 137461.94,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:10:59Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5996233668?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=3DEFFA7812012CFBA687245655CD15B220ED94EE",
+    "raw": {
+      "id": "5996233668",
+      "created": "2026-12-09T11:10:59Z",
+      "title": "Staff Software Engineer",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "description": "From Fivetran\u2019s founding until now, our mission has remained the same: to make access to data as simple and reliable as electricity. With Fivetran, customer data arrives in their warehouses, canonical and ready to query, with no engineering or maintenance required. We\u2019re proud that more organizations continue to leverage our technology every day to become truly data-driven. Fivetran and dbt Labs are bringing together two industry-leading companies with a shared mission: helping organizations un\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "dbt Labs"
+      },
+      "longitude": -97.865683,
+      "salary_is_predicted": "1",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "salary_max": 137461.94,
+      "salary_min": 137461.94,
+      "redirect_url": "https://www.adzuna.com/land/ad/5996233668?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=3DEFFA7812012CFBA687245655CD15B220ED94EE",
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTk2MjMzNjY4In0.bgKAXh_19HSr0eiVHxdP-whgBUKcxObGpNNLeCpRupQ",
+      "latitude": 30.320233
+    }
+  },
+  {
+    "id": "5994422570",
+    "title": "Principal Software Engineer",
+    "company": "Jobot",
+    "location": "Austin, Travis County",
+    "salary_min": 175000,
+    "salary_max": 225000,
+    "salary_is_predicted": "0",
+    "created": "2026-12-08T05:28:05Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5994422570?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=63B44792F286656440A774E891C2791392ECF23C",
+    "raw": {
+      "salary_is_predicted": "0",
+      "id": "5994422570",
+      "title": "Principal Software Engineer",
+      "salary_min": 175000,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-08T05:28:05Z",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 225000,
+      "company": {
+        "display_name": "Jobot",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5994422570?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=63B44792F286656440A774E891C2791392ECF23C",
+      "description": "Algorithms - Data Structure - 200M Daily Transactions This Jobot Job is hosted by: Chuck Wirtz Are you a fit? Easy Apply now by clicking the \"Quick Apply\" button and sending us your resume. Salary: $175,000 - $225,000 per year A bit about us: For the last 50 years, we have been responsible for the real-time data behind millions of daily travelers across the globe. Why join us? If you love a challenge, working with real engineers, and solving complex problems. Job Details C++ Rust Linux Complex \u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDQyMjU3MCIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.K8TrxxHupptTjAniEPv1D-v3hysNtbjq03C_gekWdII",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "latitude": 30.2847,
+      "longitude": -97.74138
+    }
+  },
+  {
+    "id": "5996234281",
+    "title": "Java Software Engineer",
+    "company": "Charles Schwab",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 147700.62,
+    "salary_max": 147700.62,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:11:24Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5996234281?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=6B23EBF7B3E6CA10ED4D4CC0117ACDF812452A3F",
+    "raw": {
+      "latitude": 30.320233,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTk2MjM0MjgxIn0.TkqPZwN1-4OVhSV_VJ7-KBiRAoV3b_EyMw_CQQr7YPQ",
+      "contract_time": "full_time",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996234281?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=6B23EBF7B3E6CA10ED4D4CC0117ACDF812452A3F",
+      "salary_max": 147700.62,
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_min": 147700.62,
+      "salary_is_predicted": "1",
+      "longitude": -97.865683,
+      "description": "At Schwab, you\u2019re empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us challenge the status quo and transform the finance industry together. We believe in the importance of in-office collaboration and fully intend for the selected candidate for this role to work on site in the specified location(s). As a Java Software Engineer, you will design and evolve scalable technology solutions that support high-volume, highly available applicatio\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Charles Schwab"
+      },
+      "created": "2026-12-09T11:11:24Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Java Software Engineer",
+      "id": "5996234281"
+    }
+  },
+  {
+    "id": "5994772126",
+    "title": "Senior Staff Software Engineer",
+    "company": "Housecall Pro",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 204903.08,
+    "salary_max": 204903.08,
+    "salary_is_predicted": "1",
+    "created": "2026-12-08T11:15:53Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5994772126?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=B14081EA222F3655A8E80195BA2BD0D1AD89608E",
+    "raw": {
+      "latitude": 30.320233,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDc3MjEyNiIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.VQnLv8kt_CYME4fS08fYIRR3MQen_o1DXjbtPvdfn3Q",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "contract_time": "full_time",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994772126?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=B14081EA222F3655A8E80195BA2BD0D1AD89608E",
+      "salary_min": 204903.08,
+      "salary_max": 204903.08,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "salary_is_predicted": "1",
+      "longitude": -97.865683,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Housecall Pro"
+      },
+      "description": "Help us build solutions that build better lives. At Housecall Pro, we show up to work every day to make a difference for real people: the home service professionals that support America\u2019s 100 million homes. We\u2019re all about the Pro, and dedicate our days to helping them streamline operations, scale their businesses, and\u2014ultimately\u2014save time so they can be with their families and live well. While our headquarters are based in Denver, Colorado, our team spans the globe, with teammates across Brazi\u2026",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Senior Staff Software Engineer",
+      "created": "2026-12-08T11:15:53Z",
+      "id": "5994772126"
+    }
+  },
+  {
+    "id": "5988225894",
+    "title": "Senior Software Engineer, Orchestration",
+    "company": "dbt Labs",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 98256.67,
+    "salary_max": 98256.67,
+    "salary_is_predicted": "1",
+    "created": "2026-12-03T11:05:44Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5988225894?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=40AC158D593C42797A60AA3CA9BF05CACFA93097",
+    "raw": {
+      "longitude": -97.865683,
+      "company": {
+        "display_name": "dbt Labs",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "Fivetran and dbt Labs are bringing together two industry-leading companies with a shared mission: helping organizations unlock the full value of their data. Together, were delivering the data infrastructure layer that helps organizations move, transform, and trust their data \u2014 from the moment data moves, through every transformation, to the context teams and AI systems rely on. Fivetran helps organizations automate data movement across the systems, clouds, engines, and tools they rely on. dbt L\u2026",
+      "title": "Senior Software Engineer, Orchestration",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-03T11:05:44Z",
+      "id": "5988225894",
+      "contract_time": "full_time",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTg4MjI1ODk0In0.wt8AwE-LpWcyB9FgdsviXUFY5YrZ6kbMBINShTjWAwc",
+      "latitude": 30.320233,
+      "redirect_url": "https://www.adzuna.com/land/ad/5988225894?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=40AC158D593C42797A60AA3CA9BF05CACFA93097",
+      "salary_min": 98256.67,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "engineering-jobs",
+        "label": "Engineering Jobs"
+      },
+      "salary_max": 98256.67,
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5989975507",
+    "title": "Wireless Software Engineer",
+    "company": "Congensys Corp.",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 96039.34,
+    "salary_max": 96039.34,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T15:16:59Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5989975507?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E",
+    "raw": {
+      "description": "We're Hiring: Wireless Software Engineer Locations: Austin, TX | Cupertino, CA | San Diego, CA | Los Angeles, CA | Redmond, WA Employment Type: W2 Only Interested candidates: Job Overview: We are looking for an experienced Wireless Software Engineer with strong hands-on software development experience in wireless communication systems, 4G LTE, 5G NR, and 3GPP protocol stack implementation. Key Responsibilities: Design, develop, and enhance wireless communication software using C/C++ and Python.\u2026",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989975507?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E",
+      "company": {
+        "display_name": "Congensys Corp.",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "latitude": 30.320233,
+      "longitude": -97.865683,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTg5OTc1NTA3In0.aLNcRc_2qeYy-8HJTRd3g83lZRAQom7CfLDftFZmdr8",
+      "id": "5989975507",
+      "salary_is_predicted": "1",
+      "salary_max": 96039.34,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "created": "2026-12-04T15:16:59Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 96039.34,
+      "title": "Wireless Software Engineer"
+    }
+  },
+  {
+    "id": "5993735106",
+    "title": "Wireless Software Engineer",
+    "company": "SIGNin Solutions Inc.",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 102684.19,
+    "salary_max": 102684.19,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T17:30:41Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993735106?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C32B515D653F5867B22031DD6F359542E21D593B",
+    "raw": {
+      "salary_max": 102684.19,
+      "created": "2026-12-07T17:30:41Z",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 102684.19,
+      "title": "Wireless Software Engineer",
+      "id": "5993735106",
+      "salary_is_predicted": "1",
+      "latitude": 30.320233,
+      "longitude": -97.865683,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MzczNTEwNiIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.GAQszkKtsLeDK0P9Nhy1mQ2G8TIAZx5zuwfYLg-0ksk",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "description": "Role - Wireless Software Engineer Locations: Austin TX, Cupertino CA, San Diego CA, Los Angeles CA, Redmond WA. Required Qualifications \u2022 Bachelor's or Master's degree in Computer Science, Computer Engineering, Electrical Engineering, or a related field. \u2022 6 years of experience in software development for wireless communication systems. \u2022 Strong software development experience in C/C++ and Python. \u2022 Experience developing software in Linux environments. \u2022 Solid understanding of 4G LTE, 5G NR, or\u2026",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993735106?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C32B515D653F5867B22031DD6F359542E21D593B",
+      "company": {
+        "display_name": "SIGNin Solutions Inc.",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      }
+    }
+  },
+  {
+    "id": "5989978241",
+    "title": "Wireless Software Engineer",
+    "company": "Rapsys Technologies",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 133212.61,
+    "salary_max": 133212.61,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T15:18:07Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5989978241?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C4BF270DDF0C38184876F591398B439EE3CED0D8",
+    "raw": {
+      "salary_min": 133212.61,
+      "title": "Wireless Software Engineer",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "created": "2026-12-04T15:18:07Z",
+      "salary_max": 133212.61,
+      "salary_is_predicted": "1",
+      "id": "5989978241",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTk3ODI0MSIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.-jYokDJV2k2JflKwINVyDDhzFQaiGX3cUFzl1R_ejqw",
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "latitude": 30.320233,
+      "longitude": -97.865683,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Rapsys Technologies"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5989978241?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C4BF270DDF0C38184876F591398B439EE3CED0D8",
+      "description": "What You'll Do Design, develop, and enhance software features within wireless communication systems and protocol stacks. \u2022 Develop production-quality software in C/C++ and Python for Linux-based environments. \u2022 Analyze and debug complex issues across Layer 1 (PHY), Layer 2 (MAC/RLC/PDCP), and Layer 3 (RRC/NAS) protocols. \u2022 Investigate and troubleshoot issues across the full protocol stack, including areas outside your primary domain expertise, collaborating with development teams to drive root-\u2026"
+    }
+  },
+  {
+    "id": "5989973342",
+    "title": "Principal Platform Software Engineer",
+    "company": "Oracle Corporation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 169432.31,
+    "salary_max": 169432.31,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T15:16:09Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5989973342?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=EFC2A2323786B7266FDF7ED056E9DC8A0D0A0D77",
+    "raw": {
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oracle Corporation"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5989973342?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=EFC2A2323786B7266FDF7ED056E9DC8A0D0A0D77",
+      "description": "Job Description Join the team building Oracle Cloud Infrastructure's state of the art observability platform, powering visibility and operational intelligence for both OCI's internal cloud services and customers running mission-critical workloads on OCI. OCI Logging and Monitoring serve as foundational platforms used by OCI engineering teams to operate and troubleshoot hundreds of cloud services while also enabling customers to monitor, analyze, and gain insights into their own applications and\u2026",
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTk3MzM0MiIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.HW03JEnWZnH6OfvPE0EDhYf8m1mNf4ty5-buuA9poa8",
+      "latitude": 30.320233,
+      "longitude": -97.865683,
+      "salary_is_predicted": "1",
+      "id": "5989973342",
+      "salary_min": 169432.31,
+      "title": "Principal Platform Software Engineer",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-04T15:16:09Z",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 169432.31
+    }
+  },
+  {
+    "id": "5973283151",
+    "title": "Senior Platform Software Engineer",
+    "company": "Oracle Corporation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 128788.69,
+    "salary_max": 128788.69,
+    "salary_is_predicted": "1",
+    "created": "2026-11-20T18:03:15Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5973283151?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=57C5002DEFA5F7C2E6857BECFF919DC50276F9E4",
+    "raw": {
+      "description": "Job Description As a Software Developer 3 (IC3) in Oracle Cloud Infrastructure (OCI), you will design, develop, and operate highly scalable, secure, and reliable cloud services. You will work with senior engineers and architects to build distributed systems that power Oracle Cloud while taking ownership of well-defined service components from design through production operations. Responsibilities Key Responsibilities Design, develop, test, and maintain cloud-native services and microservices. B\u2026",
+      "redirect_url": "https://www.adzuna.com/land/ad/5973283151?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=57C5002DEFA5F7C2E6857BECFF919DC50276F9E4",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oracle Corporation"
+      },
+      "latitude": 30.320233,
+      "longitude": -97.865683,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3MzI4MzE1MSIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.QKFNqa6gmMeyPuv5mZFcAzArv8BWhQtO8qg7uKx8FNM",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "id": "5973283151",
+      "salary_is_predicted": "1",
+      "salary_max": 128788.69,
+      "created": "2026-11-20T18:03:15Z",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 128788.69,
+      "title": "Senior Platform Software Engineer"
+    }
+  },
+  {
+    "id": "5993502432",
+    "title": "Principal Software Engineer - Search Infra",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 164913.6,
+    "salary_max": 164913.6,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:09:24Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502432?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=143F062D15A00E37DEAE033D9EA211AF161881F6",
+    "raw": {
+      "longitude": -97.865683,
+      "description": "Were looking for a Principal Software Engineer to join the Elasticsearch - Search Infra team. This globally-distributed team of experienced engineers focuses on delivering a robust and feature-rich search experience, including contributing to improving the search experience in Lucene. This is a principal software engineering role that entails using your vast knowledge in this space in order to define, direct, and build the next generation of Elasticsearch capabilities. This role provides techni\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Elastic"
+      },
+      "created": "2026-12-07T11:09:24Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Principal Software Engineer - Search Infra",
+      "id": "5993502432",
+      "latitude": 30.320233,
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTkzNTAyNDMyIn0.N9pKirraq5VnAEYt9VeHM1eEmPrNyCdyuP80LsWwN5o",
+      "contract_time": "full_time",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502432?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=143F062D15A00E37DEAE033D9EA211AF161881F6",
+      "salary_max": 164913.6,
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_min": 164913.6,
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5983861164",
+    "title": "Senior Principal Software Engineer, Ruby",
+    "company": "Procore",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 223762.23,
+    "salary_max": 223762.23,
+    "salary_is_predicted": "1",
+    "created": "2026-11-30T22:48:25Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5983861164?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=0E915A38469B2F13FCC57070AB52C9D2EE30B7DF",
+    "raw": {
+      "longitude": -97.865683,
+      "company": {
+        "display_name": "Procore",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "We\u2019re looking for a Senior Principal Software Engineer to join Procore\u2019s Workflows team. In this role, you\u2019ll have the unique opportunity to drive the next generation of construction platform initiatives in a global SaaS infrastructure. You\u2019ll work with our dedicated and talented team spanning Engineering, Product Management, UX and Architects to create and scale the next generation Procore experience on our web platform. You\u2019ll bring your deep experience in Web, Backend, UI/UX, Micro Front-end\u2026",
+      "title": "Senior Principal Software Engineer, Ruby",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-11-30T22:48:25Z",
+      "id": "5983861164",
+      "contract_time": "full_time",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4Mzg2MTE2NCIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.ii5rBRDCZlQIAnbLOSiLe30O-e5i6cvkyjIMJOCLDr8",
+      "latitude": 30.320233,
+      "redirect_url": "https://www.adzuna.com/land/ad/5983861164?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=0E915A38469B2F13FCC57070AB52C9D2EE30B7DF",
+      "salary_min": 223762.23,
+      "category": {
+        "label": "Engineering Jobs",
+        "tag": "engineering-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 223762.23,
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5983862005",
+    "title": "Senior Software Engineer, AI Platform",
+    "company": "Procore",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 202331.12,
+    "salary_max": 202331.12,
+    "salary_is_predicted": "1",
+    "created": "2026-11-30T22:49:39Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5983862005?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C275CC30AA5BAD6F0F8A3EC4C749C433DE1E0F87",
+    "raw": {
+      "description": "Procore Technologies is the leading technology partner for every stage of construction. We empower construction teams to drive efficiency and mitigate risk through actionable AI & data-driven insights. For over 20 years, we have been transforming the industry with purpose-built solutions for construction professionals and we\u2019re looking for talented people to help us build together. We are looking for a Senior Software Engineer to ensure the platform infrastructure powering our AI agents remains\u2026",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Procore"
+      },
+      "longitude": -97.865683,
+      "id": "5983862005",
+      "created": "2026-11-30T22:49:39Z",
+      "title": "Senior Software Engineer, AI Platform",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "redirect_url": "https://www.adzuna.com/land/ad/5983862005?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=C275CC30AA5BAD6F0F8A3EC4C749C433DE1E0F87",
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4Mzg2MjAwNSIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.UhzprbQ-PU4W7a55fKD8I4FM31lmhgSMPSGGsLSQhsU",
+      "latitude": 30.320233,
+      "salary_is_predicted": "1",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 202331.12,
+      "salary_min": 202331.12
+    }
+  },
+  {
+    "id": "5993502929",
+    "title": "Principal Software Engineer - Vector Search",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 126200.05,
+    "salary_max": 126200.05,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:09:40Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502929?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=CFC48408EA3402BB00CE815EBE30832C75976575",
+    "raw": {
+      "salary_is_predicted": "1",
+      "salary_min": 126200.05,
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 126200.05,
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502929?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=CFC48408EA3402BB00CE815EBE30832C75976575",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTkzNTAyOTI5In0.SLJdLkXRFA9hYsQ_QhFM7B1lnAI5UvqWhH04LKaGSfA",
+      "latitude": 30.320233,
+      "id": "5993502929",
+      "title": "Principal Software Engineer - Vector Search",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-07T11:09:40Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Elastic"
+      },
+      "description": "Were looking for a Principal Software Engineer to join the Elasticsearch - Search team. This globally-distributed team of expert engineers focuses on delivering a robust and feature-rich search experience, including contributing to improving the search experience in Lucene. This is a principal software engineering role that focuses on enhancing the vector similarity search functionality within Elasticsearch, covering the design and implementation of new vector search features, enhancements to e\u2026",
+      "longitude": -97.865683
+    }
+  },
+  {
+    "id": "5983861431",
+    "title": "Principal Software Engineer - Infrastructure Platform",
+    "company": "Procore",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 222582.08,
+    "salary_max": 222582.08,
+    "salary_is_predicted": "1",
+    "created": "2026-11-30T22:48:48Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5983861431?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=526FDBD496880D831B4C5DF210C01FD9B3377E0A",
+    "raw": {
+      "description": "We are looking for a Principal Software Engineer to join Procore\u2019s Government Engineering team as the technical lead for how our FedRAMP platform is provisioned, organized, and governed. This is a hands-on architecture and engineering role: you will set the direction for infrastructure as code across the authorization boundary, build the provisioning systems that stamp out compliant accounts, environments, and clusters, and write the software that makes that infrastructure self-service, auditab\u2026",
+      "company": {
+        "display_name": "Procore",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "longitude": -97.865683,
+      "id": "5983861431",
+      "created": "2026-11-30T22:48:48Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Principal Software Engineer - Infrastructure Platform",
+      "redirect_url": "https://www.adzuna.com/land/ad/5983861431?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=526FDBD496880D831B4C5DF210C01FD9B3377E0A",
+      "latitude": 30.320233,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTgzODYxNDMxIn0.FyxAlnsFgim6FcG7R3bgOQbBJ6yMzoQY_WMsKX-vwlo",
+      "salary_is_predicted": "1",
+      "salary_max": 222582.08,
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_min": 222582.08
+    }
+  },
+  {
+    "id": "5993502952",
+    "title": "Senior Software Engineer - Performance Tuning",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 162679.22,
+    "salary_max": 162679.22,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:09:41Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502952?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=93D269F7C53DA35572CB8DA0CDD24A277DA78FBB",
+    "raw": {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Senior Software Engineer - Performance Tuning",
+      "created": "2026-12-07T11:09:41Z",
+      "id": "5993502952",
+      "longitude": -97.865683,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Elastic"
+      },
+      "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale \u2014 unleashing the potential of businesses and people. The Elastic Search AI Platform, used by more than 50% of the Fortune 500, brings together the precision of search and the intelligence of AI to enable everyone to accelerate the results that matter. By taking advantage of all structured and unstructured data \u2014 securing and protecting private information more effectively \u2026",
+      "salary_min": 162679.22,
+      "salary_max": 162679.22,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "salary_is_predicted": "1",
+      "latitude": 30.320233,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTkzNTAyOTUyIn0.dd15Y7GlnfGBa6VFY7m1nQRTLwURqVYIuJfFpIZRCAI",
+      "contract_time": "full_time",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502952?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=93D269F7C53DA35572CB8DA0CDD24A277DA78FBB"
+    }
+  },
+  {
+    "id": "5993502930",
+    "title": "Principal Software Engineer - Performance Tuning",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 193661.53,
+    "salary_max": 193661.53,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:09:40Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502930?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=A1E9C53351C9B56FA4BD63F782B1AAED74743185",
+    "raw": {
+      "salary_is_predicted": "1",
+      "salary_max": 193661.53,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "salary_min": 193661.53,
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502930?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=A1E9C53351C9B56FA4BD63F782B1AAED74743185",
+      "latitude": 30.320233,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTkzNTAyOTMwIn0.6oQDfzJ6-Hz8LoH517lQXQb3VEFur3EtGa8fK_k1WUI",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "contract_time": "full_time",
+      "id": "5993502930",
+      "created": "2026-12-07T11:09:40Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Principal Software Engineer - Performance Tuning",
+      "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale \u2014 unleashing the potential of businesses and people. The Elastic Search AI Platform, used by more than 50% of the Fortune 500, brings together the precision of search and the intelligence of AI to enable everyone to accelerate the results that matter. By taking advantage of all structured and unstructured data \u2014 securing and protecting private information more effectively \u2026",
+      "company": {
+        "display_name": "Elastic",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "longitude": -97.865683
+    }
+  },
+  {
+    "id": "5993502129",
+    "title": "Principal Software Engineer - Storage Engine",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 176047.38,
+    "salary_max": 176047.38,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:08:42Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502129?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=354CB57DB135CD2BED195115F74160853AF67241",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502129?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=354CB57DB135CD2BED195115F74160853AF67241",
+      "contract_time": "full_time",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MzUwMjEyOSIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.vtR1gFt8R_iHNmmjZtdr37254dEuL4DAiMthhapv7r4",
+      "latitude": 30.320233,
+      "salary_is_predicted": "1",
+      "salary_min": 176047.38,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "salary_max": 176047.38,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Elastic"
+      },
+      "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale \u2014 unleashing the potential of businesses and people. The Elastic Search AI Platform, used by more than 50% of the Fortune 500, brings together the precision of search and the intelligence of AI to enable everyone to accelerate the results that matter. By taking advantage of all structured and unstructured data \u2014 securing and protecting private information more effectively \u2026",
+      "longitude": -97.865683,
+      "id": "5993502129",
+      "title": "Principal Software Engineer - Storage Engine",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-07T11:08:42Z"
+    }
+  },
+  {
+    "id": "5993502878",
+    "title": "Senior Software Engineer - Vector Search",
+    "company": "Elastic",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 117713.63,
+    "salary_max": 117713.63,
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T11:09:40Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5993502878?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=4E3022AD0CD6F3F8250A8D6EFB7F10D65D6557B9",
+    "raw": {
+      "latitude": 30.320233,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiRm9paTREXzI4Ukd5QVpUWmVnMnROQSIsImkiOiI1OTkzNTAyODc4In0.et7Hxdurqp_EeyqIZjmXJZxkaoRUkUy0Zk5c6y8dMuc",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "contract_time": "full_time",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993502878?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=4E3022AD0CD6F3F8250A8D6EFB7F10D65D6557B9",
+      "salary_min": 117713.63,
+      "salary_max": 117713.63,
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_is_predicted": "1",
+      "longitude": -97.865683,
+      "company": {
+        "display_name": "Elastic",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "description": "Elastic, the Search AI Company, enables everyone to find the answers they need in real time, using all their data, at scale \u2014 unleashing the potential of businesses and people. The Elastic Search AI Platform, used by more than 50% of the Fortune 500, brings together the precision of search and the intelligence of AI to enable everyone to accelerate the results that matter. By taking advantage of all structured and unstructured data \u2014 securing and protecting private information more effectively \u2026",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Senior Software Engineer - Vector Search",
+      "created": "2026-12-07T11:09:40Z",
+      "id": "5993502878"
+    }
+  },
+  {
+    "id": "5988076392",
+    "title": "C++ Software Engineer- Global Market Maker",
+    "company": "Oxford Knight",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 219693.31,
+    "salary_max": 219693.31,
+    "salary_is_predicted": "1",
+    "created": "2026-12-03T08:30:41Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5988076392?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=A47EFB34E7079FFAE32AF0BA36331256885018D6",
+    "raw": {
+      "title": "C++ Software Engineer- Global Market Maker",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-03T08:30:41Z",
+      "id": "5988076392",
+      "longitude": -97.865683,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oxford Knight"
+      },
+      "description": "Salary Range: Up to $200k base  bonus Locations: New York City, Chicago or Austin My client is a tech-focused market-maker with groundbreaking success in the high frequency trading space, looking to hire Software Engineers for their HFT team focused on designing, improving and executing fully automated trading strategies using machine learning. In this role, you'll own complex technical projects and help shape the direction of the trading infrastructure. As a software engineer at this firm, you\u2026",
+      "salary_min": 219693.31,
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "salary_max": 219693.31,
+      "salary_is_predicted": "1",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "contract_time": "full_time",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4ODA3NjM5MiIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.Ivpc7CCL9tlNhNAjOfL_EJ-zxJqoZU7AVPenuciGvPI",
+      "latitude": 30.320233,
+      "redirect_url": "https://www.adzuna.com/land/ad/5988076392?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=A47EFB34E7079FFAE32AF0BA36331256885018D6"
+    }
+  },
+  {
+    "id": "5998555187",
+    "title": "Senior Integration Software Engineer",
+    "company": "Apex Systems",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 126806.4,
+    "salary_max": 126806.4,
+    "salary_is_predicted": "1",
+    "created": "2026-12-10T17:42:35Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5998555187?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=744AA0AD3B85667B5DBBE1204EB198EB71ECD8BF",
+    "raw": {
+      "id": "5998555187",
+      "salary_is_predicted": "1",
+      "salary_max": 126806.4,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "created": "2026-12-10T17:42:35Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 126806.4,
+      "title": "Senior Integration Software Engineer",
+      "description": "Job: 3052534 Job Description: Senior Integration Software Engineer Location: Temple, TX or Austin, TX (Hybrid) Schedule: Hybrid, minimum 3 days onsite About the Role We are seeking a highly skilled Senior Integration Software Engineer to help design, build, and scale our cloud-native Enterprise Integration Hub (EIH) on Google Cloud Platform (Google Cloud Platform) . The EIH serves as the foundation for real-time, event-driven integration across enterprise applications and supports critical supp\u2026",
+      "redirect_url": "https://www.adzuna.com/land/ad/5998555187?se=Foii4D_28RGyAZTZeg2tNA&utm_medium=api&utm_source=922dc851&v=744AA0AD3B85667B5DBBE1204EB198EB71ECD8BF",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Apex Systems"
+      },
+      "longitude": -97.865683,
+      "latitude": 30.320233,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "display_name": "Bee Cave, Travis County"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODU1NTE4NyIsInMiOiJGb2lpNERfMjhSR3lBWlRaZWcydE5BIn0.smPrkK8ntIYF4JsoR_svZ7oAYcafMRAmiS0tvGWWT2Q"
+    }
+  },
+  {
+    "id": "6000390895",
+    "title": "Software Developer 3",
+    "company": "Oracle Corporation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 153435.61,
+    "salary_max": 153435.61,
+    "salary_is_predicted": "1",
+    "created": "2026-12-11T19:42:17Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/6000390895?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=E69EB4DE40DF8ABD1C7D8586F97FF66826FB2321",
+    "raw": {
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/6000390895?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=E69EB4DE40DF8ABD1C7D8586F97FF66826FB2321",
+      "company": {
+        "display_name": "Oracle Corporation",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "1",
+      "latitude": 30.320233,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_max": 153435.61,
+      "title": "Software Developer 3",
+      "created": "2026-12-11T19:42:17Z",
+      "salary_min": 153435.61,
+      "longitude": -97.865683,
+      "description": "Job Description Entity: Oracle America, Inc. Job Duties: Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.32633) E\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMDM5MDg5NSIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.WTZIuo9pXajQHE7ryYUD5T9iq-XwqPSNBDN1QA18_SA",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "6000390895"
+    }
+  },
+  {
+    "id": "6000755865",
+    "title": "Software Developer 2",
+    "company": "Oracle Corporation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 187395.02,
+    "salary_max": 187395.02,
+    "salary_is_predicted": "1",
+    "created": "2026-12-12T01:46:37Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/6000755865?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=9D29491748BDC871D76844ABB1CE234CB380871B",
+    "raw": {
+      "longitude": -97.865683,
+      "salary_min": 187395.02,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMDc1NTg2NSIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.YHidBD-TankWnk6fQZsxlSYrR5Hi4iUgA-903MzS61o",
+      "description": "Job Description Entity: Oracle America, Inc. Job Duties: Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.31800) E\u2026",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "6000755865",
+      "company": {
+        "display_name": "Oracle Corporation",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/6000755865?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=9D29491748BDC871D76844ABB1CE234CB380871B",
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.320233,
+      "salary_max": 187395.02,
+      "title": "Software Developer 2",
+      "created": "2026-12-12T01:46:37Z",
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5998727977",
+    "title": "Senior Software Developer",
+    "company": "Oracle Corporation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 136110.5,
+    "salary_max": 136110.5,
+    "salary_is_predicted": "1",
+    "created": "2026-12-10T19:39:59Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5998727977?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=D67CC8ED93A8DCA9F58AC234A2D9646715F638A7",
+    "raw": {
+      "salary_min": 136110.5,
+      "longitude": -97.865683,
+      "description": "Job Description Oracle's Cloud Infrastructure team is building new Infrastructure-as-a-Service technologies that operate at high scale in a broadly distributed multi-tenant cloud environment. Our customers run their businesses on our cloud, and our mission is to provide them with best-in-class compute, storage, networking, database, security, and an ever-expanding set of foundational cloud-based services. We're looking for hands-on engineers with expertise and passion in solving difficult probl\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODcyNzk3NyIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.28Oc2kPFWMwT0n9vo97VRq-8Hb20eh4JF1ebUxnwZf4",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "5998727977",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5998727977?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=D67CC8ED93A8DCA9F58AC234A2D9646715F638A7",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oracle Corporation"
+      },
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.320233,
+      "salary_max": 136110.5,
+      "title": "Senior Software Developer",
+      "created": "2026-12-10T19:39:59Z"
+    }
+  },
+  {
+    "id": "5995042698",
+    "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+    "company": "DataAnnotation",
+    "location": "Austin, Travis County",
+    "salary_min": 82916.09,
+    "salary_max": 82916.09,
+    "salary_is_predicted": "1",
+    "created": "2026-12-08T17:52:53Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5995042698?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=8E6ACE9F92C7F95BEF4851403EB33DDA2C1C4E32",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/land/ad/5995042698?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=8E6ACE9F92C7F95BEF4851403EB33DDA2C1C4E32",
+      "location": {
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "company": {
+        "display_name": "DataAnnotation",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "1",
+      "created": "2026-12-08T17:52:53Z",
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "salary_max": 82916.09,
+      "latitude": 30.272921,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 82916.09,
+      "longitude": -97.744386,
+      "id": "5995042698",
+      "category": {
+        "tag": "part-time-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "Part time Jobs"
+      },
+      "description": "Job Description About the Role: \\n We are looking for existing software engineers and developers to help advance AI development. As a member of DataAnnotation's Software Engineering team, you'll be part of a growing community of over 100,000 professionals, including front-end, back-end, full-stack, machine learning, DevOps, and other software engineers who are driving real-world impact in AI development. \\n Our platform offers an engaging blend of flexibility and challenge. You'll work closely \u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTk1MDQyNjk4In0.MbfEx_yQUmwefbZJxq5SMhKjz9z2NW7xamD0MU26heI"
+    }
+  },
+  {
+    "id": "5970617214",
+    "title": "Wireless Software Developer",
+    "company": "Cinntra Inc",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 115238.3,
+    "salary_max": 115238.3,
+    "salary_is_predicted": "1",
+    "created": "2026-11-18T12:24:45Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5970617214?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=83D42A3AD8D2E51A35A14F478FB4EE23DFF084A0",
+    "raw": {
+      "longitude": -97.865683,
+      "salary_min": 115238.3,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTcwNjE3MjE0In0.yjzYwqM-PGB35-RpZEgEWAfWJyGO7gqjs38RLazOS1Y",
+      "description": "Job title:Wireless Software Developer Locations: Austin TX, Cupertino CA, San Diego CA, Los Angeles CA, Redmond WA. What You'll Do Design, develop, and enhance software features within wireless communication systems and protocol stacks. \u2022 Develop production-quality software in C/C++ and Python for Linux-based environments. \u2022 Analyze and debug complex issues across Layer 1 (PHY), Layer 2 (MAC/RLC/PDCP), and Layer 3 (RRC/NAS) protocols. \u2022 Investigate and troubleshoot issues across the full protoc\u2026",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "id": "5970617214",
+      "company": {
+        "display_name": "Cinntra Inc",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5970617214?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=83D42A3AD8D2E51A35A14F478FB4EE23DFF084A0",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.320233,
+      "title": "Wireless Software Developer",
+      "created": "2026-11-18T12:24:45Z",
+      "salary_max": 115238.3,
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5978996928",
+    "title": "SDET- Software Developer Engineer Test - Mid-Level",
+    "company": "Judge Group, Inc.",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 144826.16,
+    "salary_max": 144826.16,
+    "salary_is_predicted": "1",
+    "created": "2026-11-25T22:25:02Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5978996928?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=0CACCF685E3C3DAEDCA8AC0F1ED1638FC249CB21",
+    "raw": {
+      "id": "5978996928",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "description": "Location: Austin, TX Salary: $40.00 USD Hourly - $45.00 USD Hourly Description: Software Development Engineer in Test (SDET) - Mid-Level Location: Austin, TX (Primary) or Southlake, TX (Secondary) - Hybrid (4 days on-site, 1 day remote) Engagement Type: (6 Months Contract with Potential for Permanent Conversion) About the Role We are seeking a mid-level Software Development Engineer in Test (SDET) to join a dynamic engineering organization within a leading financial services firm. In this role,\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTc4OTk2OTI4In0.oQUu0BUh83H-5M1V2U2JysjIqo8cFZe2_-yw3olGass",
+      "salary_min": 144826.16,
+      "longitude": -97.865683,
+      "salary_is_predicted": "1",
+      "title": "SDET- Software Developer Engineer Test - Mid-Level",
+      "created": "2026-11-25T22:25:02Z",
+      "salary_max": 144826.16,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.320233,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5978996928?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=0CACCF685E3C3DAEDCA8AC0F1ED1638FC249CB21",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Judge Group, Inc."
+      }
+    }
+  },
+  {
+    "id": "5981041986",
+    "title": "Software Developer",
+    "company": "Experis",
+    "location": "Austin, Travis County",
+    "salary_min": 123040.2,
+    "salary_max": 123040.2,
+    "salary_is_predicted": "1",
+    "created": "2026-11-27T14:20:52Z",
+    "redirect_url": "https://www.adzuna.com/details/5981041986?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "latitude": 30.272921,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Software Developer",
+      "salary_max": 123040.2,
+      "created": "2026-11-27T14:20:52Z",
+      "salary_is_predicted": "1",
+      "company": {
+        "display_name": "Experis",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/details/5981041986?utm_medium=api&utm_source=922dc851",
+      "description": "Job-ID: 416884 Sector: Technology and IT Location: Austin, TX Contract: Contract Posted: 2026-11-04 Deadline: 0001-01-01 Our client, semiconductor and automation technology teams are seeking a Software Developer to join their organization. As a Software Developer, you will be part of the engineering organization supporting automation platform development and scalable web services. The ideal candidate will have strong problem-solving skills, a quality-first mindset, and the ability to collaborat\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MTA0MTk4NiIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.vM86wjwDa7Bft2ead9DcWRmMkaTDf3Iio0b6jxupQRk",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "5981041986",
+      "longitude": -97.744386,
+      "salary_min": 123040.2
+    }
+  },
+  {
+    "id": "5974703648",
+    "title": "Software Developer",
+    "company": "Goodwill Industries of Central Texas",
+    "location": "Dessau, Travis County",
+    "salary_min": 84526.23,
+    "salary_max": 84526.23,
+    "salary_is_predicted": "1",
+    "created": "2026-11-22T00:59:37Z",
+    "redirect_url": "https://www.adzuna.com/details/5974703648?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_min": 84526.23,
+      "longitude": -97.675598,
+      "id": "5974703648",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NDcwMzY0OCIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.-brcVDCadKRfEN25u9WkndCg1fC_1F1bgPQNNIt-974",
+      "description": "Goodwill Central Texas is seeking a Software Developer to build and support software solutions that improve business processes and connect enterprise applications, cloud services, databases, and third-party platforms. The role combines application development with system integration, automation, and secure data exchange. Early priorities will include building APIs and integrations that connect enterprise systems and make source data available in agreed staging locations, which may include Micro\u2026",
+      "location": {
+        "display_name": "Dessau, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/details/5974703648?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Goodwill Industries of Central Texas"
+      },
+      "salary_is_predicted": "1",
+      "title": "Software Developer",
+      "salary_max": 84526.23,
+      "created": "2026-11-22T00:59:37Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.373087
+    }
+  },
+  {
+    "id": "5989598975",
+    "title": "Software Developer",
+    "company": "Craftbridge Digital",
+    "location": "Balcones, Travis County",
+    "salary_min": 115914.52,
+    "salary_max": 115914.52,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T08:15:15Z",
+    "redirect_url": "https://www.adzuna.com/details/5989598975?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.3972,
+      "redirect_url": "https://www.adzuna.com/details/5989598975?utm_medium=api&utm_source=922dc851",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTU5ODk3NSIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.2Nypvru1L3XE27ooWuc9LavJHVy-EsK5yzsGipcWmDk",
+      "description": "Craftbridge Digital builds web apps, API integrations and automation scripts for businesses, and keeps their older software running. We're based in Austin. We're hiring a Software Developer. Full-time, remote from anywhere in the United States. A typical ticket: a client's order form has to push data into their accounting system, and nobody wrote down how the old sync worked. You read the code that's there, write the new piece, test it against a copy of their data and ship it with a short note \u2026",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs",
+        "label": "IT Jobs"
+      },
+      "salary_min": 115914.52,
+      "salary_max": 115914.52,
+      "created": "2026-12-04T08:15:15Z",
+      "title": "Software Developer",
+      "salary_is_predicted": "1",
+      "company": {
+        "display_name": "Craftbridge Digital",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "contract_type": "permanent",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Balcones"
+        ],
+        "display_name": "Balcones, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "contract_time": "full_time",
+      "id": "5989598975",
+      "longitude": -97.75176
+    }
+  },
+  {
+    "id": "5998729150",
+    "title": "Senior VoIP Software Developer / Real-Time Communications Engineer",
+    "company": "Systems Integration Solutions, Inc.",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 99406.36,
+    "salary_max": 99406.36,
+    "salary_is_predicted": "1",
+    "created": "2026-12-10T19:42:27Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5998729150?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=EF1D208AB129F7FBEB8E7687B10BE8231D8E660B",
+    "raw": {
+      "longitude": -97.865683,
+      "salary_min": 99406.36,
+      "id": "5998729150",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODcyOTE1MCIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.rn4d8fYV1zlH6i3Jku5Qz7QIGRN9yOx_uKsuLDj3ERM",
+      "description": "Senior VoIP Software Developer / Real-Time Communications Engineer Location: Austin, TX Job Type: Contract Experience: 8 Years (Preferred) Job Summary We are seeking an experienced VoIP Software Developer / Real-Time Communications Engineer with strong hands-on experience designing, developing, and building real-time voice and communication solutions. The ideal candidate will have deep technical expertise in VoIP signaling and media protocols, including SIP, SDP, RTP, SRTP, and DTLS-SRTP. This \u2026",
+      "company": {
+        "display_name": "Systems Integration Solutions, Inc.",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5998729150?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=EF1D208AB129F7FBEB8E7687B10BE8231D8E660B",
+      "created": "2026-12-10T19:42:27Z",
+      "title": "Senior VoIP Software Developer / Real-Time Communications Engineer",
+      "salary_max": 99406.36,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.320233,
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5996877486",
+    "title": "Software Developer 2",
+    "company": "My3Tech",
+    "location": "Dessau, Travis County",
+    "salary_min": 112127.06,
+    "salary_max": 112127.06,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T23:11:29Z",
+    "redirect_url": "https://www.adzuna.com/details/5996877486?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "location": {
+        "display_name": "Dessau, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/details/5996877486?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "My3Tech"
+      },
+      "salary_is_predicted": "1",
+      "latitude": 30.373087,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-09T23:11:29Z",
+      "title": "Software Developer 2",
+      "salary_max": 112127.06,
+      "salary_min": 112127.06,
+      "longitude": -97.675598,
+      "description": "Role: TJJD (TJJD64426120326IT) Software Developer 2 Location: Austin, Texas - ONSITE Type: C2C/W2 Duration: 6 Months Client: State of Texas About My3Tech: My3Tech is a CMMI Level 3, ISO 27001:2022, ISO 9001:2015 and SOC 2 Type II certified IT solutions and services firm with 16 years of experience empowering 25 state governments and commercial clients through precision engineering and advanced technology ecosystems. Operating as a direct system integrator and staffing partner, we support missio\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5Njg3NzQ4NiIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.0SIzdrPZLQbgVQBfeIRiD88V31xEf48-Rt198b2GN2c",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "id": "5996877486"
+    }
+  },
+  {
+    "id": "5978172437",
+    "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+    "company": "DataAnnotation",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 84481.5,
+    "salary_max": 84481.5,
+    "salary_is_predicted": "1",
+    "created": "2026-11-25T04:30:26Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5978172437?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=DB4834AE933A4E61073644BC8F5D8E5BD96F16B7",
+    "raw": {
+      "created": "2026-11-25T04:30:26Z",
+      "salary_max": 84481.5,
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "salary_is_predicted": "1",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "DataAnnotation"
+      },
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ]
+      },
+      "id": "5978172437",
+      "contract_time": "part_time",
+      "longitude": -97.865683,
+      "latitude": 30.320233,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "redirect_url": "https://www.adzuna.com/land/ad/5978172437?se=Xssz4j_28RGVaPsbtcbRyw&utm_medium=api&utm_source=922dc851&v=DB4834AE933A4E61073644BC8F5D8E5BD96F16B7",
+      "category": {
+        "tag": "part-time-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "Part time Jobs"
+      },
+      "description": "Job Description About the Role: \\n We are looking for existing software engineers and developers to help advance AI development. As a member of DataAnnotation's Software Engineering team, you'll be part of a growing community of over 100,000 professionals, including front-end, back-end, full-stack, machine learning, DevOps, and other software engineers who are driving real-world impact in AI development. \\n Our platform offers an engaging blend of flexibility and challenge. You'll work closely \u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3ODE3MjQzNyIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.Ol_MeZFwag5nMNajllOShqEBxcb46TqI0iBVz4-rkIc",
+      "salary_min": 84481.5
+    }
+  },
+  {
+    "id": "5995890529",
+    "title": "Software Developer 3",
+    "company": "Oracle",
+    "location": "Austin, Travis County",
+    "salary_min": 156344,
+    "salary_max": 178999,
+    "salary_is_predicted": "0",
+    "created": "2026-12-09T07:19:41Z",
+    "redirect_url": "https://www.adzuna.com/details/5995890529?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "latitude": 30.272921,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "redirect_url": "https://www.adzuna.com/details/5995890529?utm_medium=api&utm_source=922dc851",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTk1ODkwNTI5In0.fgE-UTaP1QXQHwAOq7yX5vipCJnnwNfSISL61oi43iY",
+      "description": "Description Entity: Oracle America, Inc. Job Duties: Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.37473) Emplo\u2026",
+      "salary_min": 156344,
+      "salary_max": 178999,
+      "created": "2026-12-09T07:19:41Z",
+      "title": "Software Developer 3",
+      "salary_is_predicted": "0",
+      "company": {
+        "display_name": "Oracle",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "id": "5995890529",
+      "contract_time": "full_time",
+      "longitude": -97.744386
+    }
+  },
+  {
+    "id": "5997194182",
+    "title": "Software Developer 2",
+    "company": "Oracle",
+    "location": "Austin, Travis County",
+    "salary_min": 153086.86,
+    "salary_max": 153086.86,
+    "salary_is_predicted": "1",
+    "created": "2026-12-10T03:10:39Z",
+    "redirect_url": "https://www.adzuna.com/details/5997194182?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "longitude": -97.744386,
+      "contract_time": "full_time",
+      "id": "5997194182",
+      "location": {
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "company": {
+        "display_name": "Oracle",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "1",
+      "title": "Software Developer 2",
+      "salary_max": 153086.86,
+      "created": "2026-12-10T03:10:39Z",
+      "salary_min": 153086.86,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NzE5NDE4MiIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.DRFpR_b_hHllocJvlfIgugVUKn9J9quEKzWZtuQ9q6o",
+      "description": "Description Entity : Oracle America, Inc. Job Duties : Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.37248) Emp\u2026",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5997194182?utm_medium=api&utm_source=922dc851",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "latitude": 30.272921
+    }
+  },
+  {
+    "id": "5996261222",
+    "title": "Software Developer 2",
+    "company": "Oracle",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 169626,
+    "salary_max": 169626,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:50:58Z",
+    "redirect_url": "https://www.adzuna.com/details/5996261222?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_min": 169626,
+      "longitude": -97.764294,
+      "id": "5996261222",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "description": "Job Description Entity : Oracle America, Inc. Job Duties : Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.37248)\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI2MTIyMiIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.1XYFn4HY8cJIKNUKui1rKNN7NOQcS_PnoJJXG6qDQyY",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "display_name": "Tarrytown, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5996261222?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oracle"
+      },
+      "salary_is_predicted": "1",
+      "salary_max": 169626,
+      "title": "Software Developer 2",
+      "created": "2026-12-09T11:50:58Z",
+      "latitude": 30.291229,
+      "__CLASS__": "Adzuna::API::Response::Job"
+    }
+  },
+  {
+    "id": "5999928581",
+    "title": "Software Developer 3",
+    "company": "Oracle",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 170836.44,
+    "salary_max": 170836.44,
+    "salary_is_predicted": "1",
+    "created": "2026-12-11T11:53:37Z",
+    "redirect_url": "https://www.adzuna.com/details/5999928581?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5999928581?utm_medium=api&utm_source=922dc851",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ]
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Oracle"
+      },
+      "salary_is_predicted": "1",
+      "salary_max": 170836.44,
+      "title": "Software Developer 3",
+      "created": "2026-12-11T11:53:37Z",
+      "latitude": 30.291229,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 170836.44,
+      "longitude": -97.764294,
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "id": "5999928581",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTk5OTI4NTgxIn0.y7Ly8NeyrvuRZVwslcFAVD5-tShAtNIjoWvExtHcELU",
+      "description": "Job Description Entity: Oracle America, Inc. Job Duties: Design, develop, troubleshoot and/or test/QA software. As a member of the software engineering division, apply knowledge of software architecture to perform tasks associated with developing, debugging, or designing software applications or operating systems according to provided design specifications. Build enhancements within an existing software architecture and/or suggest improvements to the architecture. May telecommute. (385.32633) E\u2026"
+    }
+  },
+  {
+    "id": "5997432173",
+    "title": "Senior Software Developer",
+    "company": "Oracle",
+    "location": "Austin, Travis County",
+    "salary_min": 79800,
+    "salary_max": 178100,
+    "salary_is_predicted": "0",
+    "created": "2026-12-10T05:52:04Z",
+    "redirect_url": "https://www.adzuna.com/details/5997432173?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_max": 178100,
+      "created": "2026-12-10T05:52:04Z",
+      "title": "Senior Software Developer",
+      "salary_is_predicted": "0",
+      "company": {
+        "display_name": "Oracle",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "id": "5997432173",
+      "contract_time": "full_time",
+      "longitude": -97.744386,
+      "latitude": 30.272921,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "redirect_url": "https://www.adzuna.com/details/5997432173?utm_medium=api&utm_source=922dc851",
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NzQzMjE3MyIsInMiOiJYc3N6NGpfMjhSR1ZhUHNidGNiUnl3In0.Pp9dlGi9oEcbmf3hq-V36I7aXzsWIagbP7xm5KFwCl4",
+      "description": "Description Oracle\u2019s Cloud Infrastructure team is building new Infrastructure-as-a-Service technologies that operate at high scale in a broadly distributed multi-tenant cloud environment. Our customers run their businesses on our cloud, and our mission is to provide them with best-in-class compute, storage, networking, database, security, and an ever-expanding set of foundational cloud-based services. We\u2019re looking for hands-on engineers with expertise and passion in solving difficult problems \u2026",
+      "salary_min": 79800
+    }
+  },
+  {
+    "id": "5998116810",
+    "title": "Senior Software Developer",
+    "company": "Oracle",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 153915.88,
+    "salary_max": 153915.88,
+    "salary_is_predicted": "1",
+    "created": "2026-12-10T11:51:06Z",
+    "redirect_url": "https://www.adzuna.com/details/5998116810?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ]
+      },
+      "redirect_url": "https://www.adzuna.com/details/5998116810?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "display_name": "Oracle",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "salary_is_predicted": "1",
+      "salary_max": 153915.88,
+      "title": "Senior Software Developer",
+      "created": "2026-12-10T11:51:06Z",
+      "latitude": 30.291229,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_min": 153915.88,
+      "longitude": -97.764294,
+      "id": "5998116810",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "description": "Job Description Oracle's Cloud Infrastructure team is building new Infrastructure-as-a-Service technologies that operate at high scale in a broadly distributed multi-tenant cloud environment. Our customers run their businesses on our cloud, and our mission is to provide them with best-in-class compute, storage, networking, database, security, and an ever-expanding set of foundational cloud-based services. We're looking for hands-on engineers with expertise and passion in solving difficult probl\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiWHNzejRqXzI4UkdWYVBzYnRjYlJ5dyIsImkiOiI1OTk4MTE2ODEwIn0.VDuyBjfUdVij2du9o5miv-8xk1xHO0eoIj55yzcjR90"
+    }
+  },
+  {
+    "id": "6000301951",
+    "title": "Principal Java Full Stack Engineer",
+    "company": "QUANTUM TECHNOLOGIES LLC",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 136938.7,
+    "salary_max": 136938.7,
+    "salary_is_predicted": "1",
+    "created": "2026-12-11T17:45:31Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/6000301951?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=3D0F65888FE918B9307CBB318F003F8105D2810B",
+    "raw": {
+      "salary_max": 136938.7,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.865683,
+      "id": "6000301951",
+      "title": "Principal Java Full Stack Engineer",
+      "salary_is_predicted": "1",
+      "description": "Job Title: Principal Java Full Stack Engineer Location: Austin,TX Duration: 9 Months  Extension Bill Rate: $82/hour Job Type: C2C/1099 Contract Client: To Be Discussed Later Work Authorization: US-Citizen, H-1B, OPT-EAD, GC-EAD Job Description We are seeking a Senior Full Stack Java Engineer / Technical Lead with 8 years of enterprise software engineering experience. The ideal candidate should have strong expertise in Core Java, Spring Boot, microservices, React, SQL, and Oracle, along with han\u2026",
+      "redirect_url": "https://www.adzuna.com/land/ad/6000301951?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=3D0F65888FE918B9307CBB318F003F8105D2810B",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI2MDAwMzAxOTUxIn0.f1xWIIHU24DgqR1XBYwQzEqlp7WpLZo6fcsZLAuJ_AU",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "QUANTUM TECHNOLOGIES LLC"
+      },
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "salary_min": 136938.7,
+      "latitude": 30.320233,
+      "created": "2026-12-11T17:45:31Z"
+    }
+  },
+  {
+    "id": "5967726757",
+    "title": "Full Stack Engineer",
+    "company": "Co-Intelligence Labs",
+    "location": "Austin, Travis County",
+    "salary_min": 108190.84,
+    "salary_max": 108190.84,
+    "salary_is_predicted": "1",
+    "created": "2026-11-16T07:57:34Z",
+    "redirect_url": "https://www.adzuna.com/details/5967726757?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "created": "2026-11-16T07:57:34Z",
+      "redirect_url": "https://www.adzuna.com/details/5967726757?utm_medium=api&utm_source=922dc851",
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5967726757",
+      "salary_min": 108190.84,
+      "location": {
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "latitude": 30.272921,
+      "company": {
+        "display_name": "Co-Intelligence Labs",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTY3NzI2NzU3In0.yjGOY1YkTdx401wjttKJzaXox0Y2hcNVeduWrgVJr1c",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "description": "About Co-Intelligence Labs We're a well-funded AI startup in stealth mode building intelligent platforms that transform healthcare decision-making for seniors. Our mission is to make complex healthcare navigation effortless through AI-powered recommendations and conversational interfaces that are secure, scalable, and accessible to everyone. About the Role As a Fullstack Engineer, you'll own the complete technology stack of our next-generation healthcare recommendation platform. You'll build ev\u2026",
+      "title": "Full Stack Engineer",
+      "contract_time": "full_time",
+      "longitude": -97.744386,
+      "salary_max": 108190.84
+    }
+  },
+  {
+    "id": "5964588260",
+    "title": "Full Stack Engineer",
+    "company": "Hire Tomorrow",
+    "location": "Travis Heights, Travis County",
+    "salary_min": 240652.1,
+    "salary_max": 240652.1,
+    "salary_is_predicted": "1",
+    "created": "2026-11-13T08:39:46Z",
+    "redirect_url": "https://www.adzuna.com/details/5964588260?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_min": 240652.1,
+      "location": {
+        "display_name": "Travis Heights, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Travis Heights"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "latitude": 30.22015,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Hire Tomorrow"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NDU4ODI2MCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.EP6S9AnILenqul76aY3-gBZ5J-4NHVWm0tIXcL9VjJU",
+      "description": "Full-Stack Engineer Location : Austin, TX Job Type: Full-Time/Hybrid Department: Engineering Hire Tomorrow is hiring for a Series A, VC-backed company that grew revenue 2x this year. They help third-party debt collection agencies deliver an exceptional digital, end-to-end self-service experience for their consumers. They are building exceptional, high-performance digital self-service web applications for debt collection agencies and consumers. As a Full-Stack Engineer with strong Front-End expe\u2026",
+      "title": "Full Stack Engineer",
+      "contract_time": "full_time",
+      "salary_max": 240652.1,
+      "longitude": -97.74916,
+      "created": "2026-11-13T08:39:46Z",
+      "redirect_url": "https://www.adzuna.com/details/5964588260?utm_medium=api&utm_source=922dc851",
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5964588260"
+    }
+  },
+  {
+    "id": "5991018647",
+    "title": "Full Stack Engineer",
+    "company": "Sonar",
+    "location": "Austin, Travis County",
+    "salary_min": 124175.74,
+    "salary_max": 124175.74,
+    "salary_is_predicted": "1",
+    "created": "2026-12-05T07:15:24Z",
+    "redirect_url": "https://www.adzuna.com/details/5991018647?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "display_name": "Sonar",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MTAxODY0NyIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.t0N5XuW7r9hmIUtanrnOLnz-BLvrRQXllKx0W7eelmA",
+      "salary_min": 124175.74,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "latitude": 30.272921,
+      "contract_time": "full_time",
+      "longitude": -97.744386,
+      "salary_max": 124175.74,
+      "description": "Who is Sonar? Sonar enables organizations to ship agentic code with confidence. Code creation is abundant, but confidence is scarce. Our core platform, SonarQube, verifies over 750 billion lines of code every day, delivering agentic verification and governance for all code. Trusted by more than 7 million developers and 75% of the Fortune 100, including teams at Nvidia, ServiceNow, Booking.com , Goldman Sachs, AstraZeneca, and Ford Motor Company, Sonar enables organizations to reduce outages, im\u2026",
+      "title": "Full Stack Engineer",
+      "contract_type": "contract",
+      "redirect_url": "https://www.adzuna.com/details/5991018647?utm_medium=api&utm_source=922dc851",
+      "created": "2026-12-05T07:15:24Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5991018647",
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5996249524",
+    "title": "Full Stack Engineer",
+    "company": "Charles Schwab",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 180837.88,
+    "salary_max": 180837.88,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:41:19Z",
+    "redirect_url": "https://www.adzuna.com/details/5996249524?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "longitude": -97.764294,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5996249524",
+      "salary_max": 180837.88,
+      "description": "Your opportunity At Schwab, you're empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us challenge the status quo and transform the finance industry together. We believe in the importance of in-office collaboration and fully intend for the selected candidate for this role to work on site in the specified location(s). Schwab Technology Services enables the future of how clients manage their money by delivering innovative and reliable tech\u2026",
+      "salary_is_predicted": "1",
+      "title": "Full Stack Engineer",
+      "redirect_url": "https://www.adzuna.com/details/5996249524?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Charles Schwab"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI0OTUyNCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.iyp78nemmkHrtSfIUC6z_gsDyRl_UdERC2ZVKnaY0E0",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "salary_min": 180837.88,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "display_name": "Tarrytown, Travis County"
+      },
+      "created": "2026-12-09T11:41:19Z",
+      "latitude": 30.291229
+    }
+  },
+  {
+    "id": "5967656834",
+    "title": "Junior Full Stack Engineer",
+    "company": "Co-Intelligence Labs",
+    "location": "Austin, Travis County",
+    "salary_min": 73528.84,
+    "salary_max": 73528.84,
+    "salary_is_predicted": "1",
+    "created": "2026-11-16T05:46:04Z",
+    "redirect_url": "https://www.adzuna.com/details/5967656834?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "latitude": 30.272921,
+      "salary_min": 73528.84,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Co-Intelligence Labs"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTY3NjU2ODM0In0.6tHrf3X7v3fkdcA0_V0Z-uSnvTwUYZFDr2ijiEIZzjg",
+      "description": "About Co-Intelligence Labs We're a well-funded AI startup in stealth mode building intelligent platforms that transform healthcare decision-making. Our mission is to make complex healthcare navigation effortless through AI-powered recommendations and conversational interfaces that are secure, scalable, and accessible to everyone. About the Role As a Junior Fullstack Engineer, you'll contribute to our next-generation healthcare recommendation platform while learning from experienced engineers. Y\u2026",
+      "title": "Junior Full Stack Engineer",
+      "salary_max": 73528.84,
+      "longitude": -97.744386,
+      "contract_time": "full_time",
+      "created": "2026-11-16T05:46:04Z",
+      "redirect_url": "https://www.adzuna.com/details/5967656834?utm_medium=api&utm_source=922dc851",
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5967656834"
+    }
+  },
+  {
+    "id": "5977119052",
+    "title": ".Net Full-stack Engineer",
+    "company": "ZipStaff",
+    "location": "Austin, Travis County",
+    "salary_min": 83200,
+    "salary_max": 85280,
+    "salary_is_predicted": "0",
+    "created": "2026-11-24T08:02:15Z",
+    "redirect_url": "https://www.adzuna.com/details/5977119052?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "ZipStaff"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTc3MTE5MDUyIn0.Z6QhjutRGFGMgXMrHSiykC14rnWaKWYh6K8i8kIMy70",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "salary_min": 83200,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "latitude": 30.272921,
+      "contract_time": "full_time",
+      "salary_max": 85280,
+      "longitude": -97.744386,
+      "description": "Title: .Net Full-stack Engineer Location: Austin, TX (On-site) Type: Contract, 6 months Overview: ZipStaff is hiring a .Net Full-stack Engineer for our client, a global technology consulting and IT services firm. You'll design, develop, test, and maintain scalable web applications across the stack, from frontend interfaces to backend services and database architecture, working with product managers, UI/UX designers, and cross-functional teams. This is a 6-month on-site contract in Austin, TX. R\u2026",
+      "title": ".Net Full-stack Engineer",
+      "contract_type": "contract",
+      "redirect_url": "https://www.adzuna.com/details/5977119052?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-24T08:02:15Z",
+      "id": "5977119052",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0"
+    }
+  },
+  {
+    "id": "5966080666",
+    "title": "Staff Full-stack Engineer",
+    "company": "Capital One",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 205126.94,
+    "salary_max": 205126.94,
+    "salary_is_predicted": "1",
+    "created": "2026-11-14T11:45:33Z",
+    "redirect_url": "https://www.adzuna.com/details/5966080666?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "display_name": "Capital One",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NjA4MDY2NiIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.Ep28k_7MTu4iOdoDMhYVV2MHzray9-gxp84wbQBc-mc",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5966080666?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-14T11:45:33Z",
+      "latitude": 30.291229,
+      "salary_min": 205126.94,
+      "location": {
+        "display_name": "Tarrytown, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "salary_max": 205126.94,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.764294,
+      "id": "5966080666",
+      "description": "Staff Full-stack Engineer As a Staff Engineer at Capital One, you will be part of a community of technical experts working to define the future of banking in the cloud. You will work alongside our talented team of developers, machine learning experts, product managers and people leaders. Our Staff Engineers are leading experts in their domains, helping devise practical and reusable solutions to complex problems. You will drive innovation at multiple levels, helping optimize business outcomes wh\u2026",
+      "salary_is_predicted": "1",
+      "title": "Staff Full-stack Engineer"
+    }
+  },
+  {
+    "id": "5977323267",
+    "title": "Full Stack Engineer, WhatsApp",
+    "company": "Meta",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 92234.09,
+    "salary_max": 92234.09,
+    "salary_is_predicted": "1",
+    "created": "2026-11-24T11:43:58Z",
+    "redirect_url": "https://www.adzuna.com/details/5977323267?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_min": 92234.09,
+      "location": {
+        "display_name": "Tarrytown, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "created": "2026-11-24T11:43:58Z",
+      "latitude": 30.291229,
+      "redirect_url": "https://www.adzuna.com/details/5977323267?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "display_name": "Meta",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTc3MzIzMjY3In0._ZRTzETDBliNRPbXtH-9Ep5cDT1VwGo7ZDb6LWH3aBc",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "description": "Summary: More than 3 billion people in over 180 countries use WhatsApp to stay in touch. The WhatsApp pillar builds what comes next: new services that make everyday life easier including messaging businesses and payments, new bets across the family of apps, platform and data infrastructure at global scale, privacy-preserving product development, and integrity systems that protect people from scams, compromise and abuse.As a full stack engineer in WhatsApp you will use your resourcefulness and w\u2026",
+      "title": "Full Stack Engineer, WhatsApp",
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5977323267",
+      "longitude": -97.764294,
+      "salary_max": 92234.09
+    }
+  },
+  {
+    "id": "5976263790",
+    "title": "Actimize Full-stack Engineer",
+    "company": "Huntington National Bank",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 229407.25,
+    "salary_max": 229407.25,
+    "salary_is_predicted": "1",
+    "created": "2026-11-23T12:02:38Z",
+    "redirect_url": "https://www.adzuna.com/details/5976263790?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5976263790?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Huntington National Bank"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NjI2Mzc5MCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.yighSI-oDqit1lDsJvjSN2aIMGCdcXphjCt77EkL1Gc",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "salary_min": 229407.25,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "display_name": "Tarrytown, Travis County"
+      },
+      "created": "2026-11-23T12:02:38Z",
+      "latitude": 30.291229,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.764294,
+      "id": "5976263790",
+      "salary_max": 229407.25,
+      "description": "Description This position is an onsite position and available to be filled at any Huntington Corporate office location (see location options on posting) Summary:As a Full-stack Engineer you will work on Anti-Money Laundering/Bank Secrecy Act (AML/BSA) enterprise Fraud software applications - specifically Actimize ActOne with experience in AML-CTR, AML-STAR-INFRA, AML-STAR-FINCEN-SAR, AML-CDD, UDM. Must be an expert in developing applications and services using Java Springboot/Springbatch. Must \u2026",
+      "title": "Actimize Full-stack Engineer",
+      "salary_is_predicted": "1"
+    }
+  },
+  {
+    "id": "5973087451",
+    "title": "AI Full stack Engineer",
+    "company": "Cognizant",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 127926.79,
+    "salary_max": 127926.79,
+    "salary_is_predicted": "1",
+    "created": "2026-11-20T11:44:55Z",
+    "redirect_url": "https://www.adzuna.com/details/5973087451?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.764294,
+      "salary_max": 127926.79,
+      "id": "5973087451",
+      "description": "As a Forward Deployed Engineer , you will make an impact by partnering directly with clients to rapidly design, build, and deploy innovative AI, data, cloud, and digital solutions that deliver measurable business outcomes. You will be a valued member of the Cognizant Consulting team and work collaboratively with clients, business stakeholders, architects, product managers, data scientists, and engineering teams. In this role, you will serve as a trusted technical advisor, helping organizations \u2026",
+      "title": "AI Full stack Engineer",
+      "salary_is_predicted": "1",
+      "company": {
+        "display_name": "Cognizant",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTczMDg3NDUxIn0.25E4JZ_SE3NfiZPx5Xzka6_-7Gx4A2QDeGKni2WkpPY",
+      "redirect_url": "https://www.adzuna.com/details/5973087451?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-20T11:44:55Z",
+      "latitude": 30.291229,
+      "salary_min": 127926.79,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County"
+      }
+    }
+  },
+  {
+    "id": "5991300344",
+    "title": "Mid-level Full Stack Java Engineer",
+    "company": "Charles Schwab",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 96318.91,
+    "salary_max": 96318.91,
+    "salary_is_predicted": "1",
+    "created": "2026-12-05T11:12:23Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5991300344?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=AA58372066E4C85F97059EE63920E0C6F8EC75D3",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/land/ad/5991300344?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=AA58372066E4C85F97059EE63920E0C6F8EC75D3",
+      "created": "2026-12-05T11:12:23Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5991300344",
+      "salary_is_predicted": "1",
+      "company": {
+        "display_name": "Charles Schwab",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MTMwMDM0NCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.rmih2kGTfStlC0jV-Qj4zmNTDVpETyntllB_m8wjypU",
+      "salary_min": 96318.91,
+      "location": {
+        "display_name": "Bee Cave, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "latitude": 30.320233,
+      "contract_time": "full_time",
+      "salary_max": 96318.91,
+      "longitude": -97.865683,
+      "description": "At Schwab, you\u2019re empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us challenge the status quo and transform the finance industry together. As a Java Full Stack Engineer within Advisor Services Technology, you will design, build, test, and support high-performing enterprise applications. You will work closely with engineers, architects, quality partners, operations teams, and business stakeholders to deliver secure, scalable, and relia\u2026",
+      "title": "Mid-level Full Stack Java Engineer"
+    }
+  },
+  {
+    "id": "5995395252",
+    "title": "Full-Stack Engineer w/ AI",
+    "company": "Shree Narayani Networking Solutions Pvt Ltd",
+    "location": "Dessau, Travis County",
+    "salary_min": 166720.9,
+    "salary_max": 166720.9,
+    "salary_is_predicted": "1",
+    "created": "2026-12-08T23:06:55Z",
+    "redirect_url": "https://www.adzuna.com/details/5995395252?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_min": 166720.9,
+      "location": {
+        "display_name": "Dessau, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "created": "2026-12-08T23:06:55Z",
+      "latitude": 30.373087,
+      "redirect_url": "https://www.adzuna.com/details/5995395252?utm_medium=api&utm_source=922dc851",
+      "company": {
+        "display_name": "Shree Narayani Networking Solutions Pvt Ltd",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NTM5NTI1MiIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.rgrFH-wXwVUM-P8BbQamGI_etAhr8VDUFuCGY9a_1LU",
+      "description": "Full-Stack Engineer w/ AI - JC Austin TX - Onsite USC GC 7-8 Years only $55/HR on W2 Ref -$5/hr Our client is seeking an experienced Full Stack Software Engineer - AI to join a growing technology team. This is an excellent opportunity for a strong full-stack developer who is excited about using AI-assisted development tools and building modern applications powered by large language models and emerging AI technologies. What You'll Be Doing Build and enhance full-stack applications using Java and\u2026",
+      "salary_is_predicted": "1",
+      "title": "Full-Stack Engineer w/ AI",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5995395252",
+      "longitude": -97.675598,
+      "salary_max": 166720.9
+    }
+  },
+  {
+    "id": "5979846744",
+    "title": "Full - Stack Engineer 5 (Remote - Eligible)",
+    "company": "Capital One",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 165852.19,
+    "salary_max": 165852.19,
+    "salary_is_predicted": "1",
+    "created": "2026-11-26T11:35:51Z",
+    "redirect_url": "https://www.adzuna.com/details/5979846744?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "longitude": -97.764294,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_max": 165852.19,
+      "id": "5979846744",
+      "description": "Full - Stack Engineer 5 (Remote - Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking a Full-stack Software Engineer who are passionate about leveraging cutting-edge open source frameworks and emerg\u2026",
+      "salary_is_predicted": "1",
+      "title": "Full - Stack Engineer 5 (Remote - Eligible)",
+      "company": {
+        "display_name": "Capital One",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3OTg0Njc0NCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.WSSR_rksX2monnTkvEbL-1aczx34Mw2MUmlSTzgOjxA",
+      "redirect_url": "https://www.adzuna.com/details/5979846744?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-26T11:35:51Z",
+      "latitude": 30.291229,
+      "salary_min": 165852.19,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "display_name": "Tarrytown, Travis County"
+      }
+    }
+  },
+  {
+    "id": "5986462430",
+    "title": "Full-stack Engineer 5 - Shopping (Remote-Eligible)",
+    "company": "Capital One",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 166526.4,
+    "salary_max": 166526.4,
+    "salary_is_predicted": "1",
+    "created": "2026-12-02T11:37:33Z",
+    "redirect_url": "https://www.adzuna.com/details/5986462430?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NjQ2MjQzMCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.ytTxvfzoa4IX5TE5ARf6b0iqX149f7TlFvH-WPRe_OI",
+      "company": {
+        "display_name": "Capital One",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5986462430?utm_medium=api&utm_source=922dc851",
+      "latitude": 30.291229,
+      "created": "2026-12-02T11:37:33Z",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County"
+      },
+      "salary_min": 166526.4,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5986462430",
+      "longitude": -97.764294,
+      "salary_max": 166526.4,
+      "title": "Full-stack Engineer 5 - Shopping (Remote-Eligible)",
+      "salary_is_predicted": "1",
+      "description": "Full-stack Engineer 5 - Shopping (Remote-Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking Full-stack Software Engineers who are passionate about leveraging cutting-edge open source frameworks and\u2026"
+    }
+  },
+  {
+    "id": "5989972318",
+    "title": "Full Stack Software Engineer - AI @ Austin, TX",
+    "company": "VBEST Software Inc",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 104948.49,
+    "salary_max": 104948.49,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T15:15:45Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5989972318?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=0EE534083602471584BA0E3749A6D2D221F8DBAE",
+    "raw": {
+      "title": "Full Stack Software Engineer - AI @ Austin, TX",
+      "salary_is_predicted": "1",
+      "description": "Full Stack Software Engineer - AI Austin TX (Onsite) 12 months to join a growing technology team. This is an excellent opportunity for a strong full-stack developer who is excited about using AI-assisted development tools and building modern applications powered by large language models and emerging AI technologies. What You\u2019ll Be Doing Build and enhance full-stack applications using Java and React . Develop AI-powered features and applications using modern LLMs, APIs, and AI frameworks . Integ\u2026",
+      "id": "5989972318",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.865683,
+      "salary_max": 104948.49,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County"
+      },
+      "salary_min": 104948.49,
+      "latitude": 30.320233,
+      "created": "2026-12-04T15:15:45Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989972318?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=0EE534083602471584BA0E3749A6D2D221F8DBAE",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTg5OTcyMzE4In0.Go8qOdworVHph_1Vp4dr6ZDTZuhmjFZyWdHXmroT6i4",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "VBEST Software Inc"
+      }
+    }
+  },
+  {
+    "id": "5986462558",
+    "title": "Full-stack Engineer 4, Shopping Tech (Remote - Eligible)",
+    "company": "Capital One",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 221214.19,
+    "salary_max": 221214.19,
+    "salary_is_predicted": "1",
+    "created": "2026-12-02T11:37:36Z",
+    "redirect_url": "https://www.adzuna.com/details/5986462558?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "title": "Full-stack Engineer 4, Shopping Tech (Remote - Eligible)",
+      "salary_is_predicted": "1",
+      "description": "Full-stack Engineer 4, Shopping Tech (Remote - Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking Full-stack Software Engineers who are passionate about leveraging cutting-edge open source framewor\u2026",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_max": 221214.19,
+      "longitude": -97.764294,
+      "id": "5986462558",
+      "latitude": 30.291229,
+      "created": "2026-12-02T11:37:36Z",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County"
+      },
+      "salary_min": 221214.19,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NjQ2MjU1OCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.89xAamDosZCgRKjgt3ZWPDNteJGtncN8ms6UZN_n70Q",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Capital One"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5986462558?utm_medium=api&utm_source=922dc851"
+    }
+  },
+  {
+    "id": "5996234539",
+    "title": "Senior Full Stack .NET Engineer, Team Lead Advisor Services Technology",
+    "company": "Charles Schwab",
+    "location": "Bee Cave, Travis County",
+    "salary_min": 125461.68,
+    "salary_max": 125461.68,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:11:36Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5996234539?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=2B096D7D689460EE90E7AC930808FA9C905F96F5",
+    "raw": {
+      "salary_max": 125461.68,
+      "longitude": -97.865683,
+      "contract_time": "full_time",
+      "title": "Senior Full Stack .NET Engineer, Team Lead Advisor Services Technology",
+      "description": "At Schwab, you\u2019re empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us \u201cchallenge the status quo\u201d and transform the finance industry together. Schwab Technology Services enables the future of how clients manage their money by providing innovative and reliable technology products and services as part of our ongoing commitment to democratize access to investing and financial planning. We believe in the importance of in-office collaboratio\u2026",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjIzNDUzOSIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.VJhFEhc8oDxPlIYWEaJUP1Q_DG3v3JjiNVEn8UGhudE",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Charles Schwab"
+      },
+      "latitude": 30.320233,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Bee Cave"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Bee Cave, Travis County"
+      },
+      "salary_min": 125461.68,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5996234539",
+      "salary_is_predicted": "1",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996234539?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=2B096D7D689460EE90E7AC930808FA9C905F96F5",
+      "created": "2026-12-09T11:11:36Z"
+    }
+  },
+  {
+    "id": "5996890207",
+    "title": "Full-Stack Software Engineer",
+    "company": "Shree Narayani Networking Solutions Pvt Ltd",
+    "location": "Dessau, Travis County",
+    "salary_min": 176156.53,
+    "salary_max": 176156.53,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T23:14:02Z",
+    "redirect_url": "https://www.adzuna.com/details/5996890207?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5996890207?utm_medium=api&utm_source=922dc851",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTk2ODkwMjA3In0.eiJuy513oG6IekXZjKoPIZn5yJTvbQlLpaEyj4KM3h8",
+      "company": {
+        "display_name": "Shree Narayani Networking Solutions Pvt Ltd",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ],
+        "display_name": "Dessau, Travis County"
+      },
+      "salary_min": 176156.53,
+      "latitude": 30.373087,
+      "created": "2026-12-09T23:14:02Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.675598,
+      "id": "5996890207",
+      "salary_max": 176156.53,
+      "title": "Full-Stack Software Engineer",
+      "salary_is_predicted": "1",
+      "description": "Full-Stack Software Engineer- Austin TX USC GC $55on w2 $5/HR Ref Onsite General Motors Candidates shall have a minimum of seven (7) years of hands-on software development experience and shall design, develop, enhance, test, troubleshoot, and maintain full-stack applications supporting GM Dealer applications. Senior-level candidates shall have at least ten (10) years of hands-on experience and demonstrated leadership skills. Developers shall work across the Angular/TypeScript user interface and\u2026"
+    }
+  },
+  {
+    "id": "5995541984",
+    "title": "Full-Stack Software Engineer",
+    "company": "True Talent Solutions Partners",
+    "location": "Austin, Travis County",
+    "salary_min": 130000,
+    "salary_max": 200000,
+    "salary_is_predicted": "0",
+    "created": "2026-12-09T00:37:07Z",
+    "redirect_url": "https://www.adzuna.com/details/5995541984?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "description": "About the Role Join an early-stage engineering team building software for autonomous CNC manufacturing facilities. You will own systems end-to-end, helping create scalable tools for factory operations and critical supply chains. What You'll Do Build factory operations software for inventory management, material tracking, and part flow. Develop machine monitoring systems that collect low-latency CNC data and send instructions to equipment. Create quality management tools to track and improve par\u2026",
+      "title": "Full-Stack Software Engineer",
+      "contract_type": "permanent",
+      "contract_time": "full_time",
+      "salary_max": 200000,
+      "longitude": -97.744386,
+      "salary_min": 130000,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County"
+      },
+      "latitude": 30.272921,
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "True Talent Solutions Partners"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTk1NTQxOTg0In0.GlTcDO8EtWZ9iNQxZ5404GpxO3pWk1IYPmiwNvJPwn8",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "salary_is_predicted": "0",
+      "id": "5995541984",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-09T00:37:07Z",
+      "redirect_url": "https://www.adzuna.com/details/5995541984?utm_medium=api&utm_source=922dc851"
+    }
+  },
+  {
+    "id": "5981247310",
+    "title": "Full Stack Platform Engineer",
+    "company": "eBay",
+    "location": "Austin, Travis County",
+    "salary_min": 176782.92,
+    "salary_max": 176782.92,
+    "salary_is_predicted": "1",
+    "created": "2026-11-27T22:17:22Z",
+    "redirect_url": "https://www.adzuna.com/details/5981247310?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "salary_is_predicted": "1",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5981247310",
+      "created": "2026-11-27T22:17:22Z",
+      "redirect_url": "https://www.adzuna.com/details/5981247310?utm_medium=api&utm_source=922dc851",
+      "title": "Full Stack Platform Engineer",
+      "description": "At eBay, we're more than a global ecommerce leader \u2014 we\u2019re changing the way the world shops and sells. Our platform empowers millions of buyers and sellers in more than 190 markets around the world. We\u2019re committed to pushing boundaries and leaving our mark as we reinvent the future of ecommerce for enthusiasts. Our customers are our compass, authenticity thrives, bold ideas are welcome, and everyone can bring their unique selves to work \u2014 every day. We're in this together, sustaining the futur\u2026",
+      "contract_time": "full_time",
+      "salary_max": 176782.92,
+      "longitude": -97.744386,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "salary_min": 176782.92,
+      "latitude": 30.272921,
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MTI0NzMxMCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.e7YdZCOCmCyLo121AyOJl658pW_UPpky7rUQc7xVIPs",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "eBay"
+      }
+    }
+  },
+  {
+    "id": "5970066571",
+    "title": "Full-Stack Software Engineer",
+    "company": "TerraFirma",
+    "location": "Austin, Travis County",
+    "salary_min": 157097.14,
+    "salary_max": 157097.14,
+    "salary_is_predicted": "1",
+    "created": "2026-11-18T03:51:00Z",
+    "redirect_url": "https://www.adzuna.com/details/5970066571?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5970066571?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-18T03:51:00Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5970066571",
+      "salary_is_predicted": "1",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTcwMDY2NTcxIn0.hCcWdQJeqYLb5HFb0fBnT0A1TfdqOfMLXHsYRuKgHuw",
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "company": {
+        "display_name": "TerraFirma",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "latitude": 30.272921,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "salary_min": 157097.14,
+      "longitude": -97.744386,
+      "salary_max": 157097.14,
+      "contract_time": "full_time",
+      "title": "Full-Stack Software Engineer",
+      "description": "Founded by former SpaceX engineers, TerraFirma is an Austin-based robotic construction company with crews on three continents. Our AI software turns site drawings into 3D models and simulates earthwork before crews break ground. We retrofit excavators, bulldozers, loaders, rollers, and other heavy machinery so one operator can supervise several machines remotely. Our goal is to make critical infrastructure faster, cheaper, and safer to build on Earth and eventually on the Moon and Mars. In Dece\u2026"
+    }
+  },
+  {
+    "id": "5974777505",
+    "title": "Software Engineer 3",
+    "company": "Truecar",
+    "location": "Austin, Travis County",
+    "salary_min": 106000,
+    "salary_max": 141000,
+    "salary_is_predicted": "0",
+    "created": "2026-11-22T01:51:25Z",
+    "redirect_url": "https://www.adzuna.com/details/5974777505?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5974777505?utm_medium=api&utm_source=922dc851",
+      "created": "2026-11-22T01:51:25Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5974777505",
+      "salary_is_predicted": "0",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NDc3NzUwNSIsInMiOiJRT0JkNURfMjhSR1NDZTBobnhPWTFBIn0.fUZMyNIjsTVjET0gZTcwPr_E1DoFjNtvOid8R_ka-HU",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Truecar"
+      },
+      "latitude": 30.272921,
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "salary_min": 106000,
+      "salary_max": 141000,
+      "longitude": -97.744386,
+      "contract_time": "full_time",
+      "title": "Software Engineer 3",
+      "description": "The Opportunity: TrueCar is seeking an experienced Software Engineer passionate about building state-of-the-art backend services using languages like Ruby, leveraging Rails framework, GraphQL, etc. This role serves as a subject matter expert in backend engineering. The ideal candidate will also be interested in building front-end capabilities with JavaScript frameworks like React, etc. Key responsibilities include coding, testing, and working with product managers, front-end and back-end engine\u2026"
+    }
+  },
+  {
+    "id": "5998975588",
+    "title": "Senior Software Engineer, Documents",
+    "company": "GoodLeap",
+    "location": "Austin, Travis County",
+    "salary_min": 131700,
+    "salary_max": 171700,
+    "salary_is_predicted": "0",
+    "created": "2026-12-10T23:23:55Z",
+    "redirect_url": "https://www.adzuna.com/details/5998975588?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "id": "5998975588",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "longitude": -97.741701,
+      "salary_max": 171700,
+      "title": "Senior Software Engineer, Documents",
+      "salary_is_predicted": "0",
+      "description": "Senior Software Engineer, Documents About GoodLeap: GoodLeap is a technology company delivering best-in-class financing and software products for sustainable solutions, from solar panels and batteries to energy-efficient HVAC, heat pumps, roofing, windows, and more. Over 1.75 million homeowners have benefited from our simple, fast, and frictionless technology that makes the adoption of these products more affordable, accessible, and easier to understand. Thousands of professionals deploying hom\u2026",
+      "redirect_url": "https://www.adzuna.com/details/5998975588?utm_medium=api&utm_source=922dc851",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU9CZDVEXzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTk4OTc1NTg4In0.Ug8P8U-i22Ioop-Z08Q_-909WC-nSV0LDdAOEQmq7Ds",
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "GoodLeap"
+      },
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "salary_min": 131700,
+      "latitude": 30.271158,
+      "created": "2026-12-10T23:23:55Z"
+    }
+  },
+  {
+    "id": "5999247249",
+    "title": "Sr. SW Engineer (Full Stack)",
+    "company": "Visa",
+    "location": "Austin, Travis County",
+    "salary_min": 112100,
+    "salary_max": 173400,
+    "salary_is_predicted": "0",
+    "created": "2026-12-11T03:19:24Z",
+    "redirect_url": "https://www.adzuna.com/details/5999247249?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "longitude": -97.74138,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_max": 173400,
+      "id": "5999247249",
+      "salary_is_predicted": "0",
+      "title": "Sr. SW Engineer (Full Stack)",
+      "description": "About Us Visa is a world leader in payments technology, facilitating transactions between consumers, merchants, financial institutions and government entities across more than 200 countries and territories, dedicated to uplifting everyone, everywhere by being the best way to pay and be paid. At Visa, you'll have the opportunity to create impact at scale \u2014 tackling meaningful challenges, growing your skills and seeing your contributions impact lives around the world. Join Visa and do work that m\u2026",
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5OTI0NzI0OSIsInMiOiJRT0JkNURfMjhSR1NDZTBobnhPWTFBIn0.6xIFKukuSQxUZWuUyR18xcB7Ns6DgdJouIKNQMir9ps",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Visa"
+      },
+      "redirect_url": "https://www.adzuna.com/details/5999247249?utm_medium=api&utm_source=922dc851",
+      "latitude": 30.2847,
+      "created": "2026-12-11T03:19:24Z",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County"
+      },
+      "salary_min": 112100
+    }
+  },
+  {
+    "id": "5989359674",
+    "title": "Frontend Engineer",
+    "company": "Seekr",
+    "location": "Austin, Travis County",
+    "salary_min": 108776.3,
+    "salary_max": 108776.3,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T04:21:57Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5989359674?se=QOBd5D_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=3EE7968219B7DBF0A1CF36499554C9A53A5D2F94",
+    "raw": {
+      "contract_type": "permanent",
+      "description": "Seekr builds trusted AI for mission-critical decisions. Our platform helps organizations build, govern, and deploy secure, explainable AI rooted in their own data, across cloud, on-premises, edge, and air-gapped environments. We care deeply about transparency, auditability, and defensibility, because high-stakes AI is only useful when people can understand and trust how it behaves. As we grow, we're looking for talented Frontend Engineers to join our talent community. We\u2019re building our pipelin\u2026",
+      "title": "Frontend Engineer",
+      "longitude": -97.744386,
+      "salary_max": 108776.3,
+      "contract_time": "full_time",
+      "latitude": 30.272921,
+      "salary_min": 108776.3,
+      "location": {
+        "display_name": "Austin, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "company": {
+        "display_name": "Seekr",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU9CZDVEXzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTg5MzU5Njc0In0.slyyQdCd42DUFls-mKm_ZRnexyyAydT1J1yAmGR8Ymw",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "salary_is_predicted": "1",
+      "id": "5989359674",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-04T04:21:57Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989359674?se=QOBd5D_28RGSCe0hnxOY1A&utm_medium=api&utm_source=922dc851&v=3EE7968219B7DBF0A1CF36499554C9A53A5D2F94"
+    }
+  },
+  {
+    "id": "5989004812",
+    "title": "Front-End Engineer - React & Live Streaming",
+    "company": "SoftPathTechnologies",
+    "location": "Dessau, Travis County",
+    "salary_min": 90287.15,
+    "salary_max": 90287.15,
+    "salary_is_predicted": "1",
+    "created": "2026-12-03T23:02:12Z",
+    "redirect_url": "https://www.adzuna.com/details/5989004812?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUXNCaDVUXzI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTg5MDA0ODEyIn0.XgHlSeTl27KapftzWslBbfWQYd2UbAoQqPpFaYmn_CY",
+      "redirect_url": "https://www.adzuna.com/details/5989004812?utm_medium=api&utm_source=922dc851",
+      "latitude": 30.373087,
+      "salary_max": 90287.15,
+      "description": "Job Title: Senior Front-End Engineer React & Live Streaming Employment Type: Full-Time (FTE) Location: Austin, TX Job Summary We are seeking a Senior Front-End Engineer with strong React.js and live-streaming experience to build high-performance, responsive web applications. The ideal candidate will have expertise in React, TypeScript, video playback technologies, and real-time communication, with a focus on delivering reliable and engaging streaming experiences. Key Responsibilities Design, de\u2026",
+      "longitude": -97.675598,
+      "created": "2026-12-03T23:02:12Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "title": "Front-End Engineer - React & Live Streaming",
+      "salary_is_predicted": "1",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Dessau, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "salary_min": 90287.15,
+      "id": "5989004812",
+      "category": {
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "it-jobs"
+      },
+      "company": {
+        "display_name": "SoftPathTechnologies",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      }
+    }
+  },
+  {
+    "id": "5990439433",
+    "title": "Software Engineer - Front End/UI -",
+    "company": "Nexiva Inc",
+    "location": "Dessau, Travis County",
+    "salary_min": 113856.54,
+    "salary_max": 113856.54,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T23:03:46Z",
+    "redirect_url": "https://www.adzuna.com/details/5990439433?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "display_name": "Nexiva Inc",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "5990439433",
+      "salary_min": 113856.54,
+      "salary_is_predicted": "1",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Dessau, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "title": "Software Engineer - Front End/UI -",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-04T23:03:46Z",
+      "longitude": -97.675598,
+      "description": "Title : Software Engineer - Front End/UI - Location : Austin, TX - Onsite - Local Duration : 12 Months Job Summary We are seeking an experienced Senior Angular Developer with 7 years of front-end development experience, including at least 5 years of hands-on expertise in Angular (Angular 8). The ideal candidate will be responsible for designing, developing, and maintaining scalable, responsive, and high-performance web applications. The candidate must have strong expertise in Angular, TypeScrip\u2026",
+      "salary_max": 113856.54,
+      "latitude": 30.373087,
+      "redirect_url": "https://www.adzuna.com/details/5990439433?utm_medium=api&utm_source=922dc851",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MDQzOTQzMyIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.p-nh55H26AKhJ_HeO0jH3kGMz8hQlLt4SpXfH_jgDB4"
+    }
+  },
+  {
+    "id": "5990439424",
+    "title": "Software Engineer - Front End/UI - JS-",
+    "company": "Shree Narayani Networking Solutions Pvt Ltd",
+    "location": "Dessau, Travis County",
+    "salary_min": 148104.6,
+    "salary_max": 148104.6,
+    "salary_is_predicted": "1",
+    "created": "2026-12-04T23:03:46Z",
+    "redirect_url": "https://www.adzuna.com/details/5990439424?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MDQzOTQyNCIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.ScSxGe3GPM6NPlGs0Te8gjhJNlNvditbUMeFQ1_XIRI",
+      "redirect_url": "https://www.adzuna.com/details/5990439424?utm_medium=api&utm_source=922dc851",
+      "latitude": 30.373087,
+      "salary_max": 148104.6,
+      "description": "Software Engineer - Front End/UI - JS- Austin TX onsite USC GC OPT EAD TN $50-55/Hr  Ref General Motors We are seeking an experienced Senior Angular Developer with 7 years of front-end development experience, including at least 5 years of hands-on expertise in Angular (Angular 8). The ideal candidate will be responsible for designing, developing, and maintaining scalable, responsive, and high-performance web applications. The candidate must have strong expertise in Angular, TypeScript, JavaScri\u2026",
+      "longitude": -97.675598,
+      "created": "2026-12-04T23:03:46Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "1",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Dessau, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Dessau"
+        ]
+      },
+      "title": "Software Engineer - Front End/UI - JS-",
+      "id": "5990439424",
+      "salary_min": 148104.6,
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "company": {
+        "display_name": "Shree Narayani Networking Solutions Pvt Ltd",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      }
+    }
+  },
+  {
+    "id": "5995393927",
+    "title": "Lead / Staff Full Stack Developer",
+    "company": "TekWissen LLC",
+    "location": "Austin, Travis County",
+    "salary_min": 126276,
+    "salary_max": 126276,
+    "salary_is_predicted": "0",
+    "created": "2026-12-08T23:05:40Z",
+    "redirect_url": "https://www.adzuna.com/details/5995393927?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "category": {
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "TekWissen LLC"
+      },
+      "created": "2026-12-08T23:05:40Z",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "salary_is_predicted": "0",
+      "title": "Lead / Staff Full Stack Developer",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "id": "5995393927",
+      "salary_min": 126276,
+      "description": "Overview: TekWissen is a global workforce management provider headquartered in Ann Arbor, Michigan that offers strategic talent solutions tour clients worldwide. Our client is an American multinational information technology services and consulting company and is a leading provider of information technology, consulting, and business process outsourcing services, dedicated helping the world's leading companies build stronger businesses. Job Title: Lead / Staff Full Stack Developer Location: Aust\u2026",
+      "longitude": -97.744386,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NTM5MzkyNyIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.D6KQP-jHPlBWe4sYMzztUeE1eA49PafPcmlsFVneKoo",
+      "redirect_url": "https://www.adzuna.com/details/5995393927?utm_medium=api&utm_source=922dc851",
+      "latitude": 30.272921,
+      "salary_max": 126276
+    }
+  },
+  {
+    "id": "6001190820",
+    "title": "Software Development Engineer, Workshop Studio",
+    "company": "Workshop Studio",
+    "location": "Austin, Travis County",
+    "salary_min": 143700,
+    "salary_max": 194400,
+    "salary_is_predicted": "0",
+    "created": "2026-12-12T07:55:59Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/6001190820?se=QsBh5T_28RGtX7yeciEipw&utm_medium=api&utm_source=922dc851&v=11FE1CA2582CCD1A0BA0B5B869F8FEC3ACF6D129",
+    "raw": {
+      "latitude": 30.272921,
+      "salary_max": 194400,
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNjAwMTE5MDgyMCIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.0fbnmi66HulYtAQqYBIxAqMAWaYT3hhLNzxIURIvc6A",
+      "redirect_url": "https://www.adzuna.com/land/ad/6001190820?se=QsBh5T_28RGtX7yeciEipw&utm_medium=api&utm_source=922dc851&v=11FE1CA2582CCD1A0BA0B5B869F8FEC3ACF6D129",
+      "salary_is_predicted": "0",
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ]
+      },
+      "id": "6001190820",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "category": {
+        "label": "Engineering Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "tag": "engineering-jobs"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Workshop Studio "
+      },
+      "longitude": -97.744386,
+      "contract_type": "contract",
+      "contract_time": "full_time",
+      "description": "Workshop Studio (WS) is an AWS platform that powers hands-on technical learning and product experiences for hundreds of thousands of AWS customers. The platform provisions isolated AWS accounts, deploys infrastructure, manages participant access and security controls, and handles automated cleanup end-to-end for 300 AWS services. The Workshop Studio engineering team owns the full platform stack: the Content Catalog Service (workshop authoring, quality validation, review workflows, and publishin\u2026",
+      "title": "Software Development Engineer, Workshop Studio",
+      "salary_min": 143700,
+      "created": "2026-12-12T07:55:59Z"
+    }
+  },
+  {
+    "id": "5995707384",
+    "title": "Senior UX Engineer, Cloud Learning Services",
+    "company": "Google",
+    "location": "Austin, Travis County",
+    "salary_min": 159000,
+    "salary_max": 230000,
+    "salary_is_predicted": "0",
+    "created": "2026-12-09T02:41:54Z",
+    "redirect_url": "https://www.adzuna.com/land/ad/5995707384?se=QsBh5T_28RGtX7yeciEipw&utm_medium=api&utm_source=922dc851&v=C4D0AC30F36BADEFD0ECE79820DB731E808F8C4E",
+    "raw": {
+      "created": "2026-12-09T02:41:54Z",
+      "salary_min": 159000,
+      "title": "Senior UX Engineer, Cloud Learning Services",
+      "description": "info_outline X In most instances, this position requires in-person interviews as part of the hiring process. Minimum qualifications: Bachelor's degree or equivalent practical experience. 6 years of experience in front-end development, technical UX design, or prototyping. Experience in application development in one platform/area (e.g., web, iOS, Android, CompDes, XR). Preferred qualifications: 7 years of experience developing responsive, adaptive, and performant websites and applications. 6 yea\u2026",
+      "contract_time": "full_time",
+      "longitude": -97.744386,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5995707384",
+      "salary_is_predicted": "0",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Austin, Travis County"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Google"
+      },
+      "category": {
+        "__CLASS__": "Adzuna::API::Response::Category",
+        "label": "IT Jobs",
+        "tag": "it-jobs"
+      },
+      "redirect_url": "https://www.adzuna.com/land/ad/5995707384?se=QsBh5T_28RGtX7yeciEipw&utm_medium=api&utm_source=922dc851&v=C4D0AC30F36BADEFD0ECE79820DB731E808F8C4E",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUXNCaDVUXzI4Ukd0WDd5ZWNpRWlwdyIsImkiOiI1OTk1NzA3Mzg0In0.y9Xumj6j7GJ7DDgiwKQKaTgsZ9Vtf54BUK29TSSP7DU",
+      "salary_max": 230000,
+      "latitude": 30.272921
+    }
+  },
+  {
+    "id": "5996254431",
+    "title": "Senior UX Engineer, Cloud Learning Services",
+    "company": "Google",
+    "location": "Tarrytown, Travis County",
+    "salary_min": 179021.39,
+    "salary_max": 179021.39,
+    "salary_is_predicted": "1",
+    "created": "2026-12-09T11:45:30Z",
+    "redirect_url": "https://www.adzuna.com/details/5996254431?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "company": {
+        "display_name": "Google",
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "category": {
+        "tag": "it-jobs",
+        "label": "IT Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "id": "5996254431",
+      "salary_min": 179021.39,
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "display_name": "Tarrytown, Travis County",
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Tarrytown"
+        ]
+      },
+      "salary_is_predicted": "1",
+      "title": "Senior UX Engineer, Cloud Learning Services",
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "created": "2026-12-09T11:45:30Z",
+      "longitude": -97.764294,
+      "description": "Senior UX Engineer, Cloud Learning Services Share Senior UX Engineer, Cloud Learning Services _corporate_fare_ Google _place_ Austin, TX, USA Mid Experience driving progress, solving problems, and mentoring more junior team members; deeper expertise and applied knowledge within relevant area. Share Senior UX Engineer, Cloud Learning Services _info_outline_ XIn most instances, this position requires in-person interviews as part of the hiring process. Minimum qualifications:  Bachelor's degree or\u2026",
+      "salary_max": 179021.39,
+      "latitude": 30.291229,
+      "redirect_url": "https://www.adzuna.com/details/5996254431?utm_medium=api&utm_source=922dc851",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI1NDQzMSIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.3W0h9KuKizZG887Vo_phU330Q-nCC5Pv0NnAxao97mQ"
+    }
+  },
+  {
+    "id": "5972566848",
+    "title": "Physical Design Engineer",
+    "company": "JDWK",
+    "location": "Austin, Travis County",
+    "salary_min": 125000,
+    "salary_max": 225000,
+    "salary_is_predicted": "0",
+    "created": "2026-11-20T01:34:40Z",
+    "redirect_url": "https://www.adzuna.com/details/5972566848?utm_medium=api&utm_source=922dc851",
+    "raw": {
+      "redirect_url": "https://www.adzuna.com/details/5972566848?utm_medium=api&utm_source=922dc851",
+      "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3MjU2Njg0OCIsInMiOiJRc0JoNVRfMjhSR3RYN3llY2lFaXB3In0.GxXpnVUEiaLgKQB7guQ2-8Gwzsj4pZjYrXjRgrVVfS4",
+      "salary_max": 225000,
+      "latitude": 30.272921,
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "5972566848",
+      "salary_is_predicted": "0",
+      "location": {
+        "area": [
+          "US",
+          "Texas",
+          "Travis County",
+          "Austin"
+        ],
+        "display_name": "Austin, Travis County",
+        "__CLASS__": "Adzuna::API::Response::Location"
+      },
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "JDWK"
+      },
+      "category": {
+        "tag": "engineering-jobs",
+        "label": "Engineering Jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "description": "Full-Time \u00b7 Startup Environment \u00b7 On-Site / Hybrid / Remote About the Role We are seeking an exceptional Physical Design Engineer who combines deep semiconductor implementation expertise with strong software engineering skills. This is not a traditional PD role \u2014 while you will own the full RTL-to-GDS flow, you will also be an active contributor to the design automation software and infrastructure that powers it. You will work alongside CAD engineers, front-end designers, and architects in a fa\u2026",
+      "contract_time": "full_time",
+      "longitude": -97.744386,
+      "created": "2026-11-20T01:34:40Z",
+      "salary_min": 125000,
+      "title": "Physical Design Engineer"
+    }
+  }
+]

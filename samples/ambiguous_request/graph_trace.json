@@ -1,0 +1,27 @@
+{
+  "node_order": [
+    "intake",
+    "assess_clarity",
+    "clarify",
+    "plan_search",
+    "fetch_postings",
+    "clean_dedupe",
+    "analyse",
+    "write_brief",
+    "render_outputs"
+  ],
+  "interrupt_fired": true,
+  "thread_id": "c22fc23b-3932-4cc1-b199-bdc0695cb320",
+  "pause_thread_id": "c22fc23b-3932-4cc1-b199-bdc0695cb320",
+  "resume_thread_id": "c22fc23b-3932-4cc1-b199-bdc0695cb320",
+  "pause_thread_ids": [
+    "c22fc23b-3932-4cc1-b199-bdc0695cb320"
+  ],
+  "resume_thread_ids": [
+    "c22fc23b-3932-4cc1-b199-bdc0695cb320"
+  ],
+  "retry_count": 0,
+  "fetched_count": 105,
+  "unique_count": 89,
+  "relevant_count": 76
+}
