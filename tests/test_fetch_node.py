@@ -604,3 +604,101 @@ def test_plan_search_drops_excluded_discipline_variants_and_records_run_note(mon
         "dropped" in n.lower() and "systems engineer" in n.lower()
         for n in out["run_notes"]
     )
+
+
+def test_fixed_results_per_page_25_enforced_regardless_of_llm_or_variant_count(monkeypatch):
+    """results_per_page is fixed at 25 for every variant/page, ignoring LLM overrides and variant count."""
+    variants = ["Software Engineer", "Backend Engineer"]  # target=100 -> would be 50 if split by 2
+    fake_llm = _FakeToolCallingLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": "Software Engineer",
+                            "where": "Austin, Texas",
+                            "country": "us",
+                            "page": 1,
+                            "results_per_page": 50,
+                        },
+                        "id": "fx-1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": "Backend Engineer",
+                            "where": "Austin, Texas",
+                            "country": "us",
+                            "page": 1,
+                            "results_per_page": 5,
+                        },
+                        "id": "fx-2",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {
+                            "what": "Software Engineer",
+                            "where": "Austin, Texas",
+                            "country": "us",
+                            "page": 2,
+                            "results_per_page": 10,
+                        },
+                        "id": "fx-3",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="Done.", tool_calls=[]),
+        ]
+    )
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+
+    seen_calls: list[tuple[str, int, int]] = []
+
+    class _FakeSearchTool:
+        name = "search_jobs"
+
+        def invoke(self, args):
+            seen_calls.append((args["what"], args["page"], args["results_per_page"]))
+            return {
+                "ok": True,
+                "total_count": 100,
+                "returned_count": 25,
+                "skipped_malformed": 0,
+                "postings": [{"id": f"{args['what']}-{args['page']}-{i}"} for i in range(25)],
+            }
+
+    monkeypatch.setattr(graph_nodes, "search_jobs", _FakeSearchTool())
+
+    graph_nodes.fetch_postings(
+        {
+            "role": "Software Engineer",
+            "location": "Austin, Texas",
+            "search_plan": {
+                "country": "us",
+                "title_variants": variants,
+                "location": "Austin, Texas",
+                "target_postings": 100,
+            },
+        }
+    )
+
+    assert seen_calls == [
+        ("Software Engineer", 1, 25),
+        ("Backend Engineer", 1, 25),
+        ("Software Engineer", 2, 25),
+    ]

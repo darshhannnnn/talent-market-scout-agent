@@ -37,6 +37,7 @@ OUTPUTS_DIR: Path = Path(__file__).resolve().parent.parent.parent / "outputs"
 
 MAX_CLARIFICATION_ROUNDS: int = 2
 MAX_TOOL_ROUNDS: int = 6
+FIXED_RESULTS_PER_PAGE: int = 25
 
 _VAGUE_ROLES: frozenset[str] = frozenset({"engineer", "developer", "manager", "analyst"})
 
@@ -166,11 +167,10 @@ _FETCH_SYSTEM_PROMPT = (
     "You retrieve live job postings using the search_jobs tool according to the provided SearchPlan.\n"
     "Coverage and budget rules (MUST follow):\n"
     "1. Search page=1 of EVERY title_variant in SearchPlan BEFORE requesting page > 1 for any variant.\n"
-    "2. ALWAYS use the exact same results_per_page (= per_variant_budget, capped at 50) for ALL pages "
-    "of a variant (never change results_per_page between page 1, page 2, etc.).\n"
+    f"2. results_per_page is FIXED at {FIXED_RESULTS_PER_PAGE} in code for every page of every variant; "
+    "you choose which title_variant (`what`) and which `page` to fetch.\n"
     "3. Only AFTER every title_variant has had page=1, if accumulated postings < target_postings, "
-    "fetch consecutive deeper pages (page=2, page=3, ...) of the highest-yield variants "
-    "at that same constant results_per_page.\n"
+    "fetch consecutive deeper pages (page=2, page=3, ...) of the highest-yield variants.\n"
     "4. Stop calling tools once all variants have had page=1 AND either target_postings is reached "
     "or no high-yield variants have remaining pages."
 )
@@ -782,8 +782,6 @@ def fetch_postings(state: ScoutState) -> dict:
     max_days_old = int(plan.get("max_days_old") or 30)
     target_postings = max(1, int(plan.get("target_postings") or 100))
 
-    num_variants = max(1, len(variants))
-    per_variant_budget = max(1, min(50, target_postings // num_variants))
     expected_keys = {v.lower(): v for v in variants}
     queried_variants: set[str] = set()
     variant_page_size: dict[str, int] = {}
@@ -804,7 +802,7 @@ def fetch_postings(state: ScoutState) -> dict:
                         "title_variants": variants,
                         "max_days_old": max_days_old,
                         "target_postings": target_postings,
-                        "per_variant_budget": per_variant_budget,
+                        "fixed_results_per_page": FIXED_RESULTS_PER_PAGE,
                         "already_accumulated": len(existing_postings),
                         "broadening_level": plan.get("broadening_level", 0),
                     }
@@ -941,13 +939,9 @@ def fetch_postings(state: ScoutState) -> dict:
                 if req_page > last_page + 1:
                     req_page = last_page + 1
 
-                # Keep results_per_page constant across every page of a given variant.
+                # Enforce fixed, reproducible page size (25) for every page of every variant.
                 if req_key not in variant_page_size:
-                    requested_rpp = min(
-                        max(1, int(call_args.get("results_per_page") or per_variant_budget)),
-                        50,
-                    )
-                    variant_page_size[req_key] = min(requested_rpp, per_variant_budget)
+                    variant_page_size[req_key] = FIXED_RESULTS_PER_PAGE
                 enforced_rpp = variant_page_size[req_key]
                 variant_max_page[req_key] = max(last_page, req_page)
 
@@ -995,7 +989,7 @@ def fetch_postings(state: ScoutState) -> dict:
             _run_and_record(
                 what=variant,
                 page=1,
-                rpp=per_variant_budget,
+                rpp=FIXED_RESULTS_PER_PAGE,
                 note_prefix="fetch_postings fallback call",
             )
     else:
@@ -1009,7 +1003,7 @@ def fetch_postings(state: ScoutState) -> dict:
                 _run_and_record(
                     what=variant,
                     page=1,
-                    rpp=per_variant_budget,
+                    rpp=FIXED_RESULTS_PER_PAGE,
                     note_prefix="fetch_postings coverage top-up call",
                 )
 
