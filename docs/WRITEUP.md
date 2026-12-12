@@ -24,8 +24,8 @@ Because LangGraph re-executes the interrupted node from the top upon resume, eve
 - **Demand-side proxy:** `HiringOutlook` uses only job-posting signals because candidate-supply and applicant-volume data are unavailable.
 - **Rule-based filter edges:** Deterministic exclusions reject edge cases such as `'Systems Engineer (Angular)'`, `'Front-End Technical Lead'`, and `'Data Analytics Lead'` in the sample `run_notes.md` logs.
 - **API & cache constraints:** Free-tier Gemini and Adzuna quotas can throttle runs (handled via fallbacks), and 4 of 5 searches in `samples/clear_request` were served from `.cache/adzuna/` rather than live HTTP.
-- **Unverified at live scale:** Hourly/monthly salary conversion and `>200`-posting batching are proven in mocked tests only, not on live Adzuna datasets.
-- **Minor sample wording slips:** In `samples/ambiguous_request/brief.md`, the LLM summary calls the market `"highly competitive"` while the rating is `"Competitive"`, and recommends unexpanded `"OCI"`.
+- **Unverified at live scale:** Hourly/monthly salary conversion and `>200`-posting batching are verified with mocked tests and a replay of real postings with a reduced batch size (`BATCH_SIZE = 20`), but not with a live `200+` dataset.
+- **Minor sample wording slips:** In `samples/ambiguous_request/brief.md`, the LLM summary calls the market `"highly competitive"` while the rating is `"Competitive"`, and recommends unexpanded `"OCI"`; both wording slips are fixed in code, though the committed samples predate the fix.
 
 ## What's next
 
