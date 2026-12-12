@@ -1,6 +1,6 @@
 ## Architecture
 
-Talent Market Scout is built on a 10-node LangGraph `StateGraph` (`intake`, `assess_clarity`, `clarify`, `plan_search`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`). Three conditional routers govern the graph's two decision loops: `route_after_assess` and `route_after_clarify` branch into clarification or proceed to `plan_search`, while `route_after_clean` loops through `broaden_search` up to twice when `relevant_count < 30` (`MIN_POSTINGS`) before advancing to `analyse`.
+Talent Market Scout is built on a 10-node LangGraph `StateGraph` (`intake`, `assess_clarity`, `clarify`, `plan_search`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`). The two routing decisions the assignment asks for are clarify-or-skip (route_after_assess) and enough-postings-or-broaden (route_after_clean, at most 2 retries); a third small edge, route_after_clarify, only bounds the clarification loop to 2 rounds.
 
 `ScoutState` organizes execution data into five functional groups:
 - **Intent:** `request_raw`, `role`, `location`, `seniority`, `work_mode`, `currency`.
