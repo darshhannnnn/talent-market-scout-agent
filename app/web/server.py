@@ -288,6 +288,7 @@ def _stream_graph_execution(
                 yield _format_sse(
                     {
                         "type": "node",
+                        "thread_id": thread_id,
                         "node": node_name,
                         "summary": new_notes,
                         "counts": dict(run_meta["counts"]),

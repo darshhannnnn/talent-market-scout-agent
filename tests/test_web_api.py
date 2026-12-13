@@ -277,6 +277,26 @@ def test_landing_stat_cta_and_skills_caption_binding():
     assert payload["brief"]["run_notes"]["postings_analysed"] == 63
 
 
+def test_header_thread_chip_hidden_in_sample_replay_and_shown_in_live_mode():
+    """Header hides thread chip and preserves 'Saved sample' badge in replay, but keeps chip in live runs."""
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Sample replay resets threadId to empty rather than loading trace.thread_id
+    assert 'appState.threadId = "";' in app_js
+    assert "appState.threadId = trace.thread_id" not in app_js
+
+    # updateHeader only shows chip in live mode when threadId is present
+    assert 'if (appState.runKind === "live" && appState.threadId)' in app_js
+    assert 'chip.textContent = "";' in app_js
+    assert "chip.hidden = true;" in app_js
+
+    # On run & brief screens, sample replay always shows Saved sample badge (even when paused)
+    assert 'if (appState.runKind === "sample") {\n        badge.classList.add("status-sample");\n        badge.textContent = "Saved sample";' in app_js
+
+    # Live node events populate appState.threadId immediately
+    assert 'if (evt.thread_id && appState.runKind === "live") {\n        appState.threadId = evt.thread_id;\n      }' in app_js
+
+
 def test_start_streams_node_events_done_analysis_and_writes_analysis_json(monkeypatch):
     """POST /api/runs/start emits node updates, analysis payload, elapsed_seconds, and analysis.json."""
     fake_llm = _WebFakeLLM(ambiguous=False)
@@ -340,6 +360,8 @@ def test_ambiguous_request_interrupts_then_resumes_same_thread(monkeypatch):
     assert len(interrupt_events) == 1
     intr = interrupt_events[0]
     thread_id = intr["thread_id"]
+    start_nodes = [e for e in start_events if e["type"] == "node"]
+    assert start_nodes and all(e.get("thread_id") == thread_id for e in start_nodes)
     assert 1 <= len(intr["questions"]) <= 3
     assert intr["round"] == 1
 
@@ -349,6 +371,8 @@ def test_ambiguous_request_interrupts_then_resumes_same_thread(monkeypatch):
     )
     assert resume_resp.status_code == 200
     resume_events = _parse_sse_events(resume_resp.text)
+    resume_nodes = [e for e in resume_events if e["type"] == "node"]
+    assert resume_nodes and all(e.get("thread_id") == thread_id for e in resume_nodes)
     done_events = [e for e in resume_events if e["type"] == "done"]
     assert len(done_events) == 1
 

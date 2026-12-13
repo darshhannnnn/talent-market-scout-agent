@@ -266,12 +266,14 @@
     }
 
     tagline.hidden = true;
-    if (appState.threadId) {
+    if (appState.runKind === "live" && appState.threadId) {
       const shortId = appState.threadId.slice(0, 8);
       chip.textContent = "thread " + shortId;
       chip.title = appState.threadId;
       chip.hidden = false;
     } else {
+      chip.textContent = "";
+      chip.removeAttribute("title");
       chip.hidden = true;
     }
 
@@ -279,15 +281,15 @@
     badge.hidden = false;
 
     if (route === "run") {
-      if (appState.status === "paused") {
+      if (appState.runKind === "sample") {
+        badge.classList.add("status-sample");
+        badge.textContent = "Saved sample";
+      } else if (appState.status === "paused") {
         badge.classList.add("status-paused");
         badge.textContent = "Paused, waiting for you";
       } else if (appState.status === "error" || appState.status === "stopped") {
         badge.classList.add("status-error");
         badge.textContent = appState.status === "stopped" ? "Stopped" : "Run issue";
-      } else if (appState.runKind === "sample") {
-        badge.classList.add("status-sample");
-        badge.textContent = "Saved sample";
       } else {
         badge.classList.add("status-live");
         badge.textContent = "Live run";
@@ -648,6 +650,9 @@
 
   function processSseEvent(evt) {
     if (evt.type === "node") {
+      if (evt.thread_id && appState.runKind === "live") {
+        appState.threadId = evt.thread_id;
+      }
       if (evt.node === "plan_search" && appState.status === "paused") {
         appState.status = "running";
       }
@@ -839,7 +844,7 @@
       ];
 
       resetRunProgress(sample.request || sample.brief?.run_notes?.original_request || sampleName, "sample");
-      appState.threadId = trace.thread_id || "";
+      appState.threadId = "";
       appState.replayContext = {
         sample: sample,
         nodeOrder: nodeOrder,
@@ -1156,10 +1161,15 @@
       container.appendChild(fs);
     });
 
-    el("clarify-thread-note").textContent =
-      "Resuming on thread " +
-      (appState.threadId || "sample") +
-      ". Your answers are saved on this thread and appear in the brief's run notes.";
+    if (appState.runKind === "sample") {
+      el("clarify-thread-note").textContent =
+        "Saved sample replay. Your answers continue the recorded clarification preview.";
+    } else {
+      el("clarify-thread-note").textContent =
+        "Resuming on thread " +
+        appState.threadId +
+        ". Your answers are saved on this thread and appear in the brief's run notes.";
+    }
   }
 
   function renderWorkflowSvg() {
