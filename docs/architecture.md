@@ -90,4 +90,4 @@ Every loop and retry in `app/` is explicitly bounded:
 
 ## Web Interface
 
-`app/web/server.py` serves a zero-build static frontend (`app/web/static/{index.html,styles.css,app.js}`) alongside SSE endpoints (`POST /api/runs/start`, `POST /api/runs/resume`) backed by one shared process-level `MemorySaver`-compiled graph (serialized to one live stream at a time) and zero-API sample replay endpoints (`GET /api/samples`, `GET /api/samples/{name}`).
+`app/web/server.py` serves a zero-build static frontend (`app/web/static/{index.html,styles.css,app.js}`) with hash routes (`#/`, `#/start`, `#/run`, `#/brief`) alongside SSE endpoints (`POST /api/runs/start`, `POST /api/runs/resume`, `POST /api/runs/stop`) backed by one shared process-level `MemorySaver`-compiled graph (serialized to one live stream at a time, sharing the `stream_graph_pass` runner with `app/main.py`) and zero-API sample replay endpoints (`GET /api/samples`, `GET /api/samples/{name}`). New graph runs also write `analysis.json` in `render_outputs`, while legacy saved samples replay demand, salary, and keyword skill services cleanly in-process.

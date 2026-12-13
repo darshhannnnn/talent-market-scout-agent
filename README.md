@@ -91,9 +91,13 @@ Launch the FastAPI SSE streaming server and static web interface:
 uvicorn app.web.server:app --reload --port 8000
 ```
 Then open `http://localhost:8000` in your browser.
-- **What it shows:** Live node-by-node pipeline progress over Server-Sent Events (SSE), the human-in-the-loop clarification form when a query pauses on `clarify` (resuming on the same `thread_id`), and an interactive brief view with hiring outlook, KPI tiles, confidence-tagged insights, a Q1–Q3/median salary range bar, skills and top-employer charts, collapsible run notes, and JSON/Markdown exports.
-- **Sample replay mode:** Use the **"Replay a saved sample"** dropdown (`clear_request` / `ambiguous_request`) to animate the graph stepper and inspect saved briefs completely offline with zero API calls or keys required.
-- **API usage:** Live runs triggered from the Run Scout button call the configured Gemini and Adzuna APIs and consume free-tier quota (cached Adzuna responses are reused when `ADZUNA_CACHE=true`).
+- **Screens:**
+  - `#/` **Landing**: Bento overview populated from `clear_request` with real sample skills, postings analysed, and salary preview.
+  - `#/start` **Start run**: Single-line request input, example chips, Live run vs. Replay mode cards, and saved sample launcher cards.
+  - `#/run` **Live progress & clarification**: Live 10-step progress bar (`Step N of 10`), collapsible inline-SVG workflow graph, streamed activity log, fetched/kept/duplicate/broadening tiles, Stop run control, and the interactive human-in-the-loop question card on `clarify` (resuming on the same `thread_id`).
+  - `#/brief` **Brief**: Hiring outlook badge and scale, KPI tiles, confidence-tagged insights, currency-formatted salary range bar, skills and top-employer charts, recommendations, collapsible run notes, and JSON/Markdown downloads.
+- **Sample replay mode:** Select a saved run (`clear_request` / `ambiguous_request`) to animate the stepper offline (including the clarification pause/resume on `ambiguous_request`) with zero API calls or keys required.
+- **API usage:** Live runs triggered from **Run Scout** call the configured Gemini and Adzuna APIs and use API credits/quota unless matching Adzuna responses are cached (`ADZUNA_CACHE=true`).
 
 ## Running Tests
 All unit and integration tests run completely offline using mocked HTTP and fake LLMs:
