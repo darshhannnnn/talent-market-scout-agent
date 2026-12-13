@@ -271,6 +271,10 @@
               class="hosted-access-input"
             >
           </div>
+          <label class="approve-plan-toggle">
+            <input id="approve-plan-checkbox" name="approve_plan" type="checkbox">
+            <span>Review the search plan before fetching</span>
+          </label>
         </div>
         <button type="button" id="mode-replay-btn" class="mode-card" aria-pressed="false">
           <span class="mode-title">
@@ -394,6 +398,63 @@
         </div>
 
         <p id="clarify-thread-note" class="clarify-foot"></p>
+      </form>
+
+      <!-- PAUSED PLAN APPROVAL CONTENT -->
+      <form id="plan-approval-form" class="clarify-card" hidden novalidate>
+        <div class="clarify-head">
+          <span id="plan-approval-pill" class="clarify-pill">Plan review · Step 4 of 10</span>
+          <h1>Review the search plan before fetching</h1>
+          <p id="plan-approval-subtitle" class="clarify-sub"></p>
+        </div>
+
+        <div id="plan-error-banner" class="alert-banner" role="alert" aria-live="polite" hidden></div>
+
+        <fieldset class="q-fieldset">
+          <legend class="q-label">Title variants (1 to six)</legend>
+          <div id="plan-variants-chips" class="plan-variants-chips"></div>
+          <div class="plan-variant-add-row">
+            <input
+              id="plan-variant-input"
+              type="text"
+              maxlength="80"
+              class="q-input"
+              placeholder="Add a title variant…"
+              aria-label="New title variant"
+            >
+            <button type="button" id="plan-variant-add-btn" class="btn-outline">Add</button>
+          </div>
+        </fieldset>
+
+        <div class="plan-fields-grid">
+          <div class="q-fieldset">
+            <label for="plan-location-input" class="q-label">Location</label>
+            <input id="plan-location-input" type="text" maxlength="120" class="q-input" required>
+          </div>
+
+          <div class="q-fieldset">
+            <label for="plan-days-select" class="q-label">Posted within (days)</label>
+            <select id="plan-days-select" class="q-input">
+              <option value="7">7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </div>
+
+          <div class="q-fieldset">
+            <label for="plan-target-input" class="q-label">Target postings (10 to 200)</label>
+            <input id="plan-target-input" type="number" min="10" max="200" class="q-input" required>
+          </div>
+        </div>
+
+        <div class="clarify-actions">
+          <button type="button" id="approve-plan-btn" class="btn-navy-lg">Approve and fetch</button>
+          <button type="submit" id="save-plan-edits-btn" class="btn-outline-lg">Save edits and fetch</button>
+        </div>
+
+        <p id="plan-thread-note" class="clarify-foot"></p>
       </form>
     </section>
 
