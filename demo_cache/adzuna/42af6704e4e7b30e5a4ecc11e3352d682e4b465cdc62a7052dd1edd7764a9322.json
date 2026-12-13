@@ -1,0 +1,754 @@
+{
+  "fetched_at": "2026-12-11T21:51:01+00:00",
+  "query": {
+    "country": "in",
+    "what": "Business Data Analyst",
+    "where": "Bangalore",
+    "max_days_old": 30,
+    "page": 2,
+    "results_per_page": 25
+  },
+  "response": {
+    "count": 54,
+    "mean": 1233333.33,
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+    "results": [
+      {
+        "id": "5998843087",
+        "created": "2026-12-11T08:56:39Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Adugodi"
+          ],
+          "display_name": "Adugodi, Bangalore"
+        },
+        "longitude": 77.62285,
+        "title": "Lead Data Scientist",
+        "latitude": 12.94225,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODg0MzA4NyIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.sRxBR3xJx8lt0YogQdFrLe-pJa-HX_RNNYK-5FBDAWo",
+        "contract_type": "permanent",
+        "company": {
+          "display_name": "Tazapay",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Lead Data Scientist Location : Bangalore (Koramangala, 4 days in Office) About Tazapay Tazapay is a global cross-border payment platform that enables businesses to seamlessly transact across fiat and stablecoins. With a robust Pay-in and Pay-out network spanning multiple geographies, Tazapay offers unparalleled flexibility in payment methods, including named virtual accounts, alternative payment methods (APMs), and stablecoins. Licensed in Singapore, Canada, USA, HongKong, Australia Tazapay pro\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5998843087?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        }
+      },
+      {
+        "company": {
+          "display_name": "Top Audit Recovery Company",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "About the Role: We are looking for a highly skilled Analytics/AI Engineer to bridge the gap between data engineering and data analysis. You will play a critical role in building scalable data pipelines, transforming raw data into actionable insights, and enabling data-driven decision-making across the organization. Key Responsibilities: Design and implement robust, scalable data pipelines using PySpark , Python, Polars and Gen-AI . Develop data models and transformation logic to support analyti\u2026",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://www.adzuna.in/details/5963459045?utm_medium=api",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "created": "2026-11-12T22:17:34Z",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "id": "5963459045",
+        "longitude": 77.59837,
+        "contract_type": "contract",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTYzNDU5MDQ1In0.ea7Tk8V1X5EX0mHg7FfmrOGA2UJ05F6OCTlzP5zSP3s",
+        "title": "Analytics/AI Engineer Intern",
+        "latitude": 12.95703
+      },
+      {
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "created": "2026-12-05T12:41:46Z",
+        "id": "5990725273",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTkwNzI1MjczIn0.DlKxSO7J0MCvqPgkR8xePc-ihfjxe0whOYeQFIaG9oI",
+        "title": "Risk Analyst II, Account Integrity",
+        "description": "Description Amazon's Account Integrity Team (AIT) within Buyer Risk Prevention (BRP) protects hundreds of millions of customers by identifying and stopping fraudulent activity before it causes harm. The Risk Mining function is where human ingenuity meets machine learning - our team detects emerging modus operandi (MOs) that automated systems alone can't catch, and feeds those signals back into scalable upstream defenses. Nowhere is that fight sharper than in Anti-Automation, where we go head-to\u2026",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Amazon"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5990725273?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0"
+      },
+      {
+        "company": {
+          "display_name": "Infosys Limited",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Job Description: We are looking for an experienced Azure Databricks PySpark Python Developer with 6 11 years of experience in designing developing and optimizing large scale data engineering solutions The ideal candidate should have strong expertise in Azure cloud services Databricks PySpark and Python with hands on experience building scalable ETL ELT pipelines and modern data platforms Key Responsibilities: Design develop and maintain scalable data pipelines using Azure Databricks and PySpark\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5996916470?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "id": "5996916470",
+        "created": "2026-12-10T09:53:14Z",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjkxNjQ3MCIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.5YsTCY0199eSt-6qSEL0viG9eazjbbo8AXcM6UB0acM",
+        "title": "Azure, databricks, Pyspark, Python"
+      },
+      {
+        "salary_max": 2500000,
+        "salary_min": 300000,
+        "id": "5980745145",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-11-27T18:46:25Z",
+        "contract_time": "full_time",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTgwNzQ1MTQ1In0._ehbaVzm0PcfZrTjOt34mcClNRbDyC8Yv9VXEmd8ATI",
+        "title": "Data Engineer",
+        "description": "Job Description \u2013 Data Engineer Experience: 4 Years Location: Bangalore Role: Data Engineer Job Overview We are looking for an experienced Data Engineer with strong expertise in Data Modeling, PySpark, Kafka, and SQL. The ideal candidate should have hands-on experience in building scalable data pipelines, processing large volumes of data, and developing efficient data solutions. Key Responsibilities Design, develop, and maintain scalable data pipelines and ETL/ELT workflows. Build and optimize \u2026",
+        "company": {
+          "display_name": "VY SYSTEMS PRIVATE LIMITED",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5980745145?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0"
+      },
+      {
+        "created": "2026-11-11T22:07:56Z",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "id": "5961871004",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2MTg3MTAwNCIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.W-oFA2qKaXCApBHe-lH4KW3t_CI0fOyxtnZHtEQ7cRE",
+        "title": "Senior Azure Data Engineer",
+        "contract_time": "full_time",
+        "description": "About USEREADY USEReady helps enterprises apply AI and agentic intelligence to improve decisions, automate operations, and build smarter, more autonomous business systems. For more than a decade, we have built the foundations that make this possible by modernizing BI environments, migrating legacy platforms, improving data quality, and enabling governed, cloud-first architectures. These foundations now support the next step: AI-driven insights, automated intelligence, and agent-powered decision\u2026",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "USEReady Technology"
+        },
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://www.adzuna.in/details/5961871004?utm_medium=api"
+      },
+      {
+        "created": "2026-12-04T18:18:35Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "id": "5989549926",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTU0OTkyNiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.V6bGtFJoFeeDYkxVqUqKy91FOlcBKh-ZQW2CqMuiwMQ",
+        "title": "Business Analyst",
+        "contract_time": "full_time",
+        "company": {
+          "display_name": "Lokal App",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Role : Business Analyst Location : Bangalore (Onsite) About Lokal : In 2018, we began with a WhatsApp group with a simple hypothesis: people in tier-2/3 towns weren\u2019t really using the internet meaningfully yet. We believed that if we started with local content in their own language, they\u2019d come back every day; once there was a habit and trust, that same space could naturally grow into classifieds and, eventually, something they used for almost everything online. This spark became Lokal. Our fir\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5989549926?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        }
+      },
+      {
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-12-10T22:24:08Z",
+        "id": "5998125029",
+        "longitude": 77.59837,
+        "latitude": 12.95703,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5ODEyNTAyOSIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.WS_-BSFY1Jb5ZHqwuGjGMOnZg2VcG5bSMb2RCNX2BAE",
+        "title": "DE&A - Core - Advanced Data Engineering - Data Testing",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Zensar Technologies"
+        },
+        "description": "Description Job Overview We are seeking a highly skilled Test Analyst with strong expertise in Data Validation, ETL/Data Pipeline Testing, Regression Testing, End-to-End (E2E) Testing, and Business UAT. The ideal candidate will be responsible for validating complex data integrations, ensuring data quality and accuracy across reporting platforms, and supporting business stakeholders during UAT cycles. The role requires hands-on experience in SQL-based testing, Power BI report validation, data re\u2026",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5998125029?utm_medium=api",
+        "salary_is_predicted": "0",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        }
+      },
+      {
+        "created": "2026-12-10T18:22:28Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "id": "5997830362",
+        "title": "Business and Growth Analyst",
+        "contract_time": "full_time",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NzgzMDM2MiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.0S1xUaFONjIazG0mX2FVpfynPA1FvevRh5-K-B0GBBE",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Apna"
+        },
+        "description": "Job Description: Business Analyst \u2013 Revenue & Operations About Apna Founded in 2019, Apna is one of India\u2019s leading professional networking platforms, dedicated to empowering the country\u2019s workforce with employment, professional networking, and skilling opportunities. Operating across 60 cities in 20 states, Apna is backed by marquee investors, including Tiger Global, Lightspeed, Sequoia, Owl Ventures, and Greenoaks Capital. With over 16 million users and 100,000 employers on the platform, Apna\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5997830362?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "Sales Jobs",
+          "tag": "sales-jobs"
+        }
+      },
+      {
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://www.adzuna.in/details/5971227025?utm_medium=api",
+        "description": "Company Description Working at Allegis Global Solutions (AGS) is more than just a job. It's a career. It's a community of people who invest in your development and empower you to blaze your own trail. Each of us is here to create real, measurable impact that moves needles. We operate beyond \"roles\" or \"jobs\" to realize the opportunity to make meaningful contributions to a bigger idea. Because we believe that when you build a workforce that's designed to harness human enterprise, you design a wo\u2026",
+        "company": {
+          "display_name": "Allegis Global Solutions",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3MTIyNzAyNSIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.z89znn3JVkpy4nlCqgRO04EoXhPLToGi-b2l5DeXBzo",
+        "id": "5971227025",
+        "created": "2026-11-19T12:37:26Z",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        }
+      },
+      {
+        "created": "2026-11-18T12:35:05Z",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "id": "5969966402",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2OTk2NjQwMiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.J3SC4hvZgY1XNVUSWhQThISwr3sOhGBn25tqbqfoZx0",
+        "title": "Product Owner II",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Allegis Global Solutions"
+        },
+        "description": "Company Description Working at Allegis Global Solutions (AGS) is more than just a job. It's a career. It's a community of people who invest in your development and empower you to blaze your own trail. Each of us is here to create real, measurable impact that moves needles. We operate beyond \"roles\" or \"jobs\" to realize the opportunity to make meaningful contributions to a bigger idea. Because we believe that when you build a workforce that's designed to harness human enterprise, you design a wo\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5969966402?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        }
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTYyNDcxNjYxIn0.9_4qFaExovinzCWGVG1gcgmYefQS3truGLawuV4ZvcY",
+        "title": "Celonis Process Mining Analyst",
+        "latitude": 12.95703,
+        "longitude": 77.59837,
+        "id": "5962471661",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "created": "2026-11-12T09:29:42Z",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5962471661?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "description": "About us At ExxonMobil, our vision is to lead in energy innovations that advance modern living and a net-zero future. As one of the world\u2019s largest publicly traded energy and chemical companies, we are powered by a unique and diverse workforce fueled by the pride in what we do and what we stand for. The success of our Upstream, Product Solutions and Low Carbon Solutions businesses is the result of the talent, curiosity and drive of our people. They bring solutions every day to optimize our stra\u2026",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "ExxonMobil"
+        }
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5984919010?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "display_name": "Cisco",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Meet the Team: Today\u2019s challenging business environment is more than that \u2013 it\u2019s a period of disruption between global business change and internal process complexity. For us to focus on simplicity and the best customer experience, we need great talent and the right skillsets to be successful. This is now a mantra for our Cisco leadership team and for us. Enterprise Data & AI Enablement team is changing the way we run Cisco\u2019s operations by improving the power of technology, the best of business\u2026",
+        "latitude": 12.95703,
+        "title": "Data Engineer",
+        "contract_time": "full_time",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTg0OTE5MDEwIn0.6MAPkSipsEvN6wsu_zyyDtvn5j8U1iKmjgRqxnO4CHk",
+        "id": "5984919010",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-12-01T22:41:19Z",
+        "longitude": 77.59837
+      },
+      {
+        "company": {
+          "display_name": "Cisco",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Meet the Team: Today's challenging business environment is more than that - it's a period of disruption between global business change and internal process complexity. For us to focus on simplicity and the best customer experience, we need great talent and the right skillsets to be successful. This is now a mantra for our Cisco leadership team and for us. Enterprise Data & AI Enablement team is changing the way we run Cisco's operations by improving the power of technology, the best of business\u2026",
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5985833691?utm_medium=api",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "id": "5985833691",
+        "created": "2026-12-02T12:45:12Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "longitude": 77.59837,
+        "title": "Data Engineer",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NTgzMzY5MSIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.UX7ZHzjA80_RA1A9opAe6TB1tCTBjVorERQgr6fSh3g",
+        "latitude": 12.95703
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NTY2NTg4MiIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.YixT2pmUMoT9uR86aTEaBIMgZ1R3XBaHF63cwRbg2AA",
+        "title": "Informatica Data Quality/Data Governance Functional Consultant",
+        "latitude": 12.95703,
+        "id": "5995665882",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "created": "2026-12-09T12:44:00Z",
+        "longitude": 77.59837,
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5995665882?utm_medium=api",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Cognizant"
+        },
+        "description": "Job Summary Serve as a seasoned functional consultant specializing in Informatica cloud data governance and metadata solutions for retail banking translating complex business requirements into scalable data governance frameworks that enhance data trust regulatory compliance and analytical value while collaborating across hybrid teams in a day shift work model. Responsibilities  Drive end to end functional consulting activities by translating retail banking data governance needs into practical c\u2026"
+      },
+      {
+        "id": "5963084601",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-11-12T18:32:49Z",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTYzMDg0NjAxIn0.IoJAHZ-Gkz4ER3xEtSmMTBFBBfzEJMyQ_pk9KSo_COI",
+        "title": "Implementation Architect - BPMN",
+        "contract_time": "full_time",
+        "description": "Position: - Implementation Architect (12\u201314 Years) Role Purpose:- The Implementation Architect is responsible for designing, governing, and overseeing the end-to-end implementation architecture of IAN products and solutions across customer engagements. The role serves as the primary technical owner for customer implementations, ensuring business requirements are translated into scalable solution designs, workflow configurations, integration architectures, security frameworks, and deployment str\u2026",
+        "company": {
+          "display_name": "Bean HR Consulting",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5963084601?utm_medium=api",
+        "salary_is_predicted": "0"
+      },
+      {
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5989812648?utm_medium=api",
+        "salary_is_predicted": "0",
+        "description": "Relocation Assistance Eligible: No Referral Payout Eligible: Yes Continue growing with our family. Our team members make it happen. If you want to continue to grow in a new role internally and see a position that looks right for you, we encourage you to apply! Thanks for your commitment to Tyson Foods. Management Level: 84 The Enterprise Data Management International team is looking for an Associate QA Engineer who will be responsible for supporting the quality and reliability of Master Data Ma\u2026",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Tyson IT solutions India"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTgxMjY0OCIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.5b-oBf9RBAlKEH_RKxBRE_3QzJFnPzkwCShgAHynBg8",
+        "latitude": 12.95703,
+        "contract_time": "full_time",
+        "title": "Quality Engineer I INT",
+        "longitude": 77.59837,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-12-04T22:30:38Z",
+        "id": "5989812648"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5989800853?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "company": {
+          "display_name": "Tyson Foods",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Job Details: The Enterprise Data Management International team is looking for an Associate QA Engineer who will be responsible for supporting the quality and reliability of Master Data Management (MDM), Data Quality, and data integration solutions. While quality assurance and testing will be a key area of responsibility, this role is not limited to traditional QA activities. The individual will also have opportunities to contribute to application development, configuration, enhancements, troubl\u2026",
+        "title": "Quality Engineer I INT",
+        "contract_time": "full_time",
+        "latitude": 12.95703,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTg5ODAwODUzIn0.e-9fNqhEzdWa3sYTFxob-TIUG9sP54dimZpzO4S6gIY",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "created": "2026-12-04T22:19:54Z",
+        "id": "5989800853",
+        "longitude": 77.59837
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTgwNDYyOTk0In0.QCjS6PwDtKrUA4G-ZDqwlsDPZ51pwahak1JW1yweOJE",
+        "title": "Senior Business Execution Consultant",
+        "id": "5980462994",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-11-27T12:41:46Z",
+        "redirect_url": "https://www.adzuna.in/details/5980462994?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "display_name": "Wells Fargo",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "About this role: Wells Fargo is seeking a Senior Business Execution Consultant (Sr. AVP). In this role you will: Data Governance, Security and Controls  Understanding of data classification, lineage, metadata, retention, access control, privacy and audit requirements in a regulated environment.  Ability to implement validation, reconciliation, exception management, logging, monitoring and evidence-based controls.  Knowledge of development, test and production environment separation; least-privi\u2026"
+      },
+      {
+        "created": "2026-11-18T12:37:49Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "id": "5969969049",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTY5OTY5MDQ5In0.Aw9K7kiO34wamGG_hh0pPfWJI-l5WgOLgPk6Kfan-4Y",
+        "title": "Senior Clinical Python Programmer",
+        "company": {
+          "display_name": "ICON Clinical Research",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Job Category: Clinical Data Management Employment Type: Employee Senior Clinical Python Programmer At ICON Strategic Solutions, you will work in a sponsor-dedicated model, supported by ICON's global expertise. As the world's largest FSP organisation, with over 90 sponsor partnerships, we offer stability, career development and a collaborative environment where your work contributes to the development of treatments that benefit patients worldwide. Senior Clinical Python Programmer /Clinical Pyth\u2026",
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5969969049?utm_medium=api",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        }
+      },
+      {
+        "created": "2026-12-08T22:51:56Z",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "id": "5994826359",
+        "longitude": 77.59837,
+        "latitude": 12.95703,
+        "title": "Advanced Business Analyst I",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTk0ODI2MzU5In0.y4VYzyd4L_LD0qA6tW0-MuPqLWc3IVSznLpNUum42oY",
+        "company": {
+          "display_name": "Novo Nordisk",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Department - Commercial AI & Data Global Business Services (GBS) Your impact begins here As Business Analyst in Commercial AI & Data, you will turn business problems into clear requirements for AI and analytics products. You will identify use cases, map how work happens today and define what better looks like, so technical teams build what the business needs. Your work helps commercial colleagues use data and AI with confidence, and supports progress for people living with serious chronic disea\u2026",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5994826359?utm_medium=api",
+        "salary_is_predicted": "0",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        }
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTY5OTY5MDUwIn0.-Ruco0SVMqIxAspec3XBH30FmxFZPaSeer6BwgCxKEs",
+        "title": "Senior Clinical Python Programmer",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-11-18T12:37:49Z",
+        "id": "5969969050",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5969969050?utm_medium=api",
+        "description": "Job Category: Clinical Data Management Employment Type: Employee Lead Clinical Data Science Programmer, Bangalore, India At ICON Strategic Solutions, you will work in a sponsor-dedicated model, supported by ICON's global expertise. As the world's largest FSP organisation, with over 90 sponsor partnerships, we offer stability, career development and a collaborative environment where your work contributes to the development of treatments that benefit patients worldwide. Senior Clinical Python Pro\u2026",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "ICON Clinical Research"
+        }
+      },
+      {
+        "title": "Finance Business Analyst",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTY2NjI1MTQzIn0.T5ntMnebNeZbWCLzi2jQugaUV7iWN8J0yOc66V3qI9U",
+        "id": "5966625143",
+        "created": "2026-11-15T12:34:07Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5966625143?utm_medium=api",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "company": {
+          "display_name": "NetApp",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Job Summary The ERDM (Enterprise Reporting and Data Management) Business Analyst is responsible for ensuring that Sales & Finance AI solutions operate with the highest levels of trust, accuracy, control, and compliance. We are seeking a detail-obsessed, data driven expert to serve as the guardian of accuracy for our Sales & Finance AI chat assistants. You will design validation frameworks, partner with data engineering teams, and ensure every metric the AI surfaces - especially Bookings and Rev\u2026"
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5991347491?utm_medium=api",
+        "salary_is_predicted": "0",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "company": {
+          "display_name": "Natwest Group",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "description": "Join us as a Data Engineer, Analytics Engineering You\u2019ll be the voice of our customers, using data to tell their stories and put them at the heart of all decision-making We\u2019ll look to you to drive the build of effortless, digital first customer experiences If you\u2019re ready for a new challenge and want to make a far-reaching impact through your work, this could be the opportunity you\u2019re looking for We're offering this role at vice president level What you'll do As a Data Engineer, you\u2019ll a senior\u2026",
+        "title": "Data Engineer, Analytics Engineering, VP",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MTM0NzQ5MSIsInMiOiJRTXVNOUt6MThSR2lGX1VtMzc4TkJBIn0.J-7gWHj6aMVcTp-wMBeqGbIJuAnrj5gWh8SC8MqZlnM",
+        "contract_time": "full_time",
+        "id": "5991347491",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-12-05T22:33:56Z"
+      },
+      {
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5997131709?utm_medium=api",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Cognizant"
+        },
+        "description": "Job Summary This Sr Designer role focuses on building robust data solutions using Microsoft Sql Server DQS Python Azure Data Factory and Azure Databricks to support complex analytics and reporting needs. The position collaborates closely with cross functional teams in a hybrid work model ensuring secure scalable and efficient data pipelines that drive informed decisions and deliver measurable value for the organization and its clients. Responsibilities  Design end to end data integration soluti\u2026",
+        "latitude": 12.95703,
+        "title": "Sr. Designer",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiUU11TTlLejE4UkdpRl9VbTM3OE5CQSIsImkiOiI1OTk3MTMxNzA5In0.tz5cXEsnXeVwiEzPA7N9QUUATETR0bMn-jCD548JTN0",
+        "id": "5997131709",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-12-10T12:44:29Z",
+        "longitude": 77.59837
+      }
+    ]
+  }
+}

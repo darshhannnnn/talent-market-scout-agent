@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 from app.config import (
     ConfigError,
     get_adzuna_base_url,
+    is_fresh_adzuna_allowed,
+    is_hosted_demo,
     load_adzuna_cache_settings,
     load_adzuna_settings,
 )
@@ -25,6 +27,7 @@ _REQUEST_TIMEOUT_SECONDS = 20.0
 _MAX_ATTEMPTS = 3
 _BACKOFF_BASE_SECONDS = 1.0
 CACHE_DIR: Path = Path(__file__).resolve().parent.parent.parent / ".cache" / "adzuna"
+DEMO_CACHE_DIR: Path = Path(__file__).resolve().parent.parent.parent / "demo_cache" / "adzuna"
 
 
 class SearchJobsInput(BaseModel):
@@ -147,7 +150,9 @@ def _cache_key(
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _read_cached_response(cache_path: Path, ttl_hours: float) -> tuple[dict[str, Any], str] | None:
+def _read_cached_response(
+    cache_path: Path, ttl_hours: float | None
+) -> tuple[dict[str, Any], str] | None:
     if not cache_path.exists():
         return None
     try:
@@ -156,12 +161,13 @@ def _read_cached_response(cache_path: Path, ttl_hours: float) -> tuple[dict[str,
         raw_response = cached_blob["response"]
         if not isinstance(raw_response, dict):
             return None
-        fetched_dt = datetime.fromisoformat(fetched_at_str.replace("Z", "+00:00"))
-        if fetched_dt.tzinfo is None:
-            fetched_dt = fetched_dt.replace(tzinfo=timezone.utc)
-        age_seconds = (datetime.now(timezone.utc) - fetched_dt).total_seconds()
-        if age_seconds > ttl_hours * 3600.0:
-            return None
+        if ttl_hours is not None:
+            fetched_dt = datetime.fromisoformat(fetched_at_str.replace("Z", "+00:00"))
+            if fetched_dt.tzinfo is None:
+                fetched_dt = fetched_dt.replace(tzinfo=timezone.utc)
+            age_seconds = (datetime.now(timezone.utc) - fetched_dt).total_seconds()
+            if age_seconds > ttl_hours * 3600.0:
+                return None
         return raw_response, fetched_at_str
     except Exception:
         return None
@@ -253,6 +259,8 @@ def search_jobs(
         results_per_page=capped_rpp,
     )
     cache_path = CACHE_DIR / f"{cache_digest}.json"
+    demo_cache_path = DEMO_CACHE_DIR / f"{cache_digest}.json"
+    hosted = is_hosted_demo()
 
     if cache_enabled:
         hit = _read_cached_response(cache_path, ttl_hours)
@@ -267,6 +275,29 @@ def search_jobs(
                 cached=True,
                 fetched_at=cached_fetched_at,
             )
+
+    if cache_enabled or hosted:
+        demo_hit = _read_cached_response(demo_cache_path, None)
+        if demo_hit is not None:
+            cached_data, cached_fetched_at = demo_hit
+            return _build_success_payload(
+                data=cached_data,
+                country_code=country_code,
+                page=page,
+                what=what,
+                where=where,
+                cached=True,
+                fetched_at=cached_fetched_at,
+            )
+
+    if hosted and not is_fresh_adzuna_allowed():
+        return _error_payload(
+            error="This hosted demo only runs the saved queries; run the project locally for new searches",
+            country=country_code,
+            page=page,
+            what=what,
+            where=where,
+        )
 
     try:
         cfg = load_adzuna_settings()

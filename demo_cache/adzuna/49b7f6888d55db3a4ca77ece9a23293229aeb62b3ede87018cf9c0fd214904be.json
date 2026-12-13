@@ -1,0 +1,859 @@
+{
+  "fetched_at": "2026-12-12T15:22:49+00:00",
+  "query": {
+    "country": "us",
+    "what": "Full Stack Engineer",
+    "where": "Austin, Texas",
+    "max_days_old": 30,
+    "page": 1,
+    "results_per_page": 25
+  },
+  "response": {
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+    "results": [
+      {
+        "salary_max": 136938.7,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.865683,
+        "id": "6000301951",
+        "title": "Principal Java Full Stack Engineer",
+        "salary_is_predicted": "1",
+        "description": "Job Title: Principal Java Full Stack Engineer Location: Austin,TX Duration: 9 Months  Extension Bill Rate: $82/hour Job Type: C2C/1099 Contract Client: To Be Discussed Later Work Authorization: US-Citizen, H-1B, OPT-EAD, GC-EAD Job Description We are seeking a Senior Full Stack Java Engineer / Technical Lead with 8 years of enterprise software engineering experience. The ideal candidate should have strong expertise in Core Java, Spring Boot, microservices, React, SQL, and Oracle, along with han\u2026",
+        "redirect_url": "https://www.adzuna.com/land/ad/6000301951?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&v=3D0F65888FE918B9307CBB318F003F8105D2810B",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI2MDAwMzAxOTUxIn0.f1xWIIHU24DgqR1XBYwQzEqlp7WpLZo6fcsZLAuJ_AU",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "QUANTUM TECHNOLOGIES LLC"
+        },
+        "location": {
+          "display_name": "Bee Cave, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Bee Cave"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "salary_min": 136938.7,
+        "latitude": 30.320233,
+        "created": "2026-12-11T17:45:31Z"
+      },
+      {
+        "created": "2026-11-16T07:57:34Z",
+        "redirect_url": "https://www.adzuna.com/details/5967726757?utm_medium=api",
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5967726757",
+        "salary_min": 108190.84,
+        "location": {
+          "display_name": "Austin, Travis County",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ]
+        },
+        "latitude": 30.272921,
+        "company": {
+          "display_name": "Co-Intelligence Labs",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTY3NzI2NzU3In0.yjGOY1YkTdx401wjttKJzaXox0Y2hcNVeduWrgVJr1c",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "description": "About Co-Intelligence Labs We're a well-funded AI startup in stealth mode building intelligent platforms that transform healthcare decision-making for seniors. Our mission is to make complex healthcare navigation effortless through AI-powered recommendations and conversational interfaces that are secure, scalable, and accessible to everyone. About the Role As a Fullstack Engineer, you'll own the complete technology stack of our next-generation healthcare recommendation platform. You'll build ev\u2026",
+        "title": "Full Stack Engineer",
+        "contract_time": "full_time",
+        "longitude": -97.744386,
+        "salary_max": 108190.84
+      },
+      {
+        "salary_min": 240652.1,
+        "location": {
+          "display_name": "Travis Heights, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Travis Heights"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "latitude": 30.22015,
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Hire Tomorrow"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NDU4ODI2MCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.EP6S9AnILenqul76aY3-gBZ5J-4NHVWm0tIXcL9VjJU",
+        "description": "Full-Stack Engineer Location : Austin, TX Job Type: Full-Time/Hybrid Department: Engineering Hire Tomorrow is hiring for a Series A, VC-backed company that grew revenue 2x this year. They help third-party debt collection agencies deliver an exceptional digital, end-to-end self-service experience for their consumers. They are building exceptional, high-performance digital self-service web applications for debt collection agencies and consumers. As a Full-Stack Engineer with strong Front-End expe\u2026",
+        "title": "Full Stack Engineer",
+        "contract_time": "full_time",
+        "salary_max": 240652.1,
+        "longitude": -97.74916,
+        "created": "2026-11-13T08:39:46Z",
+        "redirect_url": "https://www.adzuna.com/details/5964588260?utm_medium=api",
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5964588260"
+      },
+      {
+        "company": {
+          "display_name": "Sonar",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MTAxODY0NyIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.t0N5XuW7r9hmIUtanrnOLnz-BLvrRQXllKx0W7eelmA",
+        "salary_min": 124175.74,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Austin, Travis County"
+        },
+        "latitude": 30.272921,
+        "contract_time": "full_time",
+        "longitude": -97.744386,
+        "salary_max": 124175.74,
+        "description": "Who is Sonar? Sonar enables organizations to ship agentic code with confidence. Code creation is abundant, but confidence is scarce. Our core platform, SonarQube, verifies over 750 billion lines of code every day, delivering agentic verification and governance for all code. Trusted by more than 7 million developers and 75% of the Fortune 100, including teams at Nvidia, ServiceNow, Booking.com , Goldman Sachs, AstraZeneca, and Ford Motor Company, Sonar enables organizations to reduce outages, im\u2026",
+        "title": "Full Stack Engineer",
+        "contract_type": "contract",
+        "redirect_url": "https://www.adzuna.com/details/5991018647?utm_medium=api",
+        "created": "2026-12-05T07:15:24Z",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5991018647",
+        "salary_is_predicted": "1"
+      },
+      {
+        "longitude": -97.764294,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5996249524",
+        "salary_max": 180837.88,
+        "description": "Your opportunity At Schwab, you're empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us challenge the status quo and transform the finance industry together. We believe in the importance of in-office collaboration and fully intend for the selected candidate for this role to work on site in the specified location(s). Schwab Technology Services enables the future of how clients manage their money by delivering innovative and reliable tech\u2026",
+        "salary_is_predicted": "1",
+        "title": "Full Stack Engineer",
+        "redirect_url": "https://www.adzuna.com/details/5996249524?utm_medium=api",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Charles Schwab"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI0OTUyNCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.iyp78nemmkHrtSfIUC6z_gsDyRl_UdERC2ZVKnaY0E0",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "salary_min": 180837.88,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "display_name": "Tarrytown, Travis County"
+        },
+        "created": "2026-12-09T11:41:19Z",
+        "latitude": 30.291229
+      },
+      {
+        "latitude": 30.272921,
+        "salary_min": 73528.84,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Austin, Travis County"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Co-Intelligence Labs"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTY3NjU2ODM0In0.6tHrf3X7v3fkdcA0_V0Z-uSnvTwUYZFDr2ijiEIZzjg",
+        "description": "About Co-Intelligence Labs We're a well-funded AI startup in stealth mode building intelligent platforms that transform healthcare decision-making. Our mission is to make complex healthcare navigation effortless through AI-powered recommendations and conversational interfaces that are secure, scalable, and accessible to everyone. About the Role As a Junior Fullstack Engineer, you'll contribute to our next-generation healthcare recommendation platform while learning from experienced engineers. Y\u2026",
+        "title": "Junior Full Stack Engineer",
+        "salary_max": 73528.84,
+        "longitude": -97.744386,
+        "contract_time": "full_time",
+        "created": "2026-11-16T05:46:04Z",
+        "redirect_url": "https://www.adzuna.com/details/5967656834?utm_medium=api",
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5967656834"
+      },
+      {
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "ZipStaff"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTc3MTE5MDUyIn0.Z6QhjutRGFGMgXMrHSiykC14rnWaKWYh6K8i8kIMy70",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "salary_min": 83200,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Austin, Travis County"
+        },
+        "latitude": 30.272921,
+        "contract_time": "full_time",
+        "salary_max": 85280,
+        "longitude": -97.744386,
+        "description": "Title: .Net Full-stack Engineer Location: Austin, TX (On-site) Type: Contract, 6 months Overview: ZipStaff is hiring a .Net Full-stack Engineer for our client, a global technology consulting and IT services firm. You'll design, develop, test, and maintain scalable web applications across the stack, from frontend interfaces to backend services and database architecture, working with product managers, UI/UX designers, and cross-functional teams. This is a 6-month on-site contract in Austin, TX. R\u2026",
+        "title": ".Net Full-stack Engineer",
+        "contract_type": "contract",
+        "redirect_url": "https://www.adzuna.com/details/5977119052?utm_medium=api",
+        "created": "2026-11-24T08:02:15Z",
+        "id": "5977119052",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0"
+      },
+      {
+        "company": {
+          "display_name": "ZipStaff",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NzEyMDk5OSIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.J7rSP5-903e4gv210L_TJgqZFgCZ9fgCqMnRjOMj3gQ",
+        "salary_min": 83200,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "display_name": "Austin, Travis County"
+        },
+        "latitude": 30.272921,
+        "contract_time": "full_time",
+        "salary_max": 85280,
+        "longitude": -97.744386,
+        "description": "Title: .Net Full-stack Engineer Location: Austin, TX (On-site) Type: Contract, 6 months Overview: ZipStaff is hiring a .Net Full-stack Engineer for our client, a global technology consulting and IT services firm. You'll design, develop, test, and maintain scalable web applications across the stack, from frontend interfaces to backend services and database architecture, working with product managers, UI/UX designers, and cross-functional teams. This is a 6-month on-site contract in Austin, TX. R\u2026",
+        "title": ".Net Full-stack Engineer",
+        "contract_type": "contract",
+        "redirect_url": "https://www.adzuna.com/details/5977120999?utm_medium=api",
+        "created": "2026-11-24T08:06:14Z",
+        "id": "5977120999",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_is_predicted": "0"
+      },
+      {
+        "company": {
+          "display_name": "Capital One",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NjA4MDY2NiIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.Ep28k_7MTu4iOdoDMhYVV2MHzray9-gxp84wbQBc-mc",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "redirect_url": "https://www.adzuna.com/details/5966080666?utm_medium=api",
+        "created": "2026-11-14T11:45:33Z",
+        "latitude": 30.291229,
+        "salary_min": 205126.94,
+        "location": {
+          "display_name": "Tarrytown, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "salary_max": 205126.94,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.764294,
+        "id": "5966080666",
+        "description": "Staff Full-stack Engineer As a Staff Engineer at Capital One, you will be part of a community of technical experts working to define the future of banking in the cloud. You will work alongside our talented team of developers, machine learning experts, product managers and people leaders. Our Staff Engineers are leading experts in their domains, helping devise practical and reusable solutions to complex problems. You will drive innovation at multiple levels, helping optimize business outcomes wh\u2026",
+        "salary_is_predicted": "1",
+        "title": "Staff Full-stack Engineer"
+      },
+      {
+        "salary_min": 92234.09,
+        "location": {
+          "display_name": "Tarrytown, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "created": "2026-11-24T11:43:58Z",
+        "latitude": 30.291229,
+        "redirect_url": "https://www.adzuna.com/details/5977323267?utm_medium=api",
+        "company": {
+          "display_name": "Meta",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTc3MzIzMjY3In0._ZRTzETDBliNRPbXtH-9Ep5cDT1VwGo7ZDb6LWH3aBc",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "description": "Summary: More than 3 billion people in over 180 countries use WhatsApp to stay in touch. The WhatsApp pillar builds what comes next: new services that make everyday life easier including messaging businesses and payments, new bets across the family of apps, platform and data infrastructure at global scale, privacy-preserving product development, and integrity systems that protect people from scams, compromise and abuse.As a full stack engineer in WhatsApp you will use your resourcefulness and w\u2026",
+        "title": "Full Stack Engineer, WhatsApp",
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5977323267",
+        "longitude": -97.764294,
+        "salary_max": 92234.09
+      },
+      {
+        "redirect_url": "https://www.adzuna.com/details/5976263790?utm_medium=api",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Huntington National Bank"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NjI2Mzc5MCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.yighSI-oDqit1lDsJvjSN2aIMGCdcXphjCt77EkL1Gc",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "salary_min": 229407.25,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "display_name": "Tarrytown, Travis County"
+        },
+        "created": "2026-11-23T12:02:38Z",
+        "latitude": 30.291229,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.764294,
+        "id": "5976263790",
+        "salary_max": 229407.25,
+        "description": "Description This position is an onsite position and available to be filled at any Huntington Corporate office location (see location options on posting) Summary:As a Full-stack Engineer you will work on Anti-Money Laundering/Bank Secrecy Act (AML/BSA) enterprise Fraud software applications - specifically Actimize ActOne with experience in AML-CTR, AML-STAR-INFRA, AML-STAR-FINCEN-SAR, AML-CDD, UDM. Must be an expert in developing applications and services using Java Springboot/Springbatch. Must \u2026",
+        "title": "Actimize Full-stack Engineer",
+        "salary_is_predicted": "1"
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.764294,
+        "salary_max": 127926.79,
+        "id": "5973087451",
+        "description": "As a Forward Deployed Engineer , you will make an impact by partnering directly with clients to rapidly design, build, and deploy innovative AI, data, cloud, and digital solutions that deliver measurable business outcomes. You will be a valued member of the Cognizant Consulting team and work collaboratively with clients, business stakeholders, architects, product managers, data scientists, and engineering teams. In this role, you will serve as a trusted technical advisor, helping organizations \u2026",
+        "title": "AI Full stack Engineer",
+        "salary_is_predicted": "1",
+        "company": {
+          "display_name": "Cognizant",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTczMDg3NDUxIn0.25E4JZ_SE3NfiZPx5Xzka6_-7Gx4A2QDeGKni2WkpPY",
+        "redirect_url": "https://www.adzuna.com/details/5973087451?utm_medium=api",
+        "created": "2026-11-20T11:44:55Z",
+        "latitude": 30.291229,
+        "salary_min": 127926.79,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Tarrytown, Travis County"
+        }
+      },
+      {
+        "redirect_url": "https://www.adzuna.com/land/ad/5991300344?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&v=AA58372066E4C85F97059EE63920E0C6F8EC75D3",
+        "created": "2026-12-05T11:12:23Z",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5991300344",
+        "salary_is_predicted": "1",
+        "company": {
+          "display_name": "Charles Schwab",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MTMwMDM0NCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.rmih2kGTfStlC0jV-Qj4zmNTDVpETyntllB_m8wjypU",
+        "salary_min": 96318.91,
+        "location": {
+          "display_name": "Bee Cave, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Bee Cave"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "latitude": 30.320233,
+        "contract_time": "full_time",
+        "salary_max": 96318.91,
+        "longitude": -97.865683,
+        "description": "At Schwab, you\u2019re empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us challenge the status quo and transform the finance industry together. As a Java Full Stack Engineer within Advisor Services Technology, you will design, build, test, and support high-performing enterprise applications. You will work closely with engineers, architects, quality partners, operations teams, and business stakeholders to deliver secure, scalable, and relia\u2026",
+        "title": "Mid-level Full Stack Java Engineer"
+      },
+      {
+        "salary_min": 166720.9,
+        "location": {
+          "display_name": "Dessau, Travis County",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Dessau"
+          ]
+        },
+        "created": "2026-12-08T23:06:55Z",
+        "latitude": 30.373087,
+        "redirect_url": "https://www.adzuna.com/details/5995395252?utm_medium=api",
+        "company": {
+          "display_name": "Shree Narayani Networking Solutions Pvt Ltd",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NTM5NTI1MiIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.rgrFH-wXwVUM-P8BbQamGI_etAhr8VDUFuCGY9a_1LU",
+        "description": "Full-Stack Engineer w/ AI - JC Austin TX - Onsite USC GC 7-8 Years only $55/HR on W2 Ref -$5/hr Our client is seeking an experienced Full Stack Software Engineer - AI to join a growing technology team. This is an excellent opportunity for a strong full-stack developer who is excited about using AI-assisted development tools and building modern applications powered by large language models and emerging AI technologies. What You'll Be Doing Build and enhance full-stack applications using Java and\u2026",
+        "salary_is_predicted": "1",
+        "title": "Full-Stack Engineer w/ AI",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5995395252",
+        "longitude": -97.675598,
+        "salary_max": 166720.9
+      },
+      {
+        "longitude": -97.764294,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_max": 165852.19,
+        "id": "5979846744",
+        "description": "Full - Stack Engineer 5 (Remote - Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking a Full-stack Software Engineer who are passionate about leveraging cutting-edge open source frameworks and emerg\u2026",
+        "salary_is_predicted": "1",
+        "title": "Full - Stack Engineer 5 (Remote - Eligible)",
+        "company": {
+          "display_name": "Capital One",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3OTg0Njc0NCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.WSSR_rksX2monnTkvEbL-1aczx34Mw2MUmlSTzgOjxA",
+        "redirect_url": "https://www.adzuna.com/details/5979846744?utm_medium=api",
+        "created": "2026-11-26T11:35:51Z",
+        "latitude": 30.291229,
+        "salary_min": 165852.19,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "display_name": "Tarrytown, Travis County"
+        }
+      },
+      {
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NjQ2MjQzMCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.ytTxvfzoa4IX5TE5ARf6b0iqX149f7TlFvH-WPRe_OI",
+        "company": {
+          "display_name": "Capital One",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "redirect_url": "https://www.adzuna.com/details/5986462430?utm_medium=api",
+        "latitude": 30.291229,
+        "created": "2026-12-02T11:37:33Z",
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Tarrytown, Travis County"
+        },
+        "salary_min": 166526.4,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5986462430",
+        "longitude": -97.764294,
+        "salary_max": 166526.4,
+        "title": "Full-stack Engineer 5 - Shopping (Remote-Eligible)",
+        "salary_is_predicted": "1",
+        "description": "Full-stack Engineer 5 - Shopping (Remote-Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking Full-stack Software Engineers who are passionate about leveraging cutting-edge open source frameworks and\u2026"
+      },
+      {
+        "title": "Full Stack Software Engineer - AI @ Austin, TX",
+        "salary_is_predicted": "1",
+        "description": "Full Stack Software Engineer - AI Austin TX (Onsite) 12 months to join a growing technology team. This is an excellent opportunity for a strong full-stack developer who is excited about using AI-assisted development tools and building modern applications powered by large language models and emerging AI technologies. What You\u2019ll Be Doing Build and enhance full-stack applications using Java and React . Develop AI-powered features and applications using modern LLMs, APIs, and AI frameworks . Integ\u2026",
+        "id": "5989972318",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.865683,
+        "salary_max": 104948.49,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Bee Cave"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bee Cave, Travis County"
+        },
+        "salary_min": 104948.49,
+        "latitude": 30.320233,
+        "created": "2026-12-04T15:15:45Z",
+        "redirect_url": "https://www.adzuna.com/land/ad/5989972318?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&v=0EE534083602471584BA0E3749A6D2D221F8DBAE",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTg5OTcyMzE4In0.Go8qOdworVHph_1Vp4dr6ZDTZuhmjFZyWdHXmroT6i4",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "VBEST Software Inc"
+        }
+      },
+      {
+        "salary_min": 229258.1,
+        "location": {
+          "display_name": "Tarrytown, Travis County",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ]
+        },
+        "created": "2026-12-09T11:39:43Z",
+        "latitude": 30.291229,
+        "redirect_url": "https://www.adzuna.com/details/5996247174?utm_medium=api",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Capital One"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjI0NzE3NCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.zo_6VNGEpBzhrVyFM1m7T36qy55DTY9-Ls71zfCZYvE",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "description": "Staff full- Stack Engineer (Remote Eligible) - Director IC As a Staff Engineer (Director-IC) at Capital One, you will be part of a community of technical experts working to define the future of banking in the cloud. You will work alongside our talented team of developers, machine learning experts, product managers and people leaders. Our Staff Engineers are leading experts in their domains, helping devise practical and reusable solutions to complex problems. You will drive innovation at multipl\u2026",
+        "title": "Staff full- Stack Engineer (Remote Eligible) - Director IC",
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5996247174",
+        "longitude": -97.764294,
+        "salary_max": 229258.1
+      },
+      {
+        "title": "Full-stack Engineer 4, Shopping Tech (Remote - Eligible)",
+        "salary_is_predicted": "1",
+        "description": "Full-stack Engineer 4, Shopping Tech (Remote - Eligible) Do you love building and pioneering in the technology space? Do you enjoy solving complex business problems in a fast-paced, collaborative, inclusive and iterative delivery environment? At Capital One, you'll be part of a big group of makers, breakers, doers and disruptors who solve real problems and meet real customer needs. We are seeking Full-stack Software Engineers who are passionate about leveraging cutting-edge open source framewor\u2026",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "salary_max": 221214.19,
+        "longitude": -97.764294,
+        "id": "5986462558",
+        "latitude": 30.291229,
+        "created": "2026-12-02T11:37:36Z",
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Tarrytown"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Tarrytown, Travis County"
+        },
+        "salary_min": 221214.19,
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NjQ2MjU1OCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.89xAamDosZCgRKjgt3ZWPDNteJGtncN8ms6UZN_n70Q",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Capital One"
+        },
+        "redirect_url": "https://www.adzuna.com/details/5986462558?utm_medium=api"
+      },
+      {
+        "salary_is_predicted": "0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "6000567834",
+        "created": "2026-12-11T23:01:48Z",
+        "redirect_url": "https://www.adzuna.com/details/6000567834?utm_medium=api",
+        "title": "Junior Data Scientist/Junior Full-Stack Engineer \u2013 Remote",
+        "description": "Ghosted After Applying: Candidates Tired of Silence Ghosting Is Now the Default. It Does Not Have to Be Your Default. You apply, sometimes complete a HackerRank, and then nothing. No rejection, no recruiter, no feedback. Data engineer roles are competitive, and companies ghost candidates who look generic: some SQL, some Python, no pipeline narrative, no cloud, no Spark. Silence is a market signal that your profile is not being championed. Make Your Profile Impossible to Ignore JOPP covers the p\u2026",
+        "contract_time": "full_time",
+        "longitude": -97.741701,
+        "salary_max": 127000,
+        "location": {
+          "display_name": "Austin, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "salary_min": 79000,
+        "latitude": 30.271158,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI2MDAwNTY3ODM0In0.Aum25V7L7L6GuVfOQ67cFehAvTy5LGslW_VqWnJPkTM",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "SynergisticIT"
+        }
+      },
+      {
+        "salary_max": 125461.68,
+        "longitude": -97.865683,
+        "contract_time": "full_time",
+        "title": "Senior Full Stack .NET Engineer, Team Lead Advisor Services Technology",
+        "description": "At Schwab, you\u2019re empowered to make an impact on your career. Here, innovative thought meets creative problem solving, helping us \u201cchallenge the status quo\u201d and transform the finance industry together. Schwab Technology Services enables the future of how clients manage their money by providing innovative and reliable technology products and services as part of our ongoing commitment to democratize access to investing and financial planning. We believe in the importance of in-office collaboratio\u2026",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjIzNDUzOSIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.VJhFEhc8oDxPlIYWEaJUP1Q_DG3v3JjiNVEn8UGhudE",
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Charles Schwab"
+        },
+        "latitude": 30.320233,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Bee Cave"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bee Cave, Travis County"
+        },
+        "salary_min": 125461.68,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5996234539",
+        "salary_is_predicted": "1",
+        "redirect_url": "https://www.adzuna.com/land/ad/5996234539?se=cl6L4z_28RGSCe0hnxOY1A&utm_medium=api&v=2B096D7D689460EE90E7AC930808FA9C905F96F5",
+        "created": "2026-12-09T11:11:36Z"
+      },
+      {
+        "redirect_url": "https://www.adzuna.com/details/5996890207?utm_medium=api",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTk2ODkwMjA3In0.eiJuy513oG6IekXZjKoPIZn5yJTvbQlLpaEyj4KM3h8",
+        "company": {
+          "display_name": "Shree Narayani Networking Solutions Pvt Ltd",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Dessau"
+          ],
+          "display_name": "Dessau, Travis County"
+        },
+        "salary_min": 176156.53,
+        "latitude": 30.373087,
+        "created": "2026-12-09T23:14:02Z",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "longitude": -97.675598,
+        "id": "5996890207",
+        "salary_max": 176156.53,
+        "title": "Full-Stack Software Engineer",
+        "salary_is_predicted": "1",
+        "description": "Full-Stack Software Engineer- Austin TX USC GC $55on w2 $5/HR Ref Onsite General Motors Candidates shall have a minimum of seven (7) years of hands-on software development experience and shall design, develop, enhance, test, troubleshoot, and maintain full-stack applications supporting GM Dealer applications. Senior-level candidates shall have at least ten (10) years of hands-on experience and demonstrated leadership skills. Developers shall work across the Angular/TypeScript user interface and\u2026"
+      },
+      {
+        "description": "About the Role Join an early-stage engineering team building software for autonomous CNC manufacturing facilities. You will own systems end-to-end, helping create scalable tools for factory operations and critical supply chains. What You'll Do Build factory operations software for inventory management, material tracking, and part flow. Develop machine monitoring systems that collect low-latency CNC data and send instructions to equipment. Create quality management tools to track and improve par\u2026",
+        "title": "Full-Stack Software Engineer",
+        "contract_type": "permanent",
+        "contract_time": "full_time",
+        "salary_max": 200000,
+        "longitude": -97.744386,
+        "salary_min": 130000,
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "display_name": "Austin, Travis County"
+        },
+        "latitude": 30.272921,
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "True Talent Solutions Partners"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTk1NTQxOTg0In0.GlTcDO8EtWZ9iNQxZ5404GpxO3pWk1IYPmiwNvJPwn8",
+        "category": {
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs"
+        },
+        "salary_is_predicted": "0",
+        "id": "5995541984",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "created": "2026-12-09T00:37:07Z",
+        "redirect_url": "https://www.adzuna.com/details/5995541984?utm_medium=api"
+      },
+      {
+        "salary_is_predicted": "1",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5981247310",
+        "created": "2026-11-27T22:17:22Z",
+        "redirect_url": "https://www.adzuna.com/details/5981247310?utm_medium=api",
+        "title": "Full Stack Platform Engineer",
+        "description": "At eBay, we're more than a global ecommerce leader \u2014 we\u2019re changing the way the world shops and sells. Our platform empowers millions of buyers and sellers in more than 190 markets around the world. We\u2019re committed to pushing boundaries and leaving our mark as we reinvent the future of ecommerce for enthusiasts. Our customers are our compass, authenticity thrives, bold ideas are welcome, and everyone can bring their unique selves to work \u2014 every day. We're in this together, sustaining the futur\u2026",
+        "contract_time": "full_time",
+        "salary_max": 176782.92,
+        "longitude": -97.744386,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Austin, Travis County"
+        },
+        "salary_min": 176782.92,
+        "latitude": 30.272921,
+        "category": {
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MTI0NzMxMCIsInMiOiJjbDZMNHpfMjhSR1NDZTBobnhPWTFBIn0.e7YdZCOCmCyLo121AyOJl658pW_UPpky7rUQc7xVIPs",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "eBay"
+        }
+      },
+      {
+        "redirect_url": "https://www.adzuna.com/details/5970066571?utm_medium=api",
+        "created": "2026-11-18T03:51:00Z",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "5970066571",
+        "salary_is_predicted": "1",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiY2w2TDR6XzI4UkdTQ2UwaG54T1kxQSIsImkiOiI1OTcwMDY2NTcxIn0.hCcWdQJeqYLb5HFb0fBnT0A1TfdqOfMLXHsYRuKgHuw",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "display_name": "TerraFirma",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "latitude": 30.272921,
+        "location": {
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Austin, Travis County"
+        },
+        "salary_min": 157097.14,
+        "longitude": -97.744386,
+        "salary_max": 157097.14,
+        "contract_time": "full_time",
+        "title": "Full-Stack Software Engineer",
+        "description": "Founded by former SpaceX engineers, TerraFirma is an Austin-based robotic construction company with crews on three continents. Our AI software turns site drawings into 3D models and simulates earthwork before crews break ground. We retrofit excavators, bulldozers, loaders, rollers, and other heavy machinery so one operator can supervise several machines remotely. Our goal is to make critical infrastructure faster, cheaper, and safer to build on Earth and eventually on the Moon and Mars. In Dece\u2026"
+      }
+    ],
+    "count": 86,
+    "mean": 157650.25
+  }
+}
