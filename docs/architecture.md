@@ -26,7 +26,9 @@ flowchart TD
     approve_plan --> fetch_postings
     fetch_postings --> clean_dedupe
     clean_dedupe -->|relevant_count < MIN_POSTINGS and retry_count < 2| broaden_search
-    clean_dedupe -->|sufficient or retry_count >= 2| analyse
+    clean_dedupe -->|postings > BATCH_SIZE: Send fan-out| extract_batch
+    clean_dedupe -->|postings <= BATCH_SIZE| analyse
+    extract_batch --> analyse
     broaden_search --> fetch_postings
     analyse --> write_brief
     write_brief --> render_outputs
@@ -35,13 +37,13 @@ flowchart TD
 
 ## Nodes and Edges
 
-- **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`.
-- **Sequential edges:** `START -> intake -> assess_clarity`, `approve_plan -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `analyse -> write_brief -> render_outputs -> END`.
+- **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `extract_batch`, `analyse`, `write_brief`, `render_outputs`.
+- **Sequential edges:** `START -> intake -> assess_clarity`, `approve_plan -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `extract_batch -> analyse -> write_brief -> render_outputs -> END`.
 - **Conditional routers:**
   - `route_after_assess` (`assess_clarity -> clarify | plan_search`)
   - `route_after_clarify` (`clarify -> clarify | plan_search`, max 2 rounds)
   - `route_after_plan` (`plan_search -> approve_plan | fetch_postings`, enters `approve_plan` only when `approve_plan=True`)
-  - `route_after_clean` (`clean_dedupe -> broaden_search | analyse`, bounded to 2 retries against `MIN_POSTINGS = 30`)
+  - `route_after_clean` (`clean_dedupe -> broaden_search | Send(extract_batch) list | analyse`, bounded to 2 retries against `MIN_POSTINGS = 30`, fanning out via `Send` only when `len(postings) > BATCH_SIZE`)
 
 ## `ScoutState` Fields
 
@@ -66,6 +68,7 @@ flowchart TD
 | `data_limited` | `bool` | True when relevant postings stay below `MIN_POSTINGS` after retries |
 | `dataset_notes` | `list[str]` | Caveats about dataset size or coverage limitations |
 | `analysis` | `dict` | Aggregated salary, skill, and market metrics |
+| `batch_skill_results` | `Annotated[list[dict], operator.add]` | Parallel `extract_batch` outputs merged and cleared by `analyse` |
 | `final_report` | `dict` | Formatted output brief and rendered artifacts |
 | `run_notes` | `Annotated[list[str], operator.add]` | Append-only execution trace notes |
 
@@ -74,7 +77,7 @@ flowchart TD
 1. **Human-in-the-loop pause:** The graph pauses at `clarify` (`interrupt({"kind": "clarification", ...})`) and optionally at `approve_plan` (`interrupt({"kind": "plan_approval", ...})` when `approve_plan=True`), resuming via `Command(resume=...)` on the same `thread_id` backed by a `MemorySaver` checkpointer.
 2. **Optional plan approval (`approve_plan`):** Kept off by default so standard runs never stall before retrieval; when enabled, `approve_plan` does zero LLM or API work before `interrupt()`, clamps edited fields (`1-6` variants filtered through `filter_title_variants`, `max_days_old` `1-90`, `target_postings` `10-200`, non-empty `location`) via `SearchPlan`, falls back cleanly to the original plan on malformed edits, and runs at most once per run (`approve_plan -> fetch_postings`).
 3. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
-4. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
+4. **Parallel map-reduce skill extraction (`Send` API):** Datasets larger than `BATCH_SIZE` (`200`) fan out via `route_after_clean` into `Send("extract_batch", ...)` branches instead of running sequentially inside `analyse`, because LLM structured-output calls are I/O-bound and dominate runtime on large datasets. Keeping `<= 200` postings on the direct `clean_dedupe -> analyse` edge avoids orchestration overhead on small runs, while sorting reduced `batch_skill_results` by `batch_index` and aggregating by unique posting ID guarantees order-independent results identical to single-batch execution, bounded by `max_concurrency = MAX_PARALLEL_BATCHES` (`3`) to respect free-tier LLM rate limits.
 5. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
 6. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
 
@@ -90,7 +93,7 @@ Every loop and retry in `app/` is explicitly bounded:
 | LLM tool-calling fetch loop | `MAX_TOOL_ROUNDS = 6` (`app/graph/nodes.py`) | Max 6 LLM tool rounds per fetch pass |
 | Adzuna HTTP retries | `_MAX_ATTEMPTS = 3` (`app/tools/jobs_api.py`) | Max 3 attempts with exponential backoff (`1s`, `2s`) on 429/5xx/timeout |
 | Gemini client retries | `max_retries = 2` (`app/llm.py`) | Max 2 client retries (`request_timeout = 30.0s`) |
-| Skill extraction batch loop | `BATCH_SIZE = 200` (`app/config.py`, `app/services/skill_analysis.py`) | Finite chunks of <= 200 postings; max 2 attempts (1 retry) per batch |
+| Skill extraction batch loop | `BATCH_SIZE = 200`, `MAX_PARALLEL_BATCHES = 3` (`app/config.py`, `app/graph/edges.py`) | Finite chunks of <= 200 postings; max 3 concurrent `Send` branches and 2 LLM attempts (1 retry) per batch |
 | Brief narrative validation loop | `write_brief` (`app/graph/nodes.py`) | Max 3 attempts (1 initial + 2 retries) before deterministic template fallback |
 | Employer suffix stripping | `normalize_employer_name` (`app/services/demand_analysis.py`) | Bounded by `len(tokens)` of the employer name |
 

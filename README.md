@@ -30,7 +30,7 @@ Turn a free-form hiring query (for example, `"Data Analyst, Bangalore"` or `"Eng
 - **Optional search-plan review (second HITL pause):** When enabled (`--approve-plan` in the CLI or the **"Review the search plan before fetching"** checkbox in the Web UI), execution pauses right after `plan_search` so you can approve or edit title variants, location, posting age window, and target postings on the same `thread_id` before any Adzuna calls run.
 - **Tool-calling Adzuna retrieval:** Plans search variants (`SearchPlan`) and executes `search_jobs` across all variants with constant per-variant page sizes, exponential backoff, and optional on-disk caching.
 - **Deterministic cleaning & broadening:** Normalizes postings, deduplicates by Adzuna ID and `(title, company, location)`, filters irrelevant titles, and broadens queries up to 2 rounds if relevant volume is below `MIN_POSTINGS = 30`.
-- **Market analytics:** Pure-Python demand/recency/employer concentration, annual salary normalization with plausibility bounds and optional currency conversion, and batched hybrid (LLM + keyword/alias) skill extraction.
+- **Market analytics:** Pure-Python demand/recency/employer concentration, annual salary normalization with plausibility bounds and optional currency conversion, and hybrid (LLM + keyword/alias) skill extraction with LangGraph `Send` API map-reduce fan-out above `BATCH_SIZE = 200` (bounded by `MAX_PARALLEL_BATCHES = 3`).
 - **Validated deliverables:** Generates `brief.json`, `brief.md`, and `postings.json` with number-verified narrative text, per-insight confidence levels, a rule-based hiring outlook, and full run notes.
 
 ## Architecture
@@ -45,8 +45,8 @@ flowchart LR
 ```
 
 **Graph flow (`app/graph/workflow.py`):**
-- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> (optional approve_plan pause) -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings) -> analyse -> write_brief -> render_outputs -> END`
-- **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `analysis`, `final_report`, and append-only `run_notes`.
+- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> (optional approve_plan pause) -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings | >200 postings Send fan-out to extract_batch) -> analyse -> write_brief -> render_outputs -> END`
+- **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `batch_skill_results`, `analysis`, `final_report`, and append-only `run_notes`.
 
 See [docs/architecture.md](docs/architecture.md) for the full Mermaid workflow diagram, design decisions, and retry/loop bounds.
 
@@ -76,6 +76,7 @@ Variables in `.env.example`:
 - `ADZUNA_DEFAULT_COUNTRY` — Default two-letter Adzuna country code (default: `in`)
 - `ADZUNA_CACHE` — Enable/disable on-disk Adzuna response cache (`true` / `false`, default: `true`)
 - `ADZUNA_CACHE_TTL_HOURS` — Cache TTL in hours (default: `24`)
+- `MAX_PARALLEL_BATCHES` — Optional concurrency cap (`max_concurrency`, default: `3`) for parallel `Send` skill-extraction batches when `postings > 200`
 
 Verify connectivity before running the full pipeline:
 ```bash
