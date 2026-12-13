@@ -85,6 +85,16 @@ python -m app.main
 ```
 (`python scripts/run_cli.py` is also supported and delegates to `app.main`.)
 
+## Web UI
+Launch the FastAPI SSE streaming server and static web interface:
+```bash
+uvicorn app.web.server:app --reload --port 8000
+```
+Then open `http://localhost:8000` in your browser.
+- **What it shows:** Live node-by-node pipeline progress over Server-Sent Events (SSE), the human-in-the-loop clarification form when a query pauses on `clarify` (resuming on the same `thread_id`), and an interactive brief view with hiring outlook, KPI tiles, confidence-tagged insights, a Q1–Q3/median salary range bar, skills and top-employer charts, collapsible run notes, and JSON/Markdown exports.
+- **Sample replay mode:** Use the **"Replay a saved sample"** dropdown (`clear_request` / `ambiguous_request`) to animate the graph stepper and inspect saved briefs completely offline with zero API calls or keys required.
+- **API usage:** Live runs triggered from the Run Scout button call the configured Gemini and Adzuna APIs and consume free-tier quota (cached Adzuna responses are reused when `ADZUNA_CACHE=true`).
+
 ## Running Tests
 All unit and integration tests run completely offline using mocked HTTP and fake LLMs:
 ```bash

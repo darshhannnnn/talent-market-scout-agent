@@ -87,3 +87,7 @@ Every loop and retry in `app/` is explicitly bounded:
 | Skill extraction batch loop | `BATCH_SIZE = 200` (`app/config.py`, `app/services/skill_analysis.py`) | Finite chunks of <= 200 postings; max 2 attempts (1 retry) per batch |
 | Brief narrative validation loop | `write_brief` (`app/graph/nodes.py`) | Max 3 attempts (1 initial + 2 retries) before deterministic template fallback |
 | Employer suffix stripping | `normalize_employer_name` (`app/services/demand_analysis.py`) | Bounded by `len(tokens)` of the employer name |
+
+## Web Interface
+
+`app/web/server.py` serves a zero-build static frontend (`app/web/static/{index.html,styles.css,app.js}`) alongside SSE endpoints (`POST /api/runs/start`, `POST /api/runs/resume`) backed by one shared process-level `MemorySaver`-compiled graph (serialized to one live stream at a time) and zero-API sample replay endpoints (`GET /api/samples`, `GET /api/samples/{name}`).
