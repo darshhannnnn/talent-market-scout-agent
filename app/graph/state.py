@@ -19,6 +19,7 @@ class ScoutState(TypedDict, total=False):
     asked_questions: list[str]  # All clarification questions asked across clarify rounds
     clarification_answers: list[str]  # User responses to clarification questions
     clarification_round: int  # Number of clarification rounds completed (max 2)
+    approve_plan: bool  # Pause after plan_search for user approval or edit when True
     search_plan: dict  # Structured search parameters and broadening metadata
     postings: list[dict]  # Raw or cleaned job posting records
     fetched_count: int  # Total postings returned by fetch_postings

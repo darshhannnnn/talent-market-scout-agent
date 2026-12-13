@@ -124,11 +124,14 @@
     completedNodes: new Set(),
     skippedNodes: new Set(),
     pausedNode: null,
+    pauseKind: null, // "clarification" | "plan_approval"
     runningNode: null,
     counts: { fetched_count: 0, unique_count: 0, relevant_count: 0, retry_count: 0 },
     activityLogs: [],
     questions: [],
     clarificationRound: 1,
+    planToReview: null,
+    planVariants: [],
     briefData: null,
     analysisData: null,
     markdownText: "",
@@ -223,7 +226,7 @@
     if (text.startsWith("intake:")) return "intake";
     if (text.startsWith("assess_clarity:")) return "clarity";
     if (text.startsWith("clarify")) return "clarify";
-    if (text.startsWith("plan_search:")) return "plan";
+    if (text.startsWith("plan_search:") || text.startsWith("approve_plan:")) return "plan";
     if (text.startsWith("fetch_postings")) return "tool";
     if (text.startsWith("clean_dedupe:")) return "clean";
     if (text.startsWith("broaden_search:")) return "check";
@@ -589,11 +592,14 @@
     appState.completedNodes = new Set();
     appState.skippedNodes = new Set();
     appState.pausedNode = null;
+    appState.pauseKind = null;
     appState.runningNode = "intake";
     appState.counts = { fetched_count: 0, unique_count: 0, relevant_count: 0, retry_count: 0 };
     appState.activityLogs = [];
     appState.questions = [];
     appState.clarificationRound = 1;
+    appState.planToReview = null;
+    appState.planVariants = [];
     appState.briefData = null;
     appState.analysisData = null;
     appState.markdownText = "";
@@ -604,6 +610,7 @@
 
     el("run-error-banner").hidden = true;
     el("clarify-error-banner").hidden = true;
+    if (el("plan-error-banner")) el("plan-error-banner").hidden = true;
     el("stop-note").hidden = true;
     el("stop-run-btn").disabled = false;
   }
@@ -630,9 +637,16 @@
       appState.runningNode = "clarify";
     } else if (nodeName === "clarify") {
       appState.pausedNode = null;
+      appState.pauseKind = null;
       appState.completedNodes.add("clarify");
       appState.skippedNodes.delete("clarify");
       appState.runningNode = "plan_search";
+    } else if (nodeName === "approve_plan") {
+      appState.pausedNode = null;
+      appState.pauseKind = null;
+      appState.completedNodes.add("plan_search");
+      appState.runningNode = "fetch_postings";
+      appState.currentStepNum = 5;
     } else {
       appState.completedNodes.add(nodeName);
       if (nodeName === "plan_search" && !appState.completedNodes.has("clarify")) {
@@ -717,12 +731,24 @@
     } else if (evt.type === "interrupt") {
       stopLiveTimer();
       appState.threadId = evt.thread_id;
-      appState.questions = evt.questions || [];
-      appState.clarificationRound = evt.round || 1;
       appState.status = "paused";
-      appState.pausedNode = "clarify";
-      appState.runningNode = "clarify";
-      appState.currentStepNum = 3;
+      const kind = evt.kind || (evt.plan ? "plan_approval" : "clarification");
+      appState.pauseKind = kind;
+      if (kind === "plan_approval") {
+        appState.planToReview = evt.plan || {};
+        appState.planVariants = Array.isArray(appState.planToReview.title_variants)
+          ? [...appState.planToReview.title_variants]
+          : [];
+        appState.pausedNode = "plan_search";
+        appState.runningNode = "plan_search";
+        appState.currentStepNum = 4;
+      } else {
+        appState.questions = evt.questions || [];
+        appState.clarificationRound = evt.round || 1;
+        appState.pausedNode = "clarify";
+        appState.runningNode = "clarify";
+        appState.currentStepNum = 3;
+      }
       setBodyTheme("run");
       renderRunView();
       updateHeader();
@@ -768,10 +794,11 @@
     appState.abortController = controller;
 
     try {
+      const approvePlan = Boolean(el("approve-plan-checkbox")?.checked);
       const resp = await fetch("/api/runs/start", {
         method: "POST",
         headers: buildAuthHeaders(true),
-        body: JSON.stringify({ request: requestText }),
+        body: JSON.stringify({ request: requestText, approve_plan: approvePlan }),
         signal: controller.signal,
       });
 
@@ -813,6 +840,7 @@
     el("clarify-error-banner").hidden = true;
     appState.status = "running";
     appState.pausedNode = null;
+    appState.pauseKind = null;
     appState.runningNode = "clarify";
     appState.completedNodes.add("clarify");
     startLiveTimer();
@@ -847,6 +875,52 @@
       stopLiveTimer();
       appState.status = "error";
       el("run-error-banner").textContent = "Connection error while resuming run.";
+      el("run-error-banner").hidden = false;
+      renderRunView();
+      updateHeader();
+    }
+  }
+
+  async function resumePlanDecision(decision) {
+    if (el("plan-error-banner")) el("plan-error-banner").hidden = true;
+    appState.status = "running";
+    appState.pausedNode = null;
+    appState.pauseKind = null;
+    appState.runningNode = "fetch_postings";
+    appState.completedNodes.add("plan_search");
+    appState.currentStepNum = 5;
+    startLiveTimer();
+    setBodyTheme("run");
+    renderRunView();
+    updateHeader();
+
+    try {
+      const resp = await fetch("/api/runs/resume", {
+        method: "POST",
+        headers: buildAuthHeaders(true),
+        body: JSON.stringify({ thread_id: appState.threadId, plan_decision: decision }),
+      });
+
+      if (!resp.ok) {
+        let msg = "Failed to resume plan review (" + resp.status + ")";
+        try {
+          const errJson = await resp.json();
+          msg = errJson.detail || msg;
+        } catch (_e) {}
+        stopLiveTimer();
+        appState.status = "error";
+        el("run-error-banner").textContent = msg;
+        el("run-error-banner").hidden = false;
+        renderRunView();
+        updateHeader();
+        return;
+      }
+
+      await readSseStream(resp);
+    } catch (_err) {
+      stopLiveTimer();
+      appState.status = "error";
+      el("run-error-banner").textContent = "Connection error while resuming plan review.";
       el("run-error-banner").hidden = false;
       renderRunView();
       updateHeader();
@@ -1028,11 +1102,18 @@
     }
 
     const isPaused = appState.status === "paused";
+    const isPlanPause = isPaused && appState.pauseKind === "plan_approval";
+    const isClarifyPause = isPaused && !isPlanPause;
     el("run-live-pane").hidden = isPaused;
-    el("clarify-form").hidden = !isPaused;
+    el("clarify-form").hidden = !isClarifyPause;
+    if (el("plan-approval-form")) el("plan-approval-form").hidden = !isPlanPause;
     el("stop-run-btn").hidden = isPaused;
 
-    if (isPaused) {
+    if (isPlanPause) {
+      renderPlanApprovalForm();
+      return;
+    }
+    if (isClarifyPause) {
       renderClarifyForm(prefillAnswers);
       return;
     }
@@ -1219,6 +1300,49 @@
     }
   }
 
+  function renderPlanVariantChips() {
+    const wrap = el("plan-variants-chips");
+    if (!wrap) return;
+    clearChildren(wrap);
+    (appState.planVariants || []).forEach((variant, idx) => {
+      const chip = nodeText("span", "plan-variant-chip");
+      chip.appendChild(nodeText("span", "", variant));
+      const remBtn = nodeText("button", "plan-chip-remove", "×");
+      remBtn.type = "button";
+      remBtn.setAttribute("aria-label", "Remove " + variant);
+      remBtn.addEventListener("click", () => {
+        appState.planVariants.splice(idx, 1);
+        renderPlanVariantChips();
+      });
+      chip.appendChild(remBtn);
+      wrap.appendChild(chip);
+    });
+  }
+
+  function renderPlanApprovalForm() {
+    const plan = appState.planToReview || {};
+    const sub = el("plan-approval-subtitle");
+    clearChildren(sub);
+    sub.appendChild(document.createTextNode("Country: "));
+    sub.appendChild(nodeText("strong", "", String(plan.country || "").toUpperCase()));
+    sub.appendChild(document.createTextNode(". Approve the planned queries or adjust them before fetching."));
+
+    renderPlanVariantChips();
+    el("plan-location-input").value = plan.location || "";
+    const daysSel = el("plan-days-select");
+    const daysVal = String(plan.max_days_old || 30);
+    if ([...daysSel.options].some((o) => o.value === daysVal)) {
+      daysSel.value = daysVal;
+    } else {
+      daysSel.value = "30";
+    }
+    el("plan-target-input").value = String(plan.target_postings || 100);
+    el("plan-thread-note").textContent =
+      "Resuming on thread " +
+      appState.threadId +
+      ". Approved or edited parameters pass directly into fetch_postings.";
+  }
+
   function renderWorkflowSvg() {
     const container = el("graph-svg-container");
     clearChildren(container);
@@ -1325,6 +1449,31 @@
 
   /* ---------------- BRIEF VIEW ---------------- */
 
+  function tidyBriefTitle(rawTitle) {
+    let text = String(rawTitle || "").trim().replace(/\s+/g, " ");
+    text = text.replace(/\s*,\s*/g, ", ");
+    return text.replace(/[A-Za-z]+/g, (part) => {
+      if (part.length >= 2 && part === part.toUpperCase()) {
+        return part;
+      }
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+    });
+  }
+
+  function parseClarifyResolvedLine(runNotes) {
+    const matches = (runNotes || []).filter((line) =>
+      String(line || "").trim().toLowerCase().startsWith("clarify resolved:")
+    );
+    if (!matches.length) return null;
+    const line = String(matches[matches.length - 1]);
+    const roleMatch = line.match(/role=(['"])(.*?)\1/);
+    const locMatch = line.match(/,\s*location=(['"])(.*?)\1/);
+    const role = roleMatch ? roleMatch[2].trim() : "";
+    const loc = locMatch ? locMatch[2].trim() : "";
+    if (!role && !loc) return null;
+    return role && loc ? role + ", " + loc : role || loc;
+  }
+
   function renderBriefView() {
     const brief = appState.briefData;
     const analysis = appState.analysisData || {};
@@ -1335,7 +1484,21 @@
     const rec = brief.recommendations || {};
     const outlook = brief.hiring_outlook || {};
 
-    el("brief-request-title").textContent = notes.original_request || appState.requestText || "Market Brief";
+    const rawTitle = notes.original_request || appState.requestText || "Market Brief";
+    el("brief-request-title").textContent = tidyBriefTitle(rawTitle) || "Market Brief";
+
+    const searchedAsEl = el("brief-searched-as");
+    if (searchedAsEl) {
+      const resolved = parseClarifyResolvedLine(appState.fullRunNotes);
+      if (resolved) {
+        searchedAsEl.textContent = "Searched as: " + resolved;
+        searchedAsEl.hidden = false;
+      } else {
+        searchedAsEl.textContent = "";
+        searchedAsEl.hidden = true;
+      }
+    }
+
     el("brief-subtitle").textContent =
       (notes.postings_analysed ?? 0) + " postings from Adzuna · generated " + (brief.generated_at || "").slice(0, 10);
 
@@ -1389,7 +1552,7 @@
     // Insights
     const insightsGrid = el("brief-insights-grid");
     clearChildren(insightsGrid);
-    (brief.insights || []).forEach((ins) => {
+    (brief.insights || []).forEach((ins, idx) => {
       const card = nodeText("article", "insight-card");
       const top = nodeText("div", "insight-top");
       const confCls =
@@ -1412,11 +1575,50 @@
       top.append(pill, nTag);
 
       const textP = nodeText("p", "insight-text", ins.text);
-      const details = nodeText("details", "insight-reason");
-      details.appendChild(nodeText("summary", "", "Confidence basis"));
-      details.appendChild(nodeText("p", "", ins.confidence_reason || ""));
+      card.append(top, textP);
 
-      card.append(top, textP, details);
+      const reasonText = String(ins.confidence_reason || "").trim();
+      if (reasonText) {
+        const panelId = "insight-reason-panel-" + idx;
+        const reasonWrap = nodeText("div", "insight-reason");
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "insight-reason-toggle";
+        toggleBtn.setAttribute("aria-expanded", "false");
+        toggleBtn.setAttribute("aria-controls", panelId);
+        toggleBtn.appendChild(nodeText("span", "", "Confidence basis"));
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const chev = document.createElementNS(svgNS, "svg");
+        chev.setAttribute("class", "insight-chevron");
+        chev.setAttribute("width", "14");
+        chev.setAttribute("height", "14");
+        chev.setAttribute("viewBox", "0 0 24 24");
+        chev.setAttribute("fill", "none");
+        chev.setAttribute("stroke", "currentColor");
+        chev.setAttribute("stroke-width", "2.4");
+        chev.setAttribute("stroke-linecap", "round");
+        chev.setAttribute("stroke-linejoin", "round");
+        chev.setAttribute("aria-hidden", "true");
+        const chevPath = document.createElementNS(svgNS, "path");
+        chevPath.setAttribute("d", "M6 9 L12 15 L18 9");
+        chev.appendChild(chevPath);
+        toggleBtn.appendChild(chev);
+
+        const panel = nodeText("p", "insight-reason-panel", reasonText);
+        panel.id = panelId;
+        panel.hidden = true;
+
+        toggleBtn.addEventListener("click", () => {
+          const nextExpanded = toggleBtn.getAttribute("aria-expanded") !== "true";
+          toggleBtn.setAttribute("aria-expanded", String(nextExpanded));
+          panel.hidden = !nextExpanded;
+        });
+
+        reasonWrap.append(toggleBtn, panel);
+        card.appendChild(reasonWrap);
+      }
+
       insightsGrid.appendChild(card);
     });
 
@@ -1682,6 +1884,92 @@
     });
 
     el("stop-run-btn").addEventListener("click", handleStopRun);
+
+    const approveChk = el("approve-plan-checkbox");
+    if (approveChk) {
+      approveChk.addEventListener("change", () => setRunMode("live"));
+    }
+
+    const addVarBtn = el("plan-variant-add-btn");
+    const addVarInput = el("plan-variant-input");
+    if (addVarBtn && addVarInput) {
+      const _addVariant = () => {
+        const val = addVarInput.value.trim();
+        const errBanner = el("plan-error-banner");
+        if (errBanner) errBanner.hidden = true;
+        if (!val) return;
+        if (appState.planVariants.length >= 6) {
+          if (errBanner) {
+            errBanner.textContent = "At most 6 title variants are allowed.";
+            errBanner.hidden = false;
+          }
+          return;
+        }
+        if (!appState.planVariants.some((v) => v.toLowerCase() === val.toLowerCase())) {
+          appState.planVariants.push(val);
+        }
+        addVarInput.value = "";
+        renderPlanVariantChips();
+      };
+      addVarBtn.addEventListener("click", _addVariant);
+      addVarInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          _addVariant();
+        }
+      });
+    }
+
+    const approveBtn = el("approve-plan-btn");
+    if (approveBtn) {
+      approveBtn.addEventListener("click", () => {
+        resumePlanDecision({ action: "approve" });
+      });
+    }
+
+    const planForm = el("plan-approval-form");
+    if (planForm) {
+      planForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errBanner = el("plan-error-banner");
+        if (errBanner) errBanner.hidden = true;
+
+        const variants = (appState.planVariants || []).map((v) => v.trim()).filter(Boolean);
+        const loc = (el("plan-location-input").value || "").trim();
+        const days = parseInt(el("plan-days-select").value || "30", 10);
+        const target = parseInt(el("plan-target-input").value || "100", 10);
+
+        if (!variants.length) {
+          if (errBanner) {
+            errBanner.textContent = "Keep at least one title variant before fetching.";
+            errBanner.hidden = false;
+          }
+          return;
+        }
+        if (!loc) {
+          if (errBanner) {
+            errBanner.textContent = "Location must not be empty.";
+            errBanner.hidden = false;
+          }
+          return;
+        }
+        if (Number.isNaN(target)) {
+          if (errBanner) {
+            errBanner.textContent = "Target postings must be a valid number.";
+            errBanner.hidden = false;
+          }
+          return;
+        }
+
+        resumePlanDecision({
+          action: "edit",
+          title_variants: variants,
+          location: loc,
+          max_days_old: days,
+          target_postings: target,
+        });
+      });
+    }
 
     el("clarify-form").addEventListener("submit", (e) => {
       e.preventDefault();

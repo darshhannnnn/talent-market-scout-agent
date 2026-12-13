@@ -200,6 +200,10 @@ class StartRunRequest(BaseModel):
     """Validated request body for starting a live scout run."""
 
     request: str = Field(description="Job role and location search query.")
+    approve_plan: bool = Field(
+        default=False,
+        description="When True, pause after plan_search so the user can approve or edit SearchPlan.",
+    )
 
     @field_validator("request")
     @classmethod
@@ -208,10 +212,17 @@ class StartRunRequest(BaseModel):
 
 
 class ResumeRunRequest(BaseModel):
-    """Validated request body for resuming a paused clarification thread."""
+    """Request body for resuming either a clarification pause or a plan_approval pause."""
 
     thread_id: str = Field(description="UUID thread_id returned by an interrupt event.")
-    answers: list[str] = Field(min_length=1, max_length=5)
+    answers: list[str] | None = Field(
+        default=None,
+        description="Clarification answers (1-5 strings) when resuming a clarification pause.",
+    )
+    plan_decision: dict[str, Any] | None = Field(
+        default=None,
+        description="Approval or edit payload when resuming a plan_approval pause.",
+    )
 
     @field_validator("thread_id")
     @classmethod
@@ -223,15 +234,88 @@ class ResumeRunRequest(BaseModel):
             raise ValueError("thread_id must be a valid UUID.") from exc
         return cleaned
 
-    @field_validator("answers")
-    @classmethod
-    def _validate_answers(cls, values: list[str]) -> list[str]:
-        cleaned_list: list[str] = []
-        for idx, ans in enumerate(values, start=1):
-            cleaned_list.append(
+
+def _validate_resume_payload(
+    expected_kind: str,
+    body: ResumeRunRequest,
+) -> tuple[Any, str | None]:
+    """Validate resume payload shape matches the pending interrupt kind, returning (resume_val, err)."""
+    if expected_kind == "plan_approval":
+        if body.answers is not None or body.plan_decision is None or not isinstance(body.plan_decision, dict):
+            return (
+                None,
+                "This paused run requires a 'plan_decision' object ({'action': 'approve' | 'edit', ...}).",
+            )
+        raw_action = body.plan_decision.get("action")
+        if not isinstance(raw_action, str):
+            return None, "plan_decision.action must be 'approve' or 'edit'."
+        action = raw_action.strip().lower()
+        if action not in {"approve", "edit"}:
+            return None, "plan_decision.action must be 'approve' or 'edit'."
+        if action == "approve":
+            return {"action": "approve"}, None
+
+        cleaned_decision: dict[str, Any] = {"action": "edit"}
+        if "title_variants" in body.plan_decision and body.plan_decision["title_variants"] is not None:
+            raw_variants = body.plan_decision["title_variants"]
+            if not isinstance(raw_variants, list) or not raw_variants:
+                return None, "plan_decision.title_variants must be a non-empty list of strings."
+            cleaned_variants: list[str] = []
+            for idx, v in enumerate(raw_variants, start=1):
+                if not isinstance(v, str):
+                    return None, f"plan_decision.title_variants[{idx}] must be a string."
+                try:
+                    cleaned_variants.append(
+                        _sanitize_text(v, max_len=120, field_name=f"title_variant[{idx}]")
+                    )
+                except ValueError as exc:
+                    return None, str(exc)
+            cleaned_decision["title_variants"] = cleaned_variants
+
+        if "location" in body.plan_decision and body.plan_decision["location"] is not None:
+            raw_loc = body.plan_decision["location"]
+            if not isinstance(raw_loc, str):
+                return None, "plan_decision.location must be a non-empty string."
+            try:
+                cleaned_decision["location"] = _sanitize_text(
+                    raw_loc, max_len=120, field_name="location"
+                )
+            except ValueError as exc:
+                return None, str(exc)
+
+        if "max_days_old" in body.plan_decision and body.plan_decision["max_days_old"] is not None:
+            raw_days = body.plan_decision["max_days_old"]
+            if isinstance(raw_days, bool) or not isinstance(raw_days, int):
+                return None, "plan_decision.max_days_old must be an integer."
+            cleaned_decision["max_days_old"] = raw_days
+
+        if "target_postings" in body.plan_decision and body.plan_decision["target_postings"] is not None:
+            raw_target = body.plan_decision["target_postings"]
+            if isinstance(raw_target, bool) or not isinstance(raw_target, int):
+                return None, "plan_decision.target_postings must be an integer."
+            cleaned_decision["target_postings"] = raw_target
+
+        return cleaned_decision, None
+
+    # expected_kind == "clarification"
+    if body.plan_decision is not None or body.answers is None or not isinstance(body.answers, list):
+        return (
+            None,
+            "This paused run requires clarification answers ('answers': list of 1-5 strings).",
+        )
+    if not (1 <= len(body.answers) <= 5):
+        return None, "answers must contain between 1 and 5 responses."
+    cleaned_answers: list[str] = []
+    for idx, ans in enumerate(body.answers, start=1):
+        if not isinstance(ans, str):
+            return None, f"answer[{idx}] must be a string."
+        try:
+            cleaned_answers.append(
                 _sanitize_text(ans, max_len=MAX_ANSWER_CHARS, field_name=f"answer[{idx}]")
             )
-        return cleaned_list
+        except ValueError as exc:
+            return None, str(exc)
+    return cleaned_answers, None
 
 
 class StopRunRequest(BaseModel):
@@ -267,7 +351,7 @@ def _stream_graph_execution(
     worker.start()
 
     pass_started_at = time.monotonic()
-    interrupted_questions: list[str] | None = None
+    interrupt_payload: dict[str, Any] | None = None
 
     try:
         while True:
@@ -353,14 +437,38 @@ def _stream_graph_execution(
                 run_meta["interrupt_fired"] = True
                 if thread_id not in run_meta["pause_thread_ids"]:
                     run_meta["pause_thread_ids"].append(thread_id)
-                interrupted_questions = list(item)
+                interrupt_payload = dict(item) if isinstance(item, dict) else {
+                    "kind": "clarification",
+                    "questions": list(item),
+                }
                 break
 
         run_meta["elapsed_seconds"] = float(run_meta.get("elapsed_seconds", 0.0)) + (
             time.monotonic() - pass_started_at
         )
 
-        if interrupted_questions is not None:
+        if interrupt_payload is not None:
+            interrupt_kind = str(interrupt_payload.get("kind") or "clarification")
+            run_meta.setdefault("pause_kinds", []).append(interrupt_kind)
+            run_meta["pending_interrupt_kind"] = interrupt_kind
+
+            if interrupt_kind == "plan_approval":
+                with _STATE_LOCK:
+                    _PAUSED_RUNS[thread_id] = run_meta
+                yield _format_sse(
+                    _scrub_payload(
+                        {
+                            "type": "interrupt",
+                            "kind": "plan_approval",
+                            "thread_id": thread_id,
+                            "plan": dict(interrupt_payload.get("plan") or {}),
+                            "round": 1,
+                        }
+                    )
+                )
+                return
+
+            interrupted_questions = [str(q) for q in interrupt_payload.get("questions", [])]
             run_meta["clarification_round"] = int(run_meta.get("clarification_round", 0)) + 1
             run_meta["asked_questions"].extend(interrupted_questions)
             with _STATE_LOCK:
@@ -368,6 +476,7 @@ def _stream_graph_execution(
             yield _format_sse(
                 {
                     "type": "interrupt",
+                    "kind": "clarification",
                     "thread_id": thread_id,
                     "questions": interrupted_questions,
                     "round": run_meta["clarification_round"],
@@ -391,6 +500,8 @@ def _stream_graph_execution(
         graph_trace = {
             "node_order": list(run_meta["node_order"]),
             "interrupt_fired": bool(run_meta["interrupt_fired"]),
+            "interrupt_count": len(run_meta.get("pause_kinds") or []),
+            "pause_kinds": list(run_meta.get("pause_kinds") or []),
             "thread_id": thread_id,
             "pause_thread_id": (
                 run_meta["pause_thread_ids"][0] if run_meta["pause_thread_ids"] else None
@@ -441,7 +552,7 @@ def _stream_graph_execution(
             )
         )
     finally:
-        if interrupted_questions is None or cancel_event.is_set():
+        if interrupt_payload is None or cancel_event.is_set():
             with _STATE_LOCK:
                 _PAUSED_RUNS.pop(thread_id, None)
         _release_active_run(run_id)
@@ -785,6 +896,8 @@ def start_run(
         "thread_id": thread_id,
         "node_order": [],
         "interrupt_fired": False,
+        "pause_kinds": [],
+        "pending_interrupt_kind": None,
         "pause_thread_ids": [],
         "resume_thread_ids": [],
         "asked_questions": [],
@@ -800,7 +913,7 @@ def start_run(
 
     return StreamingResponse(
         _stream_graph_execution(
-            payload={"request_raw": body.request},
+            payload={"request_raw": body.request, "approve_plan": bool(body.approve_plan)},
             thread_id=thread_id,
             run_meta=run_meta,
             run_id=run_id,
@@ -843,6 +956,11 @@ def resume_run(
             content={"detail": f"No paused clarification run found for thread_id '{body.thread_id}'."},
         )
 
+    expected_kind = str(run_meta.get("pending_interrupt_kind") or "clarification")
+    resume_val, shape_err = _validate_resume_payload(expected_kind, body)
+    if shape_err is not None:
+        return JSONResponse(status_code=400, content={"detail": shape_err})
+
     run_id, cancel_event, err_kind = _try_begin_active_run(body.thread_id, consume_daily_quota=False)
     if err_kind is not None or run_id is None or cancel_event is None:
         return JSONResponse(
@@ -850,11 +968,12 @@ def resume_run(
             content={"detail": "A live run is already in progress. Please wait for it to finish."},
         )
 
+    run_meta["pending_interrupt_kind"] = None
     run_meta["resume_thread_ids"].append(body.thread_id)
 
     return StreamingResponse(
         _stream_graph_execution(
-            payload=Command(resume=body.answers),
+            payload=Command(resume=resume_val),
             thread_id=body.thread_id,
             run_meta=run_meta,
             run_id=run_id,

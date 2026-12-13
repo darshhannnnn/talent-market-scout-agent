@@ -21,7 +21,9 @@ flowchart TD
     assess_clarity -->|clear| plan_search
     clarify -->|still ambiguous and round < 2| clarify
     clarify -->|clear or round >= 2| plan_search
-    plan_search --> fetch_postings
+    plan_search -->|approve_plan is True| approve_plan
+    plan_search -->|approve_plan is False| fetch_postings
+    approve_plan --> fetch_postings
     fetch_postings --> clean_dedupe
     clean_dedupe -->|relevant_count < MIN_POSTINGS and retry_count < 2| broaden_search
     clean_dedupe -->|sufficient or retry_count >= 2| analyse
@@ -33,11 +35,12 @@ flowchart TD
 
 ## Nodes and Edges
 
-- **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`.
-- **Sequential edges:** `START -> intake -> assess_clarity`, `plan_search -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `analyse -> write_brief -> render_outputs -> END`.
+- **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`.
+- **Sequential edges:** `START -> intake -> assess_clarity`, `approve_plan -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `analyse -> write_brief -> render_outputs -> END`.
 - **Conditional routers:**
   - `route_after_assess` (`assess_clarity -> clarify | plan_search`)
   - `route_after_clarify` (`clarify -> clarify | plan_search`, max 2 rounds)
+  - `route_after_plan` (`plan_search -> approve_plan | fetch_postings`, enters `approve_plan` only when `approve_plan=True`)
   - `route_after_clean` (`clean_dedupe -> broaden_search | analyse`, bounded to 2 retries against `MIN_POSTINGS = 30`)
 
 ## `ScoutState` Fields
@@ -53,6 +56,7 @@ flowchart TD
 | `clarification_questions` | `list[str]` | Follow-up questions when request is ambiguous |
 | `clarification_answers` | `list[str]` | User responses to clarification questions |
 | `clarification_round` | `int` | Number of clarification rounds completed (max 2) |
+| `approve_plan` | `bool` | Optional gate (`False` default) to pause at `approve_plan` before fetching |
 | `search_plan` | `dict` | Structured search parameters and broadening metadata |
 | `postings` | `list[dict]` | Raw or cleaned job posting records |
 | `fetched_count` | `int` | Total postings returned by `fetch_postings` |
@@ -67,11 +71,12 @@ flowchart TD
 
 ## Design Decisions
 
-1. **Human-in-the-loop pause:** The graph pauses at the `clarify` node via `interrupt(...)` and resumes with `Command(resume=...)` on the same `thread_id` backed by a `MemorySaver` checkpointer.
-2. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
-3. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
-4. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
-5. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
+1. **Human-in-the-loop pause:** The graph pauses at `clarify` (`interrupt({"kind": "clarification", ...})`) and optionally at `approve_plan` (`interrupt({"kind": "plan_approval", ...})` when `approve_plan=True`), resuming via `Command(resume=...)` on the same `thread_id` backed by a `MemorySaver` checkpointer.
+2. **Optional plan approval (`approve_plan`):** Kept off by default so standard runs never stall before retrieval; when enabled, `approve_plan` does zero LLM or API work before `interrupt()`, clamps edited fields (`1-6` variants filtered through `filter_title_variants`, `max_days_old` `1-90`, `target_postings` `10-200`, non-empty `location`) via `SearchPlan`, falls back cleanly to the original plan on malformed edits, and runs at most once per run (`approve_plan -> fetch_postings`).
+3. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
+4. **Batch analysis merging:** Postings are processed in batches of up to 200 with per-batch LLM skill extraction, then merged in Python so each skill is counted once per posting without double-counting.
+5. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
+6. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
 
 ## Retry & Loop Bounds
 
@@ -80,6 +85,7 @@ Every loop and retry in `app/` is explicitly bounded:
 | Component | Symbol / Location | Bound |
 |---|---|---|
 | Clarification HITL loop | `MAX_CLARIFICATION_ROUNDS = 2` (`app/graph/nodes.py`, `route_after_clarify` in `app/graph/edges.py`) | Max 2 rounds; assumes defaults after round 2 |
+| Plan approval HITL gate | `approve_plan` (`app/graph/nodes.py`, `route_after_plan` in `app/graph/edges.py`) | Single optional pause (`approve_plan -> fetch_postings`); malformed edits keep original plan |
 | Broadening refetch loop | `route_after_clean` (`app/graph/edges.py`) | Max 2 retries (`retry_count < 2`) |
 | LLM tool-calling fetch loop | `MAX_TOOL_ROUNDS = 6` (`app/graph/nodes.py`) | Max 6 LLM tool rounds per fetch pass |
 | Adzuna HTTP retries | `_MAX_ATTEMPTS = 3` (`app/tools/jobs_api.py`) | Max 3 attempts with exponential backoff (`1s`, `2s`) on 429/5xx/timeout |

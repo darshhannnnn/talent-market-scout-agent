@@ -22,6 +22,13 @@ def route_after_clarify(state: ScoutState) -> Literal["clarify", "plan_search"]:
     return "plan_search"
 
 
+def route_after_plan(state: ScoutState) -> Literal["approve_plan", "fetch_postings"]:
+    """Route to approve_plan when plan review is enabled, otherwise fetch_postings."""
+    if state.get("approve_plan"):
+        return "approve_plan"
+    return "fetch_postings"
+
+
 def route_after_clean(state: ScoutState) -> Literal["broaden_search", "analyse"]:
     """Broaden search up to 2 retries when relevant postings fall below MIN_POSTINGS."""
     relevant = state.get("relevant_count", 0)

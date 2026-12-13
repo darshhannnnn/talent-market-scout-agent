@@ -27,6 +27,7 @@ Turn a free-form hiring query (for example, `"Data Analyst, Bangalore"` or `"Eng
 
 ## Features
 - **Natural-language intake & HITL clarification:** Parses `role`, `location`, `seniority`, `work_mode`, and `currency`; pauses with LangGraph `interrupt()` when discipline or city is ambiguous and resumes on the same `thread_id` (capped at 2 clarification rounds).
+- **Optional search-plan review (second HITL pause):** When enabled (`--approve-plan` in the CLI or the **"Review the search plan before fetching"** checkbox in the Web UI), execution pauses right after `plan_search` so you can approve or edit title variants, location, posting age window, and target postings on the same `thread_id` before any Adzuna calls run.
 - **Tool-calling Adzuna retrieval:** Plans search variants (`SearchPlan`) and executes `search_jobs` across all variants with constant per-variant page sizes, exponential backoff, and optional on-disk caching.
 - **Deterministic cleaning & broadening:** Normalizes postings, deduplicates by Adzuna ID and `(title, company, location)`, filters irrelevant titles, and broadens queries up to 2 rounds if relevant volume is below `MIN_POSTINGS = 30`.
 - **Market analytics:** Pure-Python demand/recency/employer concentration, annual salary normalization with plausibility bounds and optional currency conversion, and batched hybrid (LLM + keyword/alias) skill extraction.
@@ -44,7 +45,7 @@ flowchart LR
 ```
 
 **Graph flow (`app/graph/workflow.py`):**
-- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings) -> analyse -> write_brief -> render_outputs -> END`
+- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> (optional approve_plan pause) -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings) -> analyse -> write_brief -> render_outputs -> END`
 - **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `analysis`, `final_report`, and append-only `run_notes`.
 
 See [docs/architecture.md](docs/architecture.md) for the full Mermaid workflow diagram, design decisions, and retry/loop bounds.
@@ -87,6 +88,12 @@ python scripts/check_connections.py
 python -m app.main "Data Analyst, Bangalore"
 ```
 
+**One-shot with search-plan review (optional second pause before fetching):**
+```bash
+python -m app.main "Data Analyst, Bangalore" --approve-plan
+```
+Shows the generated `SearchPlan`, lets you press Enter to approve or type `e` to edit title variants, location, days old, and target postings (blank keeps the current value), and resumes on the same `thread_id`. Works with `--save-sample`.
+
 **Interactive mode (supports HITL clarification pause/resume):**
 ```bash
 python -m app.main
@@ -101,8 +108,8 @@ uvicorn app.web.server:app --reload --port 8000
 Then open `http://localhost:8000` in your browser.
 - **Screens:**
   - `#/` **Landing**: Bento overview populated from `clear_request` with real sample skills, postings analysed, and salary preview.
-  - `#/start` **Start run**: Single-line request input, example chips, Live run vs. Replay mode cards, and saved sample launcher cards.
-  - `#/run` **Live progress & clarification**: Live 10-step progress bar (`Step N of 10`), collapsible inline-SVG workflow graph, streamed activity log, fetched/kept/duplicate/broadening tiles, Stop run control, and the interactive human-in-the-loop question card on `clarify` (resuming on the same `thread_id`).
+  - `#/start` **Start run**: Single-line request input, example chips, Live run vs. Replay mode cards (including the **"Review the search plan before fetching"** checkbox on the Live run card), and saved sample launcher cards.
+  - `#/run` **Live progress & clarification**: Live 10-step progress bar (`Step N of 10`), collapsible inline-SVG workflow graph, streamed activity log, fetched/kept/duplicate/broadening tiles, Stop run control, the interactive human-in-the-loop question card on `clarify`, and the plan-approval review/edit card (`Approve and fetch` / `Save edits and fetch`) on `plan_search` when enabled (resuming on the same `thread_id`).
   - `#/brief` **Brief**: Hiring outlook badge and scale, KPI tiles, confidence-tagged insights, currency-formatted salary range bar, skills and top-employer charts, recommendations, collapsible run notes, and JSON/Markdown downloads.
 - **Sample replay mode:** Select a saved run (`clear_request` / `ambiguous_request`) to animate the stepper offline (including the clarification pause/resume on `ambiguous_request`) with zero API calls or keys required.
 - **API usage:** Live runs triggered from **Run Scout** call the configured Gemini and Adzuna APIs and use API credits/quota unless matching Adzuna responses are cached (`ADZUNA_CACHE=true`).

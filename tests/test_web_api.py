@@ -913,3 +913,247 @@ def test_demo_cache_contains_no_secrets_and_frontend_access_code_is_memory_only(
     assert "sessionStorage" not in app_js
     assert "document.cookie" not in app_js
     assert 'id="access-code-input"' in index_html
+
+
+def test_web_start_with_approve_plan_emits_plan_approval_and_resumes_with_edit(monkeypatch):
+    """POST /api/runs/start with approve_plan=True emits kind='plan_approval', validates edit, and completes."""
+    fake_llm = _WebFakeLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+
+    seen_http_params: list[dict] = []
+
+    def _fake_get(_url, params=None, **_kw):
+        seen_http_params.append(dict(params or {}))
+        return _FakeHttpResponse(200, _make_adzuna_payload("Data Analyst", "Pune", count=35))
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _fake_get)
+
+    client = TestClient(web_server.app)
+    start_resp = client.post(
+        "/api/runs/start",
+        json={"request": "Data Analyst, Bangalore", "approve_plan": True},
+    )
+    assert start_resp.status_code == 200
+    start_events = _parse_sse_events(start_resp.text)
+
+    intr_events = [e for e in start_events if e["type"] == "interrupt"]
+    assert len(intr_events) == 1
+    intr = intr_events[0]
+    assert intr["kind"] == "plan_approval"
+    assert intr["plan"]["location"] == "Bangalore"
+    assert seen_http_params == []
+
+    tid = intr["thread_id"]
+    resume_resp = client.post(
+        "/api/runs/resume",
+        json={
+            "thread_id": tid,
+            "plan_decision": {
+                "action": "edit",
+                "title_variants": ["Data Analyst", "SQL Analyst"],
+                "location": "Pune",
+                "max_days_old": 7,
+                "target_postings": 40,
+            },
+        },
+    )
+    assert resume_resp.status_code == 200
+    resume_events = _parse_sse_events(resume_resp.text)
+    done = [e for e in resume_events if e["type"] == "done"][0]
+    assert done["graph_trace"]["interrupt_count"] == 1
+    assert done["graph_trace"]["pause_kinds"] == ["plan_approval"]
+    assert "approve_plan" in done["graph_trace"]["node_order"]
+    assert seen_http_params
+    assert all(p["where"] == "Pune" and str(p["max_days_old"]) == "7" for p in seen_http_params)
+    assert {p["what"] for p in seen_http_params} == {"Data Analyst", "SQL Analyst"}
+
+
+def test_web_resume_wrong_shape_returns_400_for_both_pause_kinds(monkeypatch):
+    """POST /api/runs/resume rejects mismatched or malformed shapes with HTTP 400 cleanly."""
+    fake_llm = _WebFakeLLM(ambiguous=True)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Software Engineer", "Austin, Texas", count=4)
+        ),
+    )
+
+    client = TestClient(web_server.app)
+
+    # 1. Start ambiguous request with approve_plan=True -> hits clarification pause first.
+    s1 = client.post("/api/runs/start", json={"request": "Engineer, Texas", "approve_plan": True})
+    intr1 = [e for e in _parse_sse_events(s1.text) if e["type"] == "interrupt"][0]
+    assert intr1["kind"] == "clarification"
+    tid = intr1["thread_id"]
+
+    # Wrong shape on clarification pause -> 400 and thread stays resumable.
+    bad_clarify = client.post(
+        "/api/runs/resume",
+        json={"thread_id": tid, "plan_decision": {"action": "approve"}},
+    )
+    assert bad_clarify.status_code == 400
+    assert "clarification" in bad_clarify.json()["detail"].lower()
+
+    # Valid clarification resume -> hits plan_approval pause next.
+    s2 = client.post("/api/runs/resume", json={"thread_id": tid, "answers": ["Software Engineer", "Austin"]})
+    assert s2.status_code == 200
+    intr2 = [e for e in _parse_sse_events(s2.text) if e["type"] == "interrupt"][0]
+    assert intr2["kind"] == "plan_approval"
+
+    # Wrong shape on plan_approval pause -> 400 and thread stays resumable.
+    bad_plan_answers = client.post("/api/runs/resume", json={"thread_id": tid, "answers": ["Software Engineer"]})
+    assert bad_plan_answers.status_code == 400
+    assert "plan_decision" in bad_plan_answers.json()["detail"].lower()
+
+    bad_plan_action = client.post(
+        "/api/runs/resume",
+        json={"thread_id": tid, "plan_decision": {"action": "delete_everything"}},
+    )
+    assert bad_plan_action.status_code == 400
+
+    # Valid approve completes on the exact same thread_id.
+    s3 = client.post("/api/runs/resume", json={"thread_id": tid, "plan_decision": {"action": "approve"}})
+    assert s3.status_code == 200
+    done = [e for e in _parse_sse_events(s3.text) if e["type"] == "done"][0]
+    assert done["graph_trace"]["interrupt_count"] == 2
+    assert done["graph_trace"]["pause_kinds"] == ["clarification", "plan_approval"]
+
+
+def test_web_hosted_access_code_and_seed_cache_apply_to_plan_approval(monkeypatch, tmp_path):
+    """Hosted mode still gates approve_plan runs by X-Access-Code and refuses uncached edited queries."""
+    fake_llm = _WebFakeLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "second-pause-secret")
+    monkeypatch.setenv("ALLOW_FRESH_ADZUNA", "false")
+    monkeypatch.setattr(jobs_api, "DEMO_CACHE_DIR", tmp_path / "empty_demo_cache")
+
+    http_calls = {"n": 0}
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: http_calls.__setitem__("n", http_calls["n"] + 1),
+    )
+
+    client = TestClient(web_server.app)
+
+    # Start without code -> 403.
+    denied = client.post(
+        "/api/runs/start",
+        json={"request": "Data Analyst, Bangalore", "approve_plan": True},
+    )
+    assert denied.status_code == 403
+
+    # Start with code -> pauses at plan_approval.
+    started = client.post(
+        "/api/runs/start",
+        json={"request": "Data Analyst, Bangalore", "approve_plan": True},
+        headers={"X-Access-Code": "second-pause-secret"},
+    )
+    assert started.status_code == 200
+    intr = [e for e in _parse_sse_events(started.text) if e["type"] == "interrupt"][0]
+    tid = intr["thread_id"]
+
+    # Resume with wrong code -> 403.
+    bad_res = client.post(
+        "/api/runs/resume",
+        json={"thread_id": tid, "plan_decision": {"action": "approve"}},
+        headers={"X-Access-Code": "wrong"},
+    )
+    assert bad_res.status_code == 403
+    assert "second-pause-secret" not in bad_res.text
+
+    # Resume with valid code editing to an uncached query -> no Adzuna HTTP call & clean message.
+    ok_res = client.post(
+        "/api/runs/resume",
+        json={
+            "thread_id": tid,
+            "plan_decision": {"action": "edit", "location": "Jaipur"},
+        },
+        headers={"X-Access-Code": "second-pause-secret"},
+    )
+    assert ok_res.status_code == 200
+    assert http_calls["n"] == 0
+    done = [e for e in _parse_sse_events(ok_res.text) if e["type"] == "done"][0]
+    assert "second-pause-secret" not in ok_res.text
+    assert any(
+        "This hosted demo only runs the saved queries; run the project locally for new searches" in f
+        for f in done["brief"]["run_notes"]["failures"]
+    )
+
+
+def test_static_ui_includes_plan_approval_controls():
+    """Static HTML and JS expose the approve-plan checkbox, plan review controls, and thread note."""
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    assert 'id="approve-plan-checkbox"' in index_html
+    assert "Review the search plan before fetching" in index_html
+    assert 'id="plan-approval-form"' in index_html
+    assert 'id="plan-days-select"' in index_html
+    for d in ('value="7"', 'value="14"', 'value="30"', 'value="60"', 'value="90"'):
+        assert d in index_html
+    assert "Approve and fetch" in index_html
+    assert "Save edits and fetch" in index_html
+    assert "plan_approval" in app_js
+    assert "plan_decision" in app_js
+    assert '"Resuming on thread "' in app_js
+
+
+def test_confidence_basis_disclosure_and_tidy_brief_title():
+    """Verify accessible Confidence basis button disclosure CSS/JS and tidyBriefTitle behavior."""
+    import shutil
+    import subprocess
+
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    styles_css = (web_server.STATIC_DIR / "styles.css").read_text(encoding="utf-8")
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Accessible button disclosure with chevron, focus/hover styles, and 44px target.
+    assert 'toggleBtn.className = "insight-reason-toggle"' in app_js
+    assert 'toggleBtn.setAttribute("aria-expanded"' in app_js
+    assert 'toggleBtn.setAttribute("aria-controls", panelId)' in app_js
+    assert 'if (reasonText) {' in app_js
+    assert "insight-chevron" in app_js
+    assert ".insight-reason-toggle {" in styles_css
+    assert "min-height: 44px;" in styles_css.split(".insight-reason-toggle {")[1].split("}")[0]
+    assert ".insight-reason-toggle:hover" in styles_css
+    assert ".insight-reason-toggle:focus-visible" in styles_css
+
+    # Brief searched-as subtitle markup & clarifier note prefix.
+    assert 'id="brief-searched-as"' in index_html
+    assert '"Searched as: " + resolved' in app_js
+
+    # Execute actual tidyBriefTitle and parseClarifyResolvedLine from app.js when Node is available.
+    tidy_match = re.search(r"function tidyBriefTitle\(.*?\n  \}", app_js, re.DOTALL)
+    parse_match = re.search(r"function parseClarifyResolvedLine\(.*?\n  \}", app_js, re.DOTALL)
+    assert tidy_match and parse_match
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        js_harness = (
+            tidy_match.group(0)
+            + "\n"
+            + parse_match.group(0)
+            + "\nconst out = {\n"
+            + '  t1: tidyBriefTitle("Engineer , texas"),\n'
+            + '  t2: tidyBriefTitle("data analyst, bangalore"),\n'
+            + '  t3: tidyBriefTitle("  Nurse,Manchester "),\n'
+            + '  t4: tidyBriefTitle("QA engineer, UK"),\n'
+            + '  r1: parseClarifyResolvedLine(["clarify resolved: role=\'Software Engineer\', location=\'Austin, Texas\'"]),\n'
+            + '  r2: parseClarifyResolvedLine(["intake: ok"]),\n'
+            + "};\nconsole.log(JSON.stringify(out));\n"
+        )
+        proc = subprocess.run([node_bin, "-e", js_harness], capture_output=True, text=True, check=True)
+        parsed = json.loads(proc.stdout)
+        assert parsed["t1"] == "Engineer, Texas"
+        assert parsed["t2"] == "Data Analyst, Bangalore"
+        assert parsed["t3"] == "Nurse, Manchester"
+        assert parsed["t4"] == "QA Engineer, UK"
+        assert parsed["r1"] == "Software Engineer, Austin, Texas"
+        assert parsed["r2"] is None
