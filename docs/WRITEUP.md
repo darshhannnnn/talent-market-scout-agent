@@ -1,9 +1,9 @@
 ## Architecture
 
-Talent Market Scout is built on a 10-node LangGraph `StateGraph` (`intake`, `assess_clarity`, `clarify`, `plan_search`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`). The two routing decisions the assignment asks for are clarify-or-skip (route_after_assess) and enough-postings-or-broaden (route_after_clean, at most 2 retries); a third small edge, route_after_clarify, only bounds the clarification loop to 2 rounds.
+Talent Market Scout is built on an 11-node LangGraph `StateGraph` (`intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `analyse`, `write_brief`, `render_outputs`). Alongside clarify-or-skip (`route_after_assess`) and enough-postings-or-broaden (`route_after_clean`, max 2 retries), `route_after_clarify` caps clarification at 2 rounds and `route_after_plan` routes to the optional `approve_plan` pause before fetching when enabled.
 
 `ScoutState` organizes execution data into five functional groups:
-- **Intent:** `request_raw`, `role`, `location`, `seniority`, `work_mode`, `currency`.
+- **Intent:** `request_raw`, `role`, `location`, `seniority`, `work_mode`, `currency`, `approve_plan`.
 - **Clarification:** `clarification_questions`, `asked_questions`, `clarification_answers`, `clarification_round`.
 - **Retrieval & cleaning:** `search_plan`, `postings`, `fetched_count`, `unique_count`, `relevant_count`, `retry_count`.
 - **Caveats & analysis:** `data_limited`, `dataset_notes`, `analysis`, `final_report`.
@@ -15,7 +15,7 @@ Plain Python performs every calculation—deduplication, title filtering, recenc
 
 When `assess_clarity` detects a missing location, broad state/region, or generic role (such as `"Engineer, Texas"`), it routes to `clarify`, which pauses execution by calling `interrupt({"questions": ...})`. Graph persistence uses `MemorySaver` keyed by a per-run UUID `thread_id`, and `app/main.py` resumes the paused execution on that identical `thread_id` with `Command(resume=answers)`—verified in `samples/ambiguous_request/graph_trace.json`, where `pause_thread_id` and `resume_thread_id` match `thread_id`.
 
-Because LangGraph re-executes the interrupted node from the top upon resume, everything preceding `interrupt()` in `clarify` is strictly read-only with no side effects or LLM calls. Structured extraction, state qualification (`"Austin"` -> `"Austin, Texas"`), conflict logging, and `run_notes` updates execute only after `interrupt()` returns. `route_after_clarify` enforces `MAX_CLARIFICATION_ROUNDS = 2`; if answers remain vague after round 2, `_apply_assumptions` applies explicit defaults, logs them in `run_notes`, and proceeds without endless prompting.
+Because LangGraph re-executes the interrupted node from the top upon resume, everything preceding `interrupt()` in `clarify` is strictly read-only with no side effects or LLM calls. Structured extraction, state qualification (`"Austin"` -> `"Austin, Texas"`), conflict logging, and `run_notes` updates execute only after `interrupt()` returns. `route_after_clarify` enforces `MAX_CLARIFICATION_ROUNDS = 2`; if answers remain vague after round 2, `_apply_assumptions` applies explicit defaults, logs them in `run_notes`, and proceeds without endless prompting. When `approve_plan` is enabled (`--approve-plan` or the UI checkbox), `route_after_plan` pauses execution a second time after `plan_search` with `interrupt({"kind": "plan_approval", "plan": ...})` so the user can approve or edit title variants (filtered through `filter_title_variants`), location, days old, and target postings on the same `thread_id` before any Adzuna calls run.
 
 ## Failure modes
 
@@ -29,7 +29,6 @@ Because LangGraph re-executes the interrupted node from the top upon resume, eve
 
 ## What's next
 
-- Add a second `interrupt()` checkpoint after `plan_search` so users can approve or edit search variants before fetching.
 - Fan out `>200`-posting skill extraction batches concurrently with LangGraph's `Send` API.
 - Integrate a second jobs source with full descriptions to reduce snippet bias.
 - Incorporate candidate-supply metrics alongside posting demand in `HiringOutlook`.
