@@ -461,7 +461,7 @@ def clarify(state: ScoutState) -> dict:
     # Keep everything before interrupt() pure and side-effect free because LangGraph
     # re-executes the node from the top when Command(resume=...) is invoked.
     questions = list(state.get("clarification_questions") or [])
-    raw_answers = interrupt({"questions": questions})
+    raw_answers = interrupt({"kind": "clarification", "questions": questions})
 
     new_answers = _normalize_answers(raw_answers)
     existing_answers = list(state.get("clarification_answers") or [])
@@ -736,6 +736,145 @@ def plan_search(state: ScoutState) -> dict:
     )
     return {
         "search_plan": plan_dict,
+        "run_notes": notes,
+    }
+
+
+def approve_plan(state: ScoutState) -> dict:
+    """Optionally pause via interrupt() so the user can approve or edit SearchPlan once."""
+    # Keep everything before interrupt() pure and side-effect free (no LLM calls or writes),
+    # because LangGraph re-executes this node from the top on Command(resume=...).
+    current_plan = dict(state.get("search_plan") or {})
+    decision = interrupt({"kind": "plan_approval", "plan": current_plan})
+
+    if not isinstance(decision, dict):
+        return {
+            "run_notes": [
+                f"approve_plan: rejected malformed resume payload ({type(decision).__name__}); continuing with original plan"
+            ]
+        }
+
+    action = str(decision.get("action") or "").strip().lower()
+    if action == "approve":
+        return {"run_notes": ["approve_plan: plan approved by user"]}
+    if action != "edit":
+        return {
+            "run_notes": [
+                f"approve_plan: rejected unknown action {action!r}; continuing with original plan"
+            ]
+        }
+
+    notes: list[str] = []
+    candidate = dict(current_plan)
+    role = state.get("role")
+
+    if "title_variants" in decision and decision["title_variants"] is not None:
+        raw_variants = decision["title_variants"]
+        if not isinstance(raw_variants, list):
+            return {
+                "run_notes": [
+                    "approve_plan: rejected malformed title_variants (expected list); continuing with original plan"
+                ]
+            }
+        cleaned_variants: list[str] = []
+        seen_lower: set[str] = set()
+        for item in raw_variants:
+            if not isinstance(item, str):
+                return {
+                    "run_notes": [
+                        "approve_plan: rejected non-string entry in title_variants; continuing with original plan"
+                    ]
+                }
+            trimmed = item.strip()[:80]
+            if not trimmed or trimmed.lower() in seen_lower:
+                continue
+            seen_lower.add(trimmed.lower())
+            cleaned_variants.append(trimmed)
+        cleaned_variants = cleaned_variants[:6]
+        if not cleaned_variants:
+            return {
+                "run_notes": [
+                    "approve_plan: rejected empty title_variants edit; continuing with original plan"
+                ]
+            }
+        kept_variants, dropped_variants = filter_title_variants(cleaned_variants, role)
+        if dropped_variants:
+            notes.append(
+                f"approve_plan: dropped off-role variant(s) {dropped_variants!r} for role={role!r}"
+            )
+        if not kept_variants:
+            notes.append(
+                "approve_plan: rejected edit because all edited variants were off-role; continuing with original plan"
+            )
+            return {"run_notes": notes}
+        candidate["title_variants"] = kept_variants[:6]
+
+    if "location" in decision and decision["location"] is not None:
+        raw_loc = decision["location"]
+        if not isinstance(raw_loc, str):
+            notes.append(
+                "approve_plan: rejected non-string location; continuing with original plan"
+            )
+            return {"run_notes": notes}
+        cleaned_loc = raw_loc.strip()[:120]
+        if not cleaned_loc:
+            notes.append(
+                "approve_plan: rejected empty location edit; continuing with original plan"
+            )
+            return {"run_notes": notes}
+        candidate["location"] = cleaned_loc
+
+    if "max_days_old" in decision and decision["max_days_old"] is not None:
+        raw_days = decision["max_days_old"]
+        if isinstance(raw_days, bool) or not isinstance(raw_days, int):
+            try:
+                if isinstance(raw_days, bool):
+                    raise ValueError("bool is not valid int")
+                raw_days = int(str(raw_days).strip())
+            except (TypeError, ValueError):
+                notes.append(
+                    f"approve_plan: rejected invalid max_days_old {raw_days!r}; continuing with original plan"
+                )
+                return {"run_notes": notes}
+        candidate["max_days_old"] = max(1, min(90, raw_days))
+
+    if "target_postings" in decision and decision["target_postings"] is not None:
+        raw_target = decision["target_postings"]
+        if isinstance(raw_target, bool) or not isinstance(raw_target, int):
+            try:
+                if isinstance(raw_target, bool):
+                    raise ValueError("bool is not valid int")
+                raw_target = int(str(raw_target).strip())
+            except (TypeError, ValueError):
+                notes.append(
+                    f"approve_plan: rejected invalid target_postings {raw_target!r}; continuing with original plan"
+                )
+                return {"run_notes": notes}
+        candidate["target_postings"] = max(10, min(200, raw_target))
+
+    try:
+        validated = SearchPlan.model_validate(candidate)
+    except Exception as exc:
+        notes.append(
+            f"approve_plan: rejected malformed edit ({type(exc).__name__}); continuing with original plan"
+        )
+        return {"run_notes": notes}
+
+    new_plan = validated.model_dump()
+    changes: list[str] = []
+    for field in ("title_variants", "location", "max_days_old", "target_postings"):
+        old_val = current_plan.get(field)
+        new_val = new_plan.get(field)
+        if new_val != old_val:
+            changes.append(f"{field}: {old_val!r} -> {new_val!r}")
+
+    if changes:
+        notes.append(f"approve_plan: plan edited by user: {'; '.join(changes)}")
+    else:
+        notes.append("approve_plan: plan approved by user")
+
+    return {
+        "search_plan": new_plan,
         "run_notes": notes,
     }
 

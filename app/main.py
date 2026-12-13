@@ -17,13 +17,22 @@ from app.config import ConfigError
 from app.graph.workflow import build_graph
 
 
-def extract_interrupt_questions(update: dict[str, Any]) -> list[str]:
-    """Extract ordered clarification question strings from a LangGraph __interrupt__ update."""
+def extract_interrupt_payload(update: dict[str, Any]) -> dict[str, Any]:
+    """Extract structured interrupt payload (clarification or plan_approval) from __interrupt__."""
     interrupt_obj = update["__interrupt__"][0]
     payload = interrupt_obj.value if hasattr(interrupt_obj, "value") else interrupt_obj
     if isinstance(payload, dict):
-        return [str(q) for q in payload.get("questions", [])]
-    return [str(payload)]
+        out = dict(payload)
+        if "kind" not in out:
+            out["kind"] = "plan_approval" if "plan" in out else "clarification"
+        return out
+    return {"kind": "clarification", "questions": [str(payload)]}
+
+
+def extract_interrupt_questions(update: dict[str, Any]) -> list[str]:
+    """Extract ordered clarification question strings from a LangGraph __interrupt__ update."""
+    payload = extract_interrupt_payload(update)
+    return [str(q) for q in payload.get("questions", [])]
 
 
 def stream_graph_pass(
@@ -40,7 +49,7 @@ def stream_graph_pass(
                 continue
             yield ("node", (node_name, node_payload))
         if "__interrupt__" in update:
-            yield ("interrupt", extract_interrupt_questions(update))
+            yield ("interrupt", extract_interrupt_payload(update))
             return
 
 
@@ -103,10 +112,65 @@ def _write_sample_bundle(
     )
 
 
+def _prompt_plan_decision(
+    plan: dict[str, Any],
+    emit: Any,
+    transcript_lines: list[str],
+) -> dict[str, Any]:
+    """Render SearchPlan and prompt the CLI user to approve or edit fields."""
+    emit("\nProposed search plan:")
+    emit(f"  Country:         {plan.get('country', '')}")
+    emit(f"  Location:        {plan.get('location', '')}")
+    emit(f"  Title variants:  {', '.join(plan.get('title_variants') or [])}")
+    emit(f"  Max days old:    {plan.get('max_days_old', 30)}")
+    emit(f"  Target postings: {plan.get('target_postings', 100)}")
+
+    choice_prompt = "Press Enter to approve, or type e to edit: "
+    choice = input(choice_prompt).strip()
+    transcript_lines.append(f"{choice_prompt}{choice}")
+    if choice.lower() != "e":
+        return {"action": "approve"}
+
+    decision: dict[str, Any] = {"action": "edit"}
+
+    variants_prompt = "Title variants (comma separated, blank keeps current): "
+    variants_raw = input(variants_prompt).strip()
+    transcript_lines.append(f"{variants_prompt}{variants_raw}")
+    if variants_raw:
+        decision["title_variants"] = [part.strip() for part in variants_raw.split(",")]
+
+    loc_prompt = "Location (blank keeps current): "
+    loc_raw = input(loc_prompt).strip()
+    transcript_lines.append(f"{loc_prompt}{loc_raw}")
+    if loc_raw:
+        decision["location"] = loc_raw
+
+    days_prompt = "Days old (1-90, blank keeps current): "
+    days_raw = input(days_prompt).strip()
+    transcript_lines.append(f"{days_prompt}{days_raw}")
+    if days_raw:
+        try:
+            decision["max_days_old"] = int(days_raw)
+        except ValueError:
+            decision["max_days_old"] = days_raw
+
+    target_prompt = "Target postings (10-200, blank keeps current): "
+    target_raw = input(target_prompt).strip()
+    transcript_lines.append(f"{target_prompt}{target_raw}")
+    if target_raw:
+        try:
+            decision["target_postings"] = int(target_raw)
+        except ValueError:
+            decision["target_postings"] = target_raw
+
+    return decision
+
+
 def run_scout(
     request_raw: str | None = None,
     *,
     save_sample_dir: str | Path | None = None,
+    approve_plan: bool = False,
 ) -> int:
     """Execute one Talent Market Scout session (interactive or one-shot) and return exit code."""
     transcript_lines: list[str] = []
@@ -136,6 +200,7 @@ def run_scout(
         node_order: list[str] = []
         asked_questions: list[str] = []
         typed_answers: list[str] = []
+        pause_kinds: list[str] = []
         interrupt_fired = False
         pause_thread_ids: list[str] = []
         resume_thread_ids: list[str] = []
@@ -146,9 +211,9 @@ def run_scout(
             "relevant_count": 0,
         }
 
-        pending_payload: Any = {"request_raw": query}
+        pending_payload: Any = {"request_raw": query, "approve_plan": bool(approve_plan)}
         while pending_payload is not None:
-            interrupted_questions: list[str] | None = None
+            interrupt_payload: dict[str, Any] | None = None
             for ev_kind, ev_data in stream_graph_pass(app, pending_payload, thread_id=thread_id):
                 if ev_kind == "node":
                     node_name, node_payload = ev_data
@@ -160,23 +225,35 @@ def run_scout(
                 elif ev_kind == "interrupt":
                     interrupt_fired = True
                     pause_thread_ids.append(thread_id)
-                    interrupted_questions = list(ev_data)
+                    interrupt_payload = dict(ev_data)
                     break
 
-            if interrupted_questions is not None:
-                _emit("\nClarification needed:")
-                round_answers: list[str] = []
-                for idx, question in enumerate(interrupted_questions, start=1):
-                    _emit(f"  {idx}. {question}")
-                    asked_questions.append(question)
-                    ans_prompt = f"Answer {idx}: "
-                    answer = input(ans_prompt).strip()
-                    transcript_lines.append(f"{ans_prompt}{answer}")
-                    round_answers.append(answer)
-                    typed_answers.append(answer)
+            if interrupt_payload is not None:
+                interrupt_kind = str(interrupt_payload.get("kind") or "clarification")
+                pause_kinds.append(interrupt_kind)
+                if interrupt_kind == "plan_approval":
+                    decision = _prompt_plan_decision(
+                        dict(interrupt_payload.get("plan") or {}),
+                        _emit,
+                        transcript_lines,
+                    )
+                    resume_thread_ids.append(thread_id)
+                    pending_payload = Command(resume=decision)
+                else:
+                    interrupted_questions = [str(q) for q in interrupt_payload.get("questions", [])]
+                    _emit("\nClarification needed:")
+                    round_answers: list[str] = []
+                    for idx, question in enumerate(interrupted_questions, start=1):
+                        _emit(f"  {idx}. {question}")
+                        asked_questions.append(question)
+                        ans_prompt = f"Answer {idx}: "
+                        answer = input(ans_prompt).strip()
+                        transcript_lines.append(f"{ans_prompt}{answer}")
+                        round_answers.append(answer)
+                        typed_answers.append(answer)
 
-                resume_thread_ids.append(thread_id)
-                pending_payload = Command(resume=round_answers)
+                    resume_thread_ids.append(thread_id)
+                    pending_payload = Command(resume=round_answers)
             else:
                 pending_payload = None
 
@@ -215,6 +292,8 @@ def run_scout(
             graph_trace = {
                 "node_order": node_order,
                 "interrupt_fired": interrupt_fired,
+                "interrupt_count": len(pause_kinds),
+                "pause_kinds": pause_kinds,
                 "thread_id": thread_id,
                 "pause_thread_id": pause_thread_ids[0] if pause_thread_ids else None,
                 "resume_thread_id": resume_thread_ids[-1] if resume_thread_ids else None,
@@ -265,9 +344,20 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Directory to save reproducible sample artifacts.",
     )
+    parser.add_argument(
+        "--approve-plan",
+        dest="approve_plan",
+        action="store_true",
+        default=False,
+        help="Pause after search planning so you can approve or edit the search plan.",
+    )
     parsed = parser.parse_args(argv)
     request_raw = " ".join(parsed.request).strip() if parsed.request else None
-    return run_scout(request_raw, save_sample_dir=parsed.save_sample)
+    return run_scout(
+        request_raw,
+        save_sample_dir=parsed.save_sample,
+        approve_plan=parsed.approve_plan,
+    )
 
 
 if __name__ == "__main__":

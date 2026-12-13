@@ -12,8 +12,8 @@ class SearchPlan(BaseModel):
         description="Two-letter Adzuna country code inferred from location (e.g., 'in', 'us', 'gb')."
     )
     title_variants: list[str] = Field(
-        min_length=3,
-        max_length=5,
+        min_length=1,
+        max_length=6,
         description=(
             "3 to 5 job title / keyword query variants. "
             "Include seniority and work_mode keywords directly in variants when specified, "

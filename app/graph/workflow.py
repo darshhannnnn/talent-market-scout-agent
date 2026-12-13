@@ -5,9 +5,15 @@ from __future__ import annotations
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Checkpointer
 
-from app.graph.edges import route_after_assess, route_after_clarify, route_after_clean
+from app.graph.edges import (
+    route_after_assess,
+    route_after_clarify,
+    route_after_clean,
+    route_after_plan,
+)
 from app.graph.nodes import (
     analyse,
+    approve_plan,
     assess_clarity,
     broaden_search,
     clarify,
@@ -29,6 +35,7 @@ def build_graph(checkpointer: Checkpointer = None):
     graph.add_node("assess_clarity", assess_clarity)
     graph.add_node("clarify", clarify)
     graph.add_node("plan_search", plan_search)
+    graph.add_node("approve_plan", approve_plan)
     graph.add_node("fetch_postings", fetch_postings)
     graph.add_node("clean_dedupe", clean_dedupe)
     graph.add_node("broaden_search", broaden_search)
@@ -48,7 +55,12 @@ def build_graph(checkpointer: Checkpointer = None):
         route_after_clarify,
         {"clarify": "clarify", "plan_search": "plan_search"},
     )
-    graph.add_edge("plan_search", "fetch_postings")
+    graph.add_conditional_edges(
+        "plan_search",
+        route_after_plan,
+        {"approve_plan": "approve_plan", "fetch_postings": "fetch_postings"},
+    )
+    graph.add_edge("approve_plan", "fetch_postings")
     graph.add_edge("fetch_postings", "clean_dedupe")
     graph.add_conditional_edges(
         "clean_dedupe",
