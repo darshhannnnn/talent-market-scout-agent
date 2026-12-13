@@ -135,6 +135,38 @@ def load_adzuna_cache_settings() -> tuple[bool, float]:
     return enabled, ttl_hours
 
 
+def is_hosted_demo() -> bool:
+    """Return True when HOSTED_DEMO enables public-host access controls and seed-cache gating."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("HOSTED_DEMO", "false").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
+def get_live_access_code() -> str:
+    """Return configured LIVE_ACCESS_CODE (empty string if unset)."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    return os.getenv("LIVE_ACCESS_CODE", "").strip()
+
+
+def get_live_runs_per_day() -> int:
+    """Return max daily hosted live runs from LIVE_RUNS_PER_DAY (default 10)."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("LIVE_RUNS_PER_DAY", "10").strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 10
+
+
+def is_fresh_adzuna_allowed() -> bool:
+    """Return whether uncached fresh Adzuna API calls are allowed (always True locally)."""
+    if not is_hosted_demo():
+        return True
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("ALLOW_FRESH_ADZUNA", "false").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
 def load_settings() -> Settings:
     """Load and validate all required application settings."""
     vals = _require_env(
