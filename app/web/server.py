@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import queue
@@ -9,18 +10,24 @@ import re
 import threading
 import time
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field, field_validator
 
-from app.config import COUNTRY_CURRENCY_MAP
+from app.config import (
+    COUNTRY_CURRENCY_MAP,
+    get_live_access_code,
+    get_live_runs_per_day,
+    is_fresh_adzuna_allowed,
+    is_hosted_demo,
+)
 from app.graph.nodes import _format_brief_markdown
 from app.graph.workflow import build_graph
 from app.main import stream_graph_pass
@@ -53,6 +60,13 @@ _ACTIVE_RUN_ID: str | None = None
 _ACTIVE_THREAD_ID: str | None = None
 _ACTIVE_CANCEL_EVENT: threading.Event | None = None
 _PAUSED_RUNS: dict[str, dict[str, Any]] = {}
+_DAILY_RUN_DATE: date | None = None
+_DAILY_RUN_COUNT: int = 0
+
+
+def _utc_today() -> date:
+    """Return the current UTC calendar date (isolated helper for midnight reset testing)."""
+    return datetime.now(timezone.utc).date()
 
 
 def get_web_graph():
@@ -61,8 +75,9 @@ def get_web_graph():
 
 
 def reset_web_runtime() -> None:
-    """Reset in-process checkpointer, active run state, and paused-run registry (for tests)."""
+    """Reset in-process checkpointer, active run state, daily quota counter, and paused registry (for tests)."""
     global _CHECKPOINTER, _WEB_GRAPH, _ACTIVE_RUN_ID, _ACTIVE_THREAD_ID, _ACTIVE_CANCEL_EVENT
+    global _DAILY_RUN_DATE, _DAILY_RUN_COUNT
     with _STATE_LOCK:
         _CHECKPOINTER = MemorySaver()
         _WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER)
@@ -70,20 +85,60 @@ def reset_web_runtime() -> None:
         _ACTIVE_THREAD_ID = None
         _ACTIVE_CANCEL_EVENT = None
         _PAUSED_RUNS.clear()
+        _DAILY_RUN_DATE = None
+        _DAILY_RUN_COUNT = 0
 
 
-def _try_begin_active_run(thread_id: str) -> tuple[str, threading.Event] | None:
-    """Atomically claim the single active-run slot, or return None if busy."""
+def _try_begin_active_run(
+    thread_id: str,
+    *,
+    consume_daily_quota: bool = False,
+) -> tuple[str | None, threading.Event | None, str | None]:
+    """Atomically check active lock and optional hosted daily cap, returning (run_id, cancel_event, error_kind)."""
     global _ACTIVE_RUN_ID, _ACTIVE_THREAD_ID, _ACTIVE_CANCEL_EVENT
+    global _DAILY_RUN_DATE, _DAILY_RUN_COUNT
     with _STATE_LOCK:
         if _ACTIVE_RUN_ID is not None:
-            return None
+            return None, None, "busy"
+        if consume_daily_quota and is_hosted_demo():
+            today = _utc_today()
+            if _DAILY_RUN_DATE != today:
+                _DAILY_RUN_DATE = today
+                _DAILY_RUN_COUNT = 0
+            daily_cap = get_live_runs_per_day()
+            if _DAILY_RUN_COUNT >= daily_cap:
+                return None, None, "daily_cap"
+            _DAILY_RUN_COUNT += 1
         run_id = str(uuid.uuid4())
         cancel_event = threading.Event()
         _ACTIVE_RUN_ID = run_id
         _ACTIVE_THREAD_ID = thread_id
         _ACTIVE_CANCEL_EVENT = cancel_event
-        return run_id, cancel_event
+        return run_id, cancel_event, None
+
+
+def _verify_hosted_access_code(provided_code: str | None) -> JSONResponse | None:
+    """Enforce X-Access-Code in hosted mode using constant-time comparison."""
+    if not is_hosted_demo():
+        return None
+    expected = get_live_access_code()
+    if not expected:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": (
+                    "Live runs are disabled on this hosted demo because LIVE_ACCESS_CODE is not configured. "
+                    "You can still replay the saved runs or run the project locally."
+                )
+            },
+        )
+    candidate = (provided_code or "").strip()
+    if not candidate or not hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8")):
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Valid access code required to run live queries on this hosted demo."},
+        )
+    return None
 
 
 def _release_active_run(run_id: str) -> None:
@@ -109,7 +164,7 @@ def _sanitize_text(value: str, *, max_len: int, field_name: str) -> str:
 def _scrub_secrets(text: str) -> str:
     """Remove any configured secret values or key-like tokens from strings sent to clients."""
     scrubbed = str(text or "")
-    for env_key in ("GOOGLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY"):
+    for env_key in ("GOOGLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "LIVE_ACCESS_CODE"):
         val = os.getenv(env_key, "").strip()
         if val:
             scrubbed = scrubbed.replace(val, "[REDACTED]")
@@ -568,6 +623,17 @@ def health_check() -> dict[str, Any]:
     }
 
 
+@app.get("/api/config")
+def get_public_config() -> dict[str, bool]:
+    """Return non-secret runtime flags for frontend hosted/local mode rendering."""
+    hosted = is_hosted_demo()
+    return {
+        "hosted": hosted,
+        "live_requires_code": hosted,
+        "fresh_allowed": True if not hosted else is_fresh_adzuna_allowed(),
+    }
+
+
 @app.get("/api/samples")
 def list_samples() -> dict[str, Any]:
     """List saved reproducible sample runs available for zero-API replay."""
@@ -687,16 +753,33 @@ def get_sample(name: str) -> dict[str, Any]:
 
 
 @app.post("/api/runs/start")
-def start_run(body: StartRunRequest):
+def start_run(
+    body: StartRunRequest,
+    x_access_code: str | None = Header(default=None, alias="X-Access-Code"),
+):
     """Start a new graph run and stream SSE updates until completion, stop, or clarification interrupt."""
+    auth_err = _verify_hosted_access_code(x_access_code)
+    if auth_err is not None:
+        return auth_err
+
     thread_id = str(uuid.uuid4())
-    claimed = _try_begin_active_run(thread_id)
-    if claimed is None:
+    run_id, cancel_event, err_kind = _try_begin_active_run(thread_id, consume_daily_quota=True)
+    if err_kind == "busy" or run_id is None or cancel_event is None:
+        if err_kind == "daily_cap":
+            daily_cap = get_live_runs_per_day()
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": (
+                        f"Daily live run limit reached ({daily_cap} per day UTC). "
+                        "Try again after UTC midnight or replay a saved run."
+                    )
+                },
+            )
         return JSONResponse(
             status_code=409,
             content={"detail": "A live run is already in progress. Please wait for it to finish."},
         )
-    run_id, cancel_event = claimed
 
     run_meta = {
         "thread_id": thread_id,
@@ -732,8 +815,26 @@ def start_run(body: StartRunRequest):
 
 
 @app.post("/api/runs/resume")
-def resume_run(body: ResumeRunRequest):
+def resume_run(
+    body: ResumeRunRequest,
+    x_access_code: str | None = Header(default=None, alias="X-Access-Code"),
+):
     """Resume a paused clarification thread on its exact thread_id and stream SSE updates."""
+    auth_err = _verify_hosted_access_code(x_access_code)
+    if auth_err is not None:
+        return auth_err
+
+    if is_hosted_demo() and get_live_runs_per_day() <= 0:
+        return JSONResponse(
+            status_code=429,
+            content={
+                "detail": (
+                    "Daily live run limit reached (0 per day UTC). "
+                    "Try again later or replay a saved run."
+                )
+            },
+        )
+
     with _STATE_LOCK:
         run_meta = _PAUSED_RUNS.get(body.thread_id)
     if run_meta is None:
@@ -742,13 +843,12 @@ def resume_run(body: ResumeRunRequest):
             content={"detail": f"No paused clarification run found for thread_id '{body.thread_id}'."},
         )
 
-    claimed = _try_begin_active_run(body.thread_id)
-    if claimed is None:
+    run_id, cancel_event, err_kind = _try_begin_active_run(body.thread_id, consume_daily_quota=False)
+    if err_kind is not None or run_id is None or cancel_event is None:
         return JSONResponse(
             status_code=409,
             content={"detail": "A live run is already in progress. Please wait for it to finish."},
         )
-    run_id, cancel_event = claimed
 
     run_meta["resume_thread_ids"].append(body.thread_id)
 
@@ -769,8 +869,14 @@ def resume_run(body: ResumeRunRequest):
 
 
 @app.post("/api/runs/stop")
-def stop_run(body: StopRunRequest | None = Body(default=None)) -> dict[str, Any]:
+def stop_run(
+    body: StopRunRequest | None = Body(default=None),
+    x_access_code: str | None = Header(default=None, alias="X-Access-Code"),
+):
     """Signal the currently streaming run (or paused thread) to stop cleanly."""
+    auth_err = _verify_hosted_access_code(x_access_code)
+    if auth_err is not None:
+        return auth_err
     requested_thread = body.thread_id if body else None
     stopped_active = False
     cleared_paused = False

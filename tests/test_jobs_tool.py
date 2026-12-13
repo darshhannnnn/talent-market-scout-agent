@@ -24,6 +24,7 @@ class _FakeResponse:
 @pytest.fixture(autouse=True)
 def _mock_adzuna_settings(monkeypatch, tmp_path):
     monkeypatch.setattr(jobs_api, "CACHE_DIR", tmp_path / "adzuna_cache")
+    monkeypatch.setattr(jobs_api, "DEMO_CACHE_DIR", tmp_path / "demo_cache")
     monkeypatch.setenv("ADZUNA_CACHE", "true")
     monkeypatch.setenv("ADZUNA_CACHE_TTL_HOURS", "24")
     monkeypatch.setattr(

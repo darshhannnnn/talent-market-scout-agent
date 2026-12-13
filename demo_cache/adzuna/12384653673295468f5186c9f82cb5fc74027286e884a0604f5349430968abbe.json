@@ -1,0 +1,104 @@
+{
+  "fetched_at": "2026-12-11T21:50:55+00:00",
+  "query": {
+    "country": "in",
+    "what": "Junior Data Analyst",
+    "where": "Bangalore",
+    "max_days_old": 30,
+    "page": 1,
+    "results_per_page": 25
+  },
+  "response": {
+    "results": [
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "title": "Sr. Data Scientist",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoiNEFzVThhejE4UkdzN3VTLWlUVWM0ZyIsImkiOiI1OTYzNDMxMzc5In0.ki6AnNPSFMlwwLeYVLpYeMXRX9F_FHxBurTiOzeb3Iw",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "redirect_url": "https://www.adzuna.in/details/5963431379?utm_medium=api",
+        "description": "Be at the Forefront of the Agentic AI Revolution At Skan AI, we are pioneering the context engine for human and agentic execution, bringing context from enterprise operators, systems, and processes to power how the world's largest organizations execute their most complex, mission-critical work. Why Skan AI We're in hyper-growth mode at exactly the right moment in history. As enterprises race to adopt agentic AI, we're uniquely positioned to deliver the clear signal they desperately need: a plat\u2026",
+        "salary_is_predicted": "0",
+        "company": {
+          "display_name": "Skan AI",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "created": "2026-11-12T22:03:00Z",
+        "id": "5963431379"
+      },
+      {
+        "category": {
+          "tag": "accounting-finance-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "Accounting & Finance Jobs"
+        },
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2ODk3NjQzMSIsInMiOiI0QXNVOGF6MThSR3M3dVMtaVRVYzRnIn0.0H1om0IaKBTcdhSA8nZkpThs7i_FZamMlg-x41wMJYE",
+        "title": "SMSTR97 - Senior Analyst",
+        "redirect_url": "https://www.adzuna.in/details/5968976431?utm_medium=api",
+        "description": "Role Purpose: Manage, reconcile and provide senior oversight of Derivatives invoices according to process and procedure, acting as escalation point for complex or disputed items Meet and safeguard Service Level Agreement targets across the team's book of work Work on SmartStream's Transactions, Fees Cost and Invoice Management solution ensuring all service level agreements are met Typical Work Activities include: Use the SmartStream solution to match client data and highlight any exceptions, in\u2026",
+        "contract_time": "full_time",
+        "salary_is_predicted": "0",
+        "id": "5968976431",
+        "created": "2026-11-17T18:14:42Z",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Smartstream Limited"
+        }
+      },
+      {
+        "salary_is_predicted": "0",
+        "latitude": 12.95703,
+        "id": "5967512086",
+        "company": {
+          "display_name": "Target",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "created": "2026-11-16T12:36:43Z",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "Scientific & QA Jobs",
+          "tag": "scientific-qa-jobs"
+        },
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "title": "Sr Data Scientist- MarTech",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NzUxMjA4NiIsInMiOiI0QXNVOGF6MThSR3M3dVMtaVRVYzRnIn0.M9UOfF3yVUFf-XBW1F4lBgz2okpO0zRGmXuM5cXjAW0",
+        "longitude": 77.59837,
+        "description": "About Target As a Fortune 50 company with more than 400,000 team members worldwide, Target is an iconic brand and one of America's leading retailers. Joining Target means promoting a culture of mutual care and respect while striving to make a meaningful and positive impact for our guests, team members, and communities. Becoming a Target team member means joining a community that values diverse voices, encourages authenticity, and lifts each other up. About Target in India At Target, we have a t\u2026",
+        "redirect_url": "https://www.adzuna.in/details/5967512086?utm_medium=api"
+      }
+    ],
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+    "count": 3
+  }
+}

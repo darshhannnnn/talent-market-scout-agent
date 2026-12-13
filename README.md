@@ -13,6 +13,8 @@ An interactive LangGraph + Gemini + Adzuna talent market intelligence agent that
 - [Setup](#setup)
 - [API Key Configuration](#api-key-configuration)
 - [Running the Agent](#running-the-agent)
+- [Web UI](#web-ui)
+- [Hosted Demo](#hosted-demo)
 - [Running Tests](#running-tests)
 - [Outputs & Caching](#outputs--caching)
 - [Known Limitations](#known-limitations)
@@ -102,6 +104,38 @@ Then open `http://localhost:8000` in your browser.
   - `#/brief` **Brief**: Hiring outlook badge and scale, KPI tiles, confidence-tagged insights, currency-formatted salary range bar, skills and top-employer charts, recommendations, collapsible run notes, and JSON/Markdown downloads.
 - **Sample replay mode:** Select a saved run (`clear_request` / `ambiguous_request`) to animate the stepper offline (including the clarification pause/resume on `ambiguous_request`) with zero API calls or keys required.
 - **API usage:** Live runs triggered from **Run Scout** call the configured Gemini and Adzuna APIs and use API credits/quota unless matching Adzuna responses are cached (`ADZUNA_CACHE=true`).
+
+## Hosted Demo
+
+When deployed on a public host (such as a single-process Render Web Service), optional environment variables enable quota and abuse protection while keeping sample exploration open to everyone:
+
+- **Open without credentials:** Landing previews, saved sample listings (`GET /api/samples`), sample detail/replay (`GET /api/samples/{name}`), health checks (`GET /api/health`), and public runtime flags (`GET /api/config`) require no access code or API keys.
+- **Gated live runs:** Setting `HOSTED_DEMO=true` requires visitors to enter an access code (available on request) sent via the `X-Access-Code` header to `POST /api/runs/start`, `POST /api/runs/resume`, and `POST /api/runs/stop` (validated in constant time against `LIVE_ACCESS_CODE`; if unset, live runs are disabled). A global in-memory daily cap (`LIVE_RUNS_PER_DAY`, default `10`, resetting at UTC midnight) and single-active-run lock protect upstream quotas.
+- **Seeded Adzuna cache:** Committed read-only cache files under `demo_cache/adzuna/` (exported via `python scripts/export_demo_cache.py`) serve the saved demo queries without consuming Adzuna quota. When `ALLOW_FRESH_ADZUNA=false` (the default in hosted mode), queries not present in `.cache/adzuna/` or `demo_cache/adzuna/` return a readable message without calling Adzuna.
+- **Cold starts & in-memory state:** Free/starter single-instance hosts may sleep after idle periods, causing a short cold start on the next request. Because the LangGraph `MemorySaver` checkpointer, active run lock, paused clarification state, and daily counter all reside in process memory, a server restart or worker recycle drops any paused clarification thread.
+
+### Render Deployment Settings
+
+- **Runtime:** Python `3.12` (pinned via `.python-version`)
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:**
+  ```bash
+  uvicorn app.web.server:app --host 0.0.0.0 --port $PORT --workers 1
+  ```
+  *(Exactly `--workers 1` is required because the checkpointer, paused runs registry, and active-run lock live in process memory.)*
+- **Health Check Path:** `/api/health`
+- **Environment Variable Names (set values in Render dashboard, never in git):**
+  - `GOOGLE_API_KEY`
+  - `LLM_MODEL`
+  - `ADZUNA_DEFAULT_COUNTRY`
+  - `ADZUNA_CACHE`
+  - `ADZUNA_CACHE_TTL_HOURS`
+  - `ADZUNA_APP_ID` *(optional if `ALLOW_FRESH_ADZUNA=false` and only using seeded queries)*
+  - `ADZUNA_APP_KEY` *(optional if `ALLOW_FRESH_ADZUNA=false` and only using seeded queries)*
+  - `HOSTED_DEMO`
+  - `LIVE_ACCESS_CODE`
+  - `LIVE_RUNS_PER_DAY`
+  - `ALLOW_FRESH_ADZUNA`
 
 ## Running Tests
 All unit and integration tests run completely offline using mocked HTTP and fake LLMs:

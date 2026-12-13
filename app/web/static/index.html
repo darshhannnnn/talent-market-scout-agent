@@ -247,19 +247,38 @@
       </form>
 
       <div class="mode-grid" role="group" aria-label="Run mode">
-        <button type="button" id="mode-live-btn" class="mode-card is-selected" aria-pressed="true">
-          <span class="mode-title">
-            <span class="dot dot-green" aria-hidden="true"></span>
-            <span>Live run</span>
-          </span>
-          <span class="mode-desc">Calls Gemini and the Adzuna jobs API. Uses API credits and quota unless responses are cached.</span>
-        </button>
+        <div id="live-mode-card" class="mode-card is-selected">
+          <button type="button" id="mode-live-btn" class="mode-card-trigger" aria-pressed="true">
+            <span class="mode-title">
+              <span class="dot dot-green" aria-hidden="true"></span>
+              <span>Live run</span>
+            </span>
+            <span class="mode-desc" id="mode-live-desc">Calls Gemini and the Adzuna jobs API. Uses API credits and quota unless responses are cached.</span>
+          </button>
+          <div id="hosted-access-wrap" class="hosted-access-wrap" hidden>
+            <p id="hosted-live-note" class="hosted-live-note">
+              Live runs on this hosted demo are limited daily and require an access code.
+            </p>
+            <label for="access-code-input" class="hosted-access-label">Access code</label>
+            <input
+              id="access-code-input"
+              name="access_code"
+              type="password"
+              maxlength="128"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Enter access code for live runs"
+              class="hosted-access-input"
+            >
+          </div>
+        </div>
         <button type="button" id="mode-replay-btn" class="mode-card" aria-pressed="false">
           <span class="mode-title">
             <span class="dot dot-muted" aria-hidden="true"></span>
             <span>Replay a saved run</span>
+            <span id="replay-open-badge" class="replay-open-badge" hidden>Open · no code needed</span>
           </span>
-          <span class="mode-desc">Plays back a recorded run step by step. No API calls, no cost, works offline.</span>
+          <span class="mode-desc" id="mode-replay-desc">Plays back a recorded run step by step. No API calls, no cost, works offline.</span>
         </button>
       </div>
 
@@ -395,6 +414,7 @@
       </div>
 
       <div id="brief-copy-feedback" class="copy-toast" role="status" aria-live="polite" hidden>Summary copied to clipboard.</div>
+      <div id="brief-notice-banner" class="alert-banner" role="alert" aria-live="polite" hidden></div>
 
       <!-- Outlook + 2x2 KPIs -->
       <div class="brief-top-split">
