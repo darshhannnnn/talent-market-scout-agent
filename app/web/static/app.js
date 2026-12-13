@@ -1,523 +1,605 @@
+/* Talent Market Scout Web UI — concept-aligned SPA with real SSE & sample replay */
+
 (function () {
   "use strict";
 
-  const PIPELINE_NODES = [
-    "intake",
-    "assess_clarity",
-    "clarify",
-    "plan_search",
-    "fetch_postings",
-    "clean_dedupe",
-    "analyse",
-    "write_brief",
-    "render_outputs",
+  const GRAPH_STEPS = [
+    {
+      num: 1,
+      node: "intake",
+      label: "Read request",
+      actor: "Model",
+      bullets: [
+        "Parse role, location, seniority, work mode, and currency",
+        "Fall back to comma split if structured extraction fails",
+      ],
+    },
+    {
+      num: 2,
+      node: "assess_clarity",
+      label: "Check clarity",
+      actor: "Model",
+      bullets: [
+        "Verify role discipline and city-level location specificity",
+        "Prepare 1 to 3 targeted clarification questions if ambiguous",
+      ],
+    },
+    {
+      num: 3,
+      node: "clarify",
+      label: "Ask questions",
+      actor: "You",
+      optional: true,
+      bullets: [
+        "Pause run via LangGraph interrupt on this thread",
+        "Update role and location from your answers (max 2 rounds)",
+      ],
+    },
+    {
+      num: 4,
+      node: "plan_search",
+      label: "Plan search",
+      actor: "Model",
+      bullets: [
+        "Choose Adzuna country code and city/region query",
+        "Generate 3 to 5 clean title variants for coverage",
+      ],
+    },
+    {
+      num: 5,
+      node: "fetch_postings",
+      label: "Fetch postings",
+      actor: "Model + Adzuna API",
+      bullets: [
+        "Fetch every title variant page 1 (25 per page) before paging deeper",
+        "Track cache hits, timeouts, and total available counts",
+      ],
+    },
+    {
+      num: 6,
+      node: "clean_dedupe",
+      label: "Clean and dedupe",
+      actor: "Plain Python",
+      bullets: [
+        "Deduplicate by Adzuna id and normalized title + company + location",
+        "Filter off-role postings with deterministic role-family rules",
+      ],
+    },
+    {
+      num: 7,
+      node: "broaden_search",
+      label: "Enough postings?",
+      actor: "Plain Python",
+      optional: true,
+      bullets: [
+        "Compare relevant postings against MIN_POSTINGS (30)",
+        "Broaden variants, date window, or region up to 2 retries if short",
+      ],
+    },
+    {
+      num: 8,
+      node: "analyse",
+      label: "Crunch numbers",
+      actor: "Plain Python for the numbers, model only reads skills",
+      bullets: [
+        "Compute recency buckets, employer counts, and annual salary quartiles",
+        "Merge batched skill extraction counts (once per posting)",
+      ],
+    },
+    {
+      num: 9,
+      node: "write_brief",
+      label: "Write brief",
+      actor: "Python computes the facts, model writes the wording",
+      bullets: [
+        "Score confidence per insight and compute demand-side outlook",
+        "Validate narrative wording against exact analysis numbers",
+      ],
+    },
+    {
+      num: 10,
+      node: "render_outputs",
+      label: "Save report",
+      actor: "Plain Python",
+      bullets: [
+        "Write brief.json, brief.md, postings.json, and analysis.json",
+        "Assemble run notes and traceable artifacts",
+      ],
+    },
   ];
 
-  const searchForm = document.getElementById("search-form");
-  const requestInput = document.getElementById("request-input");
-  const runBtn = document.getElementById("run-btn");
-  const runBtnLabel = runBtn.querySelector(".btn-label");
-  const runBtnSpinner = runBtn.querySelector(".btn-spinner");
-  const sampleSelect = document.getElementById("sample-select");
-  const sampleModeBadge = document.getElementById("sample-mode-badge");
-  const statusBanner = document.getElementById("status-banner");
+  const STEP_BY_NODE = Object.fromEntries(GRAPH_STEPS.map((s) => [s.node, s]));
 
-  const pipelineSection = document.getElementById("pipeline-section");
-  const pipelineStepper = document.getElementById("pipeline-stepper");
-  const broadenBadge = document.getElementById("broaden-badge");
-  const threadChip = document.getElementById("thread-chip");
-  const countsChip = document.getElementById("counts-chip");
+  const appState = {
+    mode: "live", // "live" | "replay"
+    runKind: "live", // "live" | "sample"
+    samplesList: [],
+    clearSampleCache: null,
+    threadId: "",
+    requestText: "",
+    status: "idle", // "idle" | "running" | "paused" | "complete" | "stopped" | "error"
+    currentStepNum: 1,
+    completedNodes: new Set(),
+    skippedNodes: new Set(),
+    pausedNode: null,
+    runningNode: null,
+    counts: { fetched_count: 0, unique_count: 0, relevant_count: 0, retry_count: 0 },
+    activityLogs: [],
+    questions: [],
+    clarificationRound: 1,
+    briefData: null,
+    analysisData: null,
+    markdownText: "",
+    fullRunNotes: [],
+    skillsRankedOnly: false,
+    elapsedSeconds: null,
+    timerInterval: null,
+    runStartMs: 0,
+    abortController: null,
+    showGraph: false,
+    replayHandle: null,
+    replayContext: null,
+  };
 
-  const clarifySection = document.getElementById("clarify-section");
-  const clarifyThreadNote = document.getElementById("clarify-thread-note");
-  const clarifyRoundBadge = document.getElementById("clarify-round-badge");
-  const clarifyForm = document.getElementById("clarify-form");
-  const clarifyQuestionsEl = document.getElementById("clarify-questions");
-  const clarifySubmitBtn = document.getElementById("clarify-submit-btn");
-
-  const briefSection = document.getElementById("brief-section");
-  const dataLimitedBadge = document.getElementById("data-limited-badge");
-  const briefRoleMeta = document.getElementById("brief-role-meta");
-  const outlookBadgeCard = document.getElementById("outlook-badge-card");
-  const outlookRating = document.getElementById("outlook-rating");
-  const outlookReason = document.getElementById("outlook-reason");
-  const briefSummary = document.getElementById("brief-summary");
-
-  const kpiRelevant = document.getElementById("kpi-relevant");
-  const kpiEmployers = document.getElementById("kpi-employers");
-  const kpiRecency = document.getElementById("kpi-recency");
-  const kpiPay = document.getElementById("kpi-pay");
-  const insightsGrid = document.getElementById("insights-grid");
-  const salaryWarningBadge = document.getElementById("salary-warning-badge");
-  const salaryViz = document.getElementById("salary-viz");
-  const skillsNoteBadge = document.getElementById("skills-note-badge");
-  const skillsBars = document.getElementById("skills-bars");
-  const employersSection = document.getElementById("employers-section");
-  const employersBars = document.getElementById("employers-bars");
-  const runNotesBody = document.getElementById("run-notes-body");
-
-  const downloadJsonBtn = document.getElementById("download-json-btn");
-  const downloadMdBtn = document.getElementById("download-md-btn");
-  const copySummaryBtn = document.getElementById("copy-summary-btn");
-  const newSearchBtn = document.getElementById("new-search-btn");
-
-  let activeThreadId = null;
-  let lastBrief = null;
-  let lastMarkdown = "";
-  let isBusy = false;
-  const nodeStates = {};
-
-  function setBusy(busy) {
-    isBusy = busy;
-    runBtn.disabled = busy;
-    sampleSelect.disabled = busy;
-    clarifySubmitBtn.disabled = busy;
-    runBtnLabel.textContent = busy ? "Running..." : "Run Scout";
-    runBtnSpinner.classList.toggle("hidden", !busy);
+  function el(id) {
+    return document.getElementById(id);
   }
 
-  function showBanner(kind, message) {
-    statusBanner.className = `banner banner-${kind}`;
-    statusBanner.textContent = message;
-    statusBanner.classList.remove("hidden");
+  function clearChildren(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  function clearBanner() {
-    statusBanner.classList.add("hidden");
-    statusBanner.textContent = "";
+  function nodeText(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
   }
 
-  function resetViews(sampleMode) {
-    clearBanner();
-    sampleModeBadge.classList.toggle("hidden", !sampleMode);
-    clarifySection.classList.add("hidden");
-    briefSection.classList.add("hidden");
-    pipelineSection.classList.remove("hidden");
-    broadenBadge.classList.add("hidden");
-    threadChip.classList.add("hidden");
-    countsChip.classList.add("hidden");
-    lastBrief = null;
-    lastMarkdown = "";
-
-    for (const name of PIPELINE_NODES) {
-      nodeStates[name] = { status: "pending", summary: "" };
+  function formatMoney(amount, currency) {
+    if (amount === null || amount === undefined || Number.isNaN(Number(amount))) {
+      return "Not disclosed";
     }
-    renderStepper();
+    const val = Number(amount);
+    const cur = (currency || "").toUpperCase();
+    if (cur === "INR") {
+      if (val >= 10000000) return "\u20B9" + (val / 10000000).toFixed(1) + " Cr";
+      if (val >= 100000) return "\u20B9" + (val / 100000).toFixed(1) + " L";
+      return "\u20B9" + Math.round(val).toLocaleString("en-IN");
+    }
+    if (cur === "USD") {
+      if (val >= 1000) return "$" + Math.round(val / 1000) + "K";
+      return "$" + Math.round(val).toLocaleString("en-US");
+    }
+    if (cur === "GBP") {
+      if (val >= 1000) return "\u00A3" + Math.round(val / 1000) + "K";
+      return "\u00A3" + Math.round(val).toLocaleString("en-GB");
+    }
+    return (cur ? cur + " " : "") + Math.round(val).toLocaleString();
   }
 
-  function iconForStatus(status) {
-    if (status === "done") return "\u2713";
-    if (status === "paused") return "\u23F8";
-    if (status === "running") return "\u25CF";
-    if (status === "skipped") return "\u2014";
-    return "\u2022";
+  function formatTimer(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return mm + ":" + ss;
   }
 
-  function renderStepper() {
-    pipelineStepper.replaceChildren();
-    for (const name of PIPELINE_NODES) {
-      const state = nodeStates[name] || { status: "pending", summary: "" };
-      const li = document.createElement("li");
-      li.className = `step-item status-${state.status}`;
-
-      const head = document.createElement("div");
-      head.className = "step-head";
-
-      const title = document.createElement("span");
-      title.className = "step-name";
-      title.textContent = name;
-
-      const icon = document.createElement("span");
-      icon.className = "step-icon";
-      icon.setAttribute("aria-label", state.status);
-      icon.textContent = iconForStatus(state.status);
-
-      head.append(title, icon);
-      li.appendChild(head);
-
-      const summary = document.createElement("p");
-      summary.className = "step-summary";
-      summary.textContent = state.summary || (state.status === "skipped" ? "Skipped (request clear)" : state.status);
-      li.appendChild(summary);
-
-      pipelineStepper.appendChild(li);
+  function stopLiveTimer() {
+    if (appState.timerInterval) {
+      clearInterval(appState.timerInterval);
+      appState.timerInterval = null;
     }
   }
 
-  function summarizeNodeUpdate(nodeName, summaryLines, counts) {
-    if (nodeName === "clean_dedupe" && counts) {
-      return `fetched ${counts.fetched_count || 0} · unique ${counts.unique_count || 0} · relevant ${counts.relevant_count || 0}`;
-    }
-    if (Array.isArray(summaryLines) && summaryLines.length > 0) {
-      const line = String(summaryLines[summaryLines.length - 1]);
-      return line.length > 100 ? line.slice(0, 97) + "..." : line;
-    }
-    return "Completed";
+  function startLiveTimer() {
+    stopLiveTimer();
+    appState.runStartMs = Date.now();
+    el("run-timer").textContent = "00:00";
+    appState.timerInterval = setInterval(() => {
+      const sec = (Date.now() - appState.runStartMs) / 1000;
+      el("run-timer").textContent = formatTimer(sec);
+    }, 500);
   }
 
-  function updateCountsChip(counts) {
-    if (!counts) return;
-    countsChip.textContent = `fetched=${counts.fetched_count || 0} unique=${counts.unique_count || 0} relevant=${counts.relevant_count || 0}`;
-    countsChip.classList.remove("hidden");
-    if ((counts.retry_count || 0) > 0) {
-      broadenBadge.textContent = `Broaden Retry ${counts.retry_count}`;
-      broadenBadge.classList.remove("hidden");
+  function cancelReplayTimer() {
+    if (appState.replayHandle) {
+      clearTimeout(appState.replayHandle);
+      appState.replayHandle = null;
     }
   }
 
-  function handleNodeEvent(evt) {
-    const nodeName = evt.node;
-    updateCountsChip(evt.counts);
-    if (nodeName === "broaden_search") {
-      broadenBadge.textContent = `Broaden Retry ${(evt.counts && evt.counts.retry_count) || 1}`;
-      broadenBadge.classList.remove("hidden");
+  function outlookClass(rating) {
+    const r = (rating || "").toLowerCase();
+    if (r === "favourable") return "outlook-favourable";
+    if (r === "hard to fill") return "outlook-hard";
+    return "outlook-competitive";
+  }
+
+  function classifyLogTag(line) {
+    const text = String(line || "");
+    if (text.startsWith("intake:")) return "intake";
+    if (text.startsWith("assess_clarity:")) return "clarity";
+    if (text.startsWith("clarify")) return "clarify";
+    if (text.startsWith("plan_search:")) return "plan";
+    if (text.startsWith("fetch_postings")) return "tool";
+    if (text.startsWith("clean_dedupe:")) return "clean";
+    if (text.startsWith("broaden_search:")) return "check";
+    if (text.startsWith("analyse")) return "stats";
+    if (text.startsWith("write_brief:")) return "brief";
+    if (text.startsWith("render_outputs:")) return "save";
+    return "note";
+  }
+
+  function navigateTo(hashRoute) {
+    if (window.location.hash !== hashRoute) {
+      window.location.hash = hashRoute;
+    } else {
+      renderRoute();
+    }
+  }
+
+  function setBodyTheme(route) {
+    document.body.className = "";
+    if (route === "landing") {
+      document.body.classList.add("view-landing");
+    } else if (route === "start") {
+      document.body.classList.add("view-start-bg");
+    } else if (route === "run") {
+      document.body.classList.add(appState.status === "paused" ? "view-paused-bg" : "view-run-bg");
+    } else if (route === "brief") {
+      document.body.classList.add("view-brief-bg");
+    }
+  }
+
+  function updateHeader() {
+    const tagline = el("header-tagline");
+    const chip = el("header-thread-chip");
+    const badge = el("header-status-badge");
+    const route = currentRoute();
+
+    if (route === "start") {
+      tagline.hidden = false;
+      chip.hidden = true;
+      badge.hidden = true;
       return;
     }
-    if (nodeName === "plan_search" && nodeStates.clarify && nodeStates.clarify.status === "pending") {
-      nodeStates.clarify = { status: "skipped", summary: "Skipped (clear request)" };
+
+    tagline.hidden = true;
+    if (appState.threadId) {
+      const shortId = appState.threadId.slice(0, 8);
+      chip.textContent = "thread " + shortId;
+      chip.title = appState.threadId;
+      chip.hidden = false;
+    } else {
+      chip.hidden = true;
     }
-    const summaryText = summarizeNodeUpdate(nodeName, evt.summary, evt.counts);
-    if (nodeStates[nodeName]) {
-      nodeStates[nodeName] = { status: "done", summary: summaryText };
+
+    badge.className = "status-badge";
+    badge.hidden = false;
+
+    if (route === "run") {
+      if (appState.status === "paused") {
+        badge.classList.add("status-paused");
+        badge.textContent = "Paused, waiting for you";
+      } else if (appState.status === "error" || appState.status === "stopped") {
+        badge.classList.add("status-error");
+        badge.textContent = appState.status === "stopped" ? "Stopped" : "Run issue";
+      } else if (appState.runKind === "sample") {
+        badge.classList.add("status-sample");
+        badge.textContent = "Saved sample";
+      } else {
+        badge.classList.add("status-live");
+        badge.textContent = "Live run";
+      }
+      return;
     }
-    const idx = PIPELINE_NODES.indexOf(nodeName);
-    if (idx >= 0 && idx + 1 < PIPELINE_NODES.length) {
-      const nextNode = PIPELINE_NODES[idx + 1];
-      if (nodeStates[nextNode] && nodeStates[nextNode].status === "pending") {
-        nodeStates[nextNode] = { status: "running", summary: "Running..." };
+
+    if (route === "brief") {
+      if (appState.runKind === "sample") {
+        badge.classList.add("status-sample");
+        badge.textContent = "Saved sample";
+      } else {
+        badge.classList.add("status-complete");
+        const sec = appState.elapsedSeconds;
+        badge.textContent =
+          sec !== null && sec !== undefined
+            ? "Run complete in " + Math.round(Number(sec)) + " s"
+            : "Run complete";
       }
     }
-    renderStepper();
   }
 
-  function handleInterruptEvent(evt) {
-    activeThreadId = evt.thread_id;
-    threadChip.textContent = `thread: ${evt.thread_id}`;
-    threadChip.classList.remove("hidden");
+  function currentRoute() {
+    const h = (window.location.hash || "#/").replace(/^#/, "");
+    if (h.startsWith("/start")) return "start";
+    if (h.startsWith("/run")) return "run";
+    if (h.startsWith("/brief")) return "brief";
+    return "landing";
+  }
 
-    nodeStates.clarify = { status: "paused", summary: "Waiting for user clarification" };
-    renderStepper();
+  function renderRoute() {
+    const route = currentRoute();
+    setBodyTheme(route);
 
-    clarifyThreadNote.textContent = `Resuming on thread ${evt.thread_id}`;
-    clarifyRoundBadge.textContent = `Round ${evt.round || 1}`;
-    clarifyQuestionsEl.replaceChildren();
+    el("view-landing").hidden = route !== "landing";
+    el("inner-shell").hidden = route === "landing";
+    el("view-start").hidden = route !== "start";
+    el("view-run").hidden = route !== "run";
+    el("view-brief").hidden = route !== "brief";
+    el("crowd-backdrop").hidden = !(route === "start" || (route === "run" && appState.status === "paused"));
 
-    (evt.questions || []).forEach((q, idx) => {
-      const wrap = document.createElement("div");
-      wrap.className = "clarify-field";
+    if (route === "run") {
+      renderRunView();
+    } else if (route === "brief") {
+      if (!appState.briefData) {
+        navigateTo("#/start");
+        return;
+      }
+      renderBriefView();
+    }
 
-      const label = document.createElement("label");
-      const inputId = `clarify-ans-${idx}`;
-      label.setAttribute("for", inputId);
-      label.textContent = `${idx + 1}. ${q}`;
+    updateHeader();
+  }
 
-      const input = document.createElement("input");
-      input.type = "text";
-      input.id = inputId;
-      input.name = inputId;
-      input.required = true;
-      input.maxLength = 300;
-      input.placeholder = "Type your answer...";
+  /* ---------------- LANDING PREVIEW DATA ---------------- */
 
-      wrap.append(label, input);
-      clarifyQuestionsEl.appendChild(wrap);
+  async function hydrateLandingPreview() {
+    try {
+      const resp = await fetch("/api/samples/clear_request");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      appState.clearSampleCache = data;
+      const brief = data.brief || {};
+      const notes = brief.run_notes || {};
+      const analysis = data.analysis || {};
+      const skills = ((analysis.skills || {}).skills) || [];
+      const rankedOnly = Boolean(data.skills_ranked_only);
+      const comp = analysis.compensation || {};
+      const demand = analysis.demand || {};
+
+      const analysed = Number(notes.postings_analysed || demand.relevant_count || 0);
+      if (analysed > 0) {
+        el("hero-score-text").textContent = String(analysed);
+        el("hero-score-group").setAttribute("opacity", "1");
+        el("landing-stat-num").textContent = String(analysed);
+        el("landing-stat-cap").textContent = "postings analysed in saved brief";
+        el("landing-stat-card").hidden = false;
+      }
+
+      // Skills card + confidence row
+      const chipWrap = el("landing-skills-chips");
+      clearChildren(chipWrap);
+      const topSkills = skills.length
+        ? skills.slice(0, 5)
+        : (brief.recommendations?.top_skills || []).slice(0, 5).map((name) => ({ skill: name, pct: null }));
+      const chipClasses = ["c1", "c2", "c3", "c4", "c2"];
+
+      topSkills.forEach((item, idx) => {
+        const chip = nodeText("span", "chip " + chipClasses[idx % chipClasses.length]);
+        chip.appendChild(document.createTextNode(item.skill + " "));
+        if (!rankedOnly && item.pct !== null && item.pct !== undefined) {
+          chip.appendChild(nodeText("b", "", Math.round(Number(item.pct)) + "%"));
+        }
+        chipWrap.appendChild(chip);
+      });
+
+      const demandInsight = (brief.insights || []).find((i) => i.metric === "demand_volume") || (brief.insights || [])[0];
+      if (demandInsight) {
+        const dotsWrap = el("landing-evidence-dots");
+        clearChildren(dotsWrap);
+        const filled = demandInsight.confidence === "High" ? 3 : demandInsight.confidence === "Medium" ? 2 : 1;
+        for (let i = 0; i < 3; i++) {
+          dotsWrap.appendChild(nodeText("i", i < filled ? "" : "is-empty"));
+        }
+        el("landing-evidence-text").textContent =
+          demandInsight.confidence + " confidence · " + demandInsight.n_postings + " postings";
+      }
+      if (topSkills.length > 0) {
+        el("landing-skills-card").hidden = false;
+      }
+
+      // Salary preview card
+      const cur = comp.currency || brief.recommendations?.salary_band?.currency || "INR";
+      const minV = comp.min;
+      const q1V = comp.q1 ?? brief.recommendations?.salary_band?.min;
+      const medV = comp.median;
+      const q3V = comp.q3 ?? brief.recommendations?.salary_band?.max;
+      const maxV = comp.max;
+      const nDisclosed = comp.n_disclosed ?? 0;
+
+      el("landing-meta-req").textContent = notes.original_request || data.request || "";
+      el("landing-meta-outlook").textContent =
+        "Hiring outlook: " + (brief.hiring_outlook?.rating || "");
+
+      if (minV !== undefined && minV !== null && maxV !== undefined && maxV !== null && maxV > minV) {
+        el("landing-salary-count").textContent = nDisclosed + " postings";
+        const pct = (v) => Math.max(0, Math.min(100, ((Number(v) - Number(minV)) / (Number(maxV) - Number(minV))) * 100));
+        const q1P = pct(q1V ?? minV);
+        const q3P = pct(q3V ?? maxV);
+        const medP = pct(medV ?? q1V ?? minV);
+
+        el("landing-salary-iqr").style.left = q1P.toFixed(1) + "%";
+        el("landing-salary-iqr").style.width = Math.max(4, q3P - q1P).toFixed(1) + "%";
+        el("landing-salary-med").style.left = medP.toFixed(1) + "%";
+        el("landing-salary-medl").style.left = medP.toFixed(1) + "%";
+        el("landing-salary-medl").textContent = "Median " + formatMoney(medV, cur);
+
+        const scaleWrap = el("landing-salary-scale");
+        clearChildren(scaleWrap);
+        const minLbl = nodeText("span", "", formatMoney(minV, cur));
+        minLbl.style.left = "0";
+        minLbl.style.transform = "none";
+        const q1Lbl = nodeText("span", "", formatMoney(q1V, cur));
+        q1Lbl.style.left = q1P.toFixed(1) + "%";
+        const q3Lbl = nodeText("span", "", formatMoney(q3V, cur));
+        q3Lbl.style.left = q3P.toFixed(1) + "%";
+        const maxLbl = nodeText("span", "", formatMoney(maxV, cur));
+        maxLbl.style.right = "0";
+        maxLbl.style.transform = "none";
+        scaleWrap.append(minLbl, q1Lbl, q3Lbl, maxLbl);
+      } else {
+        el("landing-salary-count").textContent = nDisclosed + " disclosing pay";
+        el("landing-salary-medl").textContent = "Pay disclosure limited";
+      }
+
+      el("landing-brief-card").hidden = false;
+    } catch (_err) {
+      // Sample unavailable: keep preview cards hidden cleanly.
+    }
+  }
+
+  /* ---------------- START SCREEN & SAMPLE CARDS ---------------- */
+
+  async function loadSamplesList() {
+    const grid = el("sample-cards-grid");
+    try {
+      const resp = await fetch("/api/samples");
+      if (!resp.ok) throw new Error("Could not load saved samples.");
+      const data = await resp.json();
+      appState.samplesList = data.samples || [];
+      clearChildren(grid);
+
+      if (!appState.samplesList.length) {
+        grid.appendChild(nodeText("div", "sample-loading", "No saved sample runs found."));
+        return;
+      }
+
+      appState.samplesList.forEach((sample) => {
+        const card = nodeText("div", "sample-card");
+        const top = nodeText("div", "sample-card-top");
+        const info = nodeText("div");
+        info.appendChild(nodeText("div", "sample-card-title", sample.request));
+        const subText = sample.interrupt_fired
+          ? sample.relevant_count + " postings · Paused for " + sample.questions_count + " question" + (sample.questions_count === 1 ? "" : "s")
+          : sample.relevant_count + " postings · no clarification needed";
+        info.appendChild(nodeText("div", "sample-card-meta", subText));
+
+        const outlookPill = nodeText(
+          "span",
+          "outlook-badge-sm " + outlookClass(sample.outlook),
+          sample.outlook || "Saved"
+        );
+        top.append(info, outlookPill);
+
+        const replayBtn = nodeText("button", "btn-replay", "Replay this run");
+        replayBtn.type = "button";
+        replayBtn.addEventListener("click", () => startSampleReplay(sample.name));
+
+        card.append(top, replayBtn);
+        grid.appendChild(card);
+      });
+    } catch (_err) {
+      clearChildren(grid);
+      grid.appendChild(nodeText("div", "sample-loading", "Saved sample runs unavailable."));
+    }
+  }
+
+  function setRunMode(mode) {
+    appState.mode = mode;
+    const liveBtn = el("mode-live-btn");
+    const replayBtn = el("mode-replay-btn");
+    const runBtn = el("run-scout-btn");
+    const isLive = mode === "live";
+
+    liveBtn.classList.toggle("is-selected", isLive);
+    liveBtn.setAttribute("aria-pressed", String(isLive));
+    replayBtn.classList.toggle("is-selected", !isLive);
+    replayBtn.setAttribute("aria-pressed", String(!isLive));
+    runBtn.textContent = isLive ? "Run Scout" : "Replay sample";
+  }
+
+  /* ---------------- RUN STATE & SSE ---------------- */
+
+  function resetRunProgress(requestText, kind) {
+    cancelReplayTimer();
+    stopLiveTimer();
+    appState.runKind = kind;
+    appState.requestText = requestText;
+    appState.status = "running";
+    appState.currentStepNum = 1;
+    appState.completedNodes = new Set();
+    appState.skippedNodes = new Set();
+    appState.pausedNode = null;
+    appState.runningNode = "intake";
+    appState.counts = { fetched_count: 0, unique_count: 0, relevant_count: 0, retry_count: 0 };
+    appState.activityLogs = [];
+    appState.questions = [];
+    appState.clarificationRound = 1;
+    appState.briefData = null;
+    appState.analysisData = null;
+    appState.markdownText = "";
+    appState.fullRunNotes = [];
+    appState.skillsRankedOnly = false;
+    appState.elapsedSeconds = null;
+    appState.replayContext = null;
+
+    el("run-error-banner").hidden = true;
+    el("clarify-error-banner").hidden = true;
+    el("stop-note").hidden = true;
+    el("stop-run-btn").disabled = false;
+  }
+
+  function addActivityLines(lines) {
+    const elapsedText =
+      appState.runKind === "sample"
+        ? "sample"
+        : formatTimer((Date.now() - appState.runStartMs) / 1000);
+    (lines || []).forEach((line) => {
+      appState.activityLogs.push({
+        ts: elapsedText,
+        tag: classifyLogTag(line),
+        text: String(line),
+      });
     });
-
-    clarifySection.classList.remove("hidden");
-    const firstInput = clarifyQuestionsEl.querySelector("input");
-    if (firstInput) firstInput.focus();
   }
 
-  function formatNumber(val) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
-    return Number(val).toLocaleString(undefined, { maximumFractionDigits: 0 });
-  }
-
-  function renderBrief(payload) {
-    const brief = payload.brief;
-    const analysis = payload.analysis || {};
-    const demand = analysis.demand || {};
-    const comp = analysis.compensation || {};
-    const skillsList = (analysis.skills && analysis.skills.skills) || [];
-    const graphTrace = payload.graph_trace || {};
-
-    lastBrief = brief;
-    lastMarkdown = payload.markdown || "";
-
-    clarifySection.classList.add("hidden");
-    briefSection.classList.remove("hidden");
-
-    if (payload.thread_id || graphTrace.thread_id) {
-      threadChip.textContent = `thread: ${payload.thread_id || graphTrace.thread_id}`;
-      threadChip.classList.remove("hidden");
-    }
-    updateCountsChip({
-      fetched_count: graphTrace.fetched_count ?? brief.run_notes.postings_fetched,
-      unique_count: graphTrace.unique_count ?? brief.run_notes.postings_analysed,
-      relevant_count: graphTrace.relevant_count ?? brief.run_notes.postings_analysed,
-      retry_count: graphTrace.retry_count ?? 0,
-    });
-
-    const rn = brief.run_notes || {};
-    const rec = brief.recommendations || {};
-    dataLimitedBadge.classList.toggle("hidden", !rn.data_limited);
-    briefRoleMeta.textContent = `${rec.job_title || "Target Role"} · Request: "${rn.original_request || ""}"`;
-    briefSummary.textContent = brief.summary || "";
-
-    if ((rn.postings_analysed || 0) === 0) {
-      showBanner("warn", "No data retrieved for this query. Review Run Notes below for API details.");
-    }
-
-    const outlook = brief.hiring_outlook || {};
-    outlookRating.textContent = outlook.rating || "-";
-    outlookReason.textContent = outlook.reason || "";
-    outlookBadgeCard.className = "outlook-pill";
-    if (outlook.rating === "Favourable") {
-      outlookBadgeCard.classList.add("outlook-favourable");
-    } else if (outlook.rating === "Hard to fill") {
-      outlookBadgeCard.classList.add("outlook-hard");
+  function handleNodeCompleted(nodeName, summaryLines, counts) {
+    const step = STEP_BY_NODE[nodeName];
+    if (nodeName === "assess_clarity") {
+      // Marked clear unless clarify fires next
+      appState.completedNodes.add("assess_clarity");
+      appState.runningNode = "clarify";
+    } else if (nodeName === "clarify") {
+      appState.pausedNode = null;
+      appState.completedNodes.add("clarify");
+      appState.skippedNodes.delete("clarify");
+      appState.runningNode = "plan_search";
     } else {
-      outlookBadgeCard.classList.add("outlook-competitive");
-    }
-
-    const relevantCount = rn.postings_analysed ?? 0;
-    const recencyInsight = (brief.insights || []).find((i) => i.metric === "recency_14d");
-    const compInsight = (brief.insights || []).find((i) => i.metric === "compensation");
-
-    const uniqueEmp =
-      demand.unique_employer_count ??
-      (() => {
-        const empIns = (brief.insights || []).find((i) => i.metric === "employer_breadth");
-        const m = empIns && empIns.text.match(/spans\s+(\d+)\s+unique/i);
-        return m ? Number(m[1]) : "-";
-      })();
-
-    const within14Pct =
-      relevantCount > 0 && recencyInsight
-        ? `${((recencyInsight.n_postings / relevantCount) * 100).toFixed(1)}%`
-        : "0%";
-    const nDisclosed = comp.n_disclosed ?? (compInsight ? compInsight.n_postings : 0);
-    const payPct =
-      comp.pct_disclosed !== undefined
-        ? `${Number(comp.pct_disclosed).toFixed(1)}%`
-        : relevantCount > 0
-          ? `${((nDisclosed / relevantCount) * 100).toFixed(1)}%`
-          : "0%";
-
-    kpiRelevant.textContent = formatNumber(relevantCount);
-    kpiEmployers.textContent = uniqueEmp === "-" ? "-" : formatNumber(uniqueEmp);
-    kpiRecency.textContent = within14Pct;
-    kpiPay.textContent = payPct;
-
-    insightsGrid.replaceChildren();
-    for (const ins of brief.insights || []) {
-      const card = document.createElement("article");
-      card.className = "insight-card";
-
-      const meta = document.createElement("div");
-      meta.className = "insight-meta";
-
-      const tag = document.createElement("span");
-      tag.className = "metric-tag";
-      tag.textContent = ins.metric;
-
-      const pill = document.createElement("span");
-      const confLower = String(ins.confidence || "Low").toLowerCase();
-      pill.className = `conf-pill conf-${confLower}`;
-      pill.textContent = ins.confidence;
-      pill.title = ins.confidence_reason || "";
-
-      meta.append(tag, pill);
-
-      const text = document.createElement("p");
-      text.className = "insight-text";
-      text.textContent = ins.text;
-
-      const foot = document.createElement("div");
-      foot.className = "insight-foot";
-      foot.textContent = `Backing postings: n=${ins.n_postings} · ${ins.confidence_reason || ""}`;
-
-      card.append(meta, text, foot);
-      insightsGrid.appendChild(card);
-    }
-
-    // Salary Band visualization
-    const sb = rec.salary_band || {};
-    salaryViz.replaceChildren();
-    if (sb.basis && /indicative/i.test(sb.basis)) {
-      const labelMatch = sb.basis.match(/indicative\s*\([^)]+\)/i);
-      salaryWarningBadge.textContent = labelMatch ? labelMatch[0] : `indicative (${nDisclosed} postings)`;
-      salaryWarningBadge.classList.remove("hidden");
-    } else {
-      salaryWarningBadge.classList.add("hidden");
-    }
-
-    if (sb.min !== null && sb.min !== undefined && sb.max !== null && sb.max !== undefined) {
-      const rangeMin = comp.min !== null && comp.min !== undefined ? Math.min(comp.min, sb.min) : sb.min;
-      const rangeMax = comp.max !== null && comp.max !== undefined ? Math.max(comp.max, sb.max) : sb.max;
-      const span = Math.max(1, rangeMax - rangeMin);
-      const leftPct = Math.max(0, Math.min(100, ((sb.min - rangeMin) / span) * 100));
-      const widthPct = Math.max(6, Math.min(100 - leftPct, ((sb.max - sb.min) / span) * 100));
-
-      const numbers = document.createElement("div");
-      numbers.className = "salary-numbers";
-      const q1El = document.createElement("span");
-      q1El.textContent = `Q1: ${sb.currency} ${formatNumber(sb.min)}`;
-      const q3El = document.createElement("span");
-      q3El.textContent = `Q3: ${sb.currency} ${formatNumber(sb.max)}`;
-      numbers.append(q1El, q3El);
-
-      const track = document.createElement("div");
-      track.className = "salary-track";
-      const fill = document.createElement("div");
-      fill.className = "salary-fill";
-      fill.style.left = `${leftPct}%`;
-      fill.style.width = `${widthPct}%`;
-      track.appendChild(fill);
-
-      if (comp.median !== null && comp.median !== undefined) {
-        const medPct = Math.max(0, Math.min(100, ((comp.median - rangeMin) / span) * 100));
-        const pin = document.createElement("div");
-        pin.className = "salary-median-pin";
-        pin.style.left = `${medPct}%`;
-        pin.title = `Median: ${sb.currency} ${formatNumber(comp.median)}`;
-        track.appendChild(pin);
+      appState.completedNodes.add(nodeName);
+      if (nodeName === "plan_search" && !appState.completedNodes.has("clarify")) {
+        appState.skippedNodes.add("clarify");
       }
-
-      salaryViz.append(numbers, track);
-      if (comp.median !== null && comp.median !== undefined) {
-        const medText = document.createElement("p");
-        medText.className = "salary-median-label";
-        medText.textContent = `Median (${sb.period || "annual"}): ${sb.currency} ${formatNumber(comp.median)}`;
-        salaryViz.appendChild(medText);
+      if (nodeName === "analyse" && !appState.completedNodes.has("broaden_search")) {
+        appState.skippedNodes.add("broaden_search");
       }
-      const basisP = document.createElement("p");
-      basisP.className = "salary-basis";
-      basisP.textContent = sb.basis || "";
-      salaryViz.appendChild(basisP);
-    } else {
-      const noSal = document.createElement("p");
-      noSal.className = "muted-text";
-      noSal.textContent = `No disclosed salaries available (${sb.basis || "0 postings"}).`;
-      salaryViz.appendChild(noSal);
-    }
-
-    // Top Skills bars
-    skillsNoteBadge.textContent = rec.skills_note || "Lower bound from truncated snippets";
-    skillsBars.replaceChildren();
-    const skillRows =
-      skillsList.length > 0
-        ? skillsList.slice(0, 10)
-        : (rec.top_skills || []).map((name) => ({ skill: name, count: 0, pct: 0 }));
-
-    if (skillRows.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "muted-text";
-      empty.textContent = "No concrete skills extracted.";
-      skillsBars.appendChild(empty);
-    } else {
-      const maxCount = Math.max(1, ...skillRows.map((s) => Number(s.count || 0)));
-      for (const s of skillRows) {
-        const row = document.createElement("div");
-        row.className = "bar-row";
-
-        const label = document.createElement("span");
-        label.className = "bar-label";
-        label.textContent = s.skill;
-        label.title = s.skill;
-
-        const track = document.createElement("div");
-        track.className = "bar-track";
-        const fill = document.createElement("div");
-        fill.className = "bar-fill";
-        const width = s.count > 0 ? Math.max(6, (Number(s.count) / maxCount) * 100) : 12;
-        fill.style.width = `${width}%`;
-        track.appendChild(fill);
-
-        const cnt = document.createElement("span");
-        cnt.className = "bar-count";
-        cnt.textContent = s.count > 0 ? `${s.count} (${s.pct}%)` : "listed";
-
-        row.append(label, track, cnt);
-        skillsBars.appendChild(row);
+      if (step && step.num < 10) {
+        const nextStep = GRAPH_STEPS[step.num];
+        appState.runningNode = nextStep ? nextStep.node : null;
+      } else {
+        appState.runningNode = null;
       }
     }
 
-    // Top Employers bars
-    const topEmployers = demand.top_employers || [];
-    employersBars.replaceChildren();
-    if (topEmployers.length > 0) {
-      employersSection.classList.remove("hidden");
-      const maxEmp = Math.max(1, ...topEmployers.map((e) => Number(e.count || 0)));
-      for (const emp of topEmployers) {
-        const row = document.createElement("div");
-        row.className = "bar-row";
-
-        const label = document.createElement("span");
-        label.className = "bar-label";
-        label.textContent = emp.employer;
-        label.title = emp.employer;
-
-        const track = document.createElement("div");
-        track.className = "bar-track";
-        const fill = document.createElement("div");
-        fill.className = "bar-fill";
-        fill.style.width = `${Math.max(6, (Number(emp.count) / maxEmp) * 100)}%`;
-        track.appendChild(fill);
-
-        const cnt = document.createElement("span");
-        cnt.className = "bar-count";
-        cnt.textContent = `${emp.count}`;
-
-        row.append(label, track, cnt);
-        employersBars.appendChild(row);
-      }
-    } else {
-      employersSection.classList.add("hidden");
+    if (step) {
+      appState.currentStepNum = step.num;
     }
-
-    // Run Notes accordion
-    runNotesBody.replaceChildren();
-    const sections = [
-      { title: "Original Request & Counts", items: [`Request: ${rn.original_request || ""}`, `Fetched / Analysed: ${rn.postings_fetched ?? 0} / ${rn.postings_analysed ?? 0}`, `Data Limited: ${Boolean(rn.data_limited)}`] },
-      { title: "Clarification Questions", items: rn.clarification_questions && rn.clarification_questions.length ? rn.clarification_questions : ["None, request was clear"] },
-      { title: "Clarification Answers", items: rn.clarification_answers && rn.clarification_answers.length ? rn.clarification_answers : ["None, request was clear"] },
-      { title: "Assumptions", items: rn.assumptions || [] },
-      { title: "Limitations", items: rn.limitations || [] },
-      { title: "Failures / Fallbacks", items: rn.failures || [] },
-      { title: "Full Run Log", items: payload.full_run_notes || [] },
-    ];
-    for (const sec of sections) {
-      if (!sec.items || sec.items.length === 0) continue;
-      const block = document.createElement("div");
-      block.className = "notes-block";
-      const h4 = document.createElement("h4");
-      h4.textContent = sec.title;
-      const ul = document.createElement("ul");
-      for (const item of sec.items) {
-        const li = document.createElement("li");
-        li.textContent = String(item);
-        ul.appendChild(li);
-      }
-      block.append(h4, ul);
-      runNotesBody.appendChild(block);
+    if (counts) {
+      appState.counts = {
+        fetched_count: Number(counts.fetched_count || 0),
+        unique_count: Number(counts.unique_count || 0),
+        relevant_count: Number(counts.relevant_count || 0),
+        retry_count: Number(counts.retry_count || 0),
+      };
+    }
+    if (summaryLines && summaryLines.length) {
+      addActivityLines(summaryLines);
     }
   }
 
-  async function consumeSseResponse(response) {
-    if (!response.ok) {
-      let msg = `Request failed (${response.status})`;
-      try {
-        const errJson = await response.json();
-        msg = errJson.detail || errJson.error || msg;
-      } catch (_err) {
-        // Keep generic message
-      }
-      throw new Error(msg);
-    }
-
+  async function readSseStream(response) {
     const reader = response.body.getReader();
-    const decoder = new TextDecoder("utf-8");
+    const decoder = new TextDecoder();
     let buffer = "";
 
     while (true) {
@@ -528,137 +610,918 @@
       buffer = chunks.pop() || "";
 
       for (const chunk of chunks) {
-        const dataLines = chunk
+        const lines = chunk
           .split("\n")
           .filter((l) => l.startsWith("data:"))
           .map((l) => l.slice(5).trim());
-        if (dataLines.length === 0) continue;
+        if (!lines.length) continue;
 
-        const evt = JSON.parse(dataLines.join("\n"));
-        if (evt.type === "node") {
-          handleNodeEvent(evt);
-        } else if (evt.type === "interrupt") {
-          handleInterruptEvent(evt);
-        } else if (evt.type === "done") {
-          renderBrief(evt);
-        } else if (evt.type === "error") {
-          showBanner("error", evt.message || "Run failed.");
+        let evt;
+        try {
+          evt = JSON.parse(lines.join("\n"));
+        } catch (_e) {
+          continue;
         }
+        processSseEvent(evt);
       }
     }
   }
 
+  function processSseEvent(evt) {
+    if (evt.type === "node") {
+      if (evt.node === "plan_search" && appState.status === "paused") {
+        appState.status = "running";
+      }
+      handleNodeCompleted(evt.node, evt.summary, evt.counts);
+      if (evt.node === "assess_clarity" && appState.completedNodes.has("assess_clarity")) {
+        // Stay on step 2/3 until clarify or plan_search arrives
+        appState.currentStepNum = 2;
+      }
+      const nextStep = STEP_BY_NODE[appState.runningNode];
+      if (nextStep) {
+        appState.currentStepNum = nextStep.num;
+      }
+      renderRunView();
+      updateHeader();
+    } else if (evt.type === "interrupt") {
+      stopLiveTimer();
+      appState.threadId = evt.thread_id;
+      appState.questions = evt.questions || [];
+      appState.clarificationRound = evt.round || 1;
+      appState.status = "paused";
+      appState.pausedNode = "clarify";
+      appState.runningNode = "clarify";
+      appState.currentStepNum = 3;
+      setBodyTheme("run");
+      renderRunView();
+      updateHeader();
+    } else if (evt.type === "done") {
+      stopLiveTimer();
+      appState.threadId = evt.thread_id || appState.threadId;
+      appState.status = "complete";
+      appState.runningNode = null;
+      appState.pausedNode = null;
+      appState.currentStepNum = 10;
+      appState.completedNodes.add("render_outputs");
+      appState.briefData = evt.brief;
+      appState.analysisData = evt.analysis || {};
+      appState.markdownText = evt.markdown || "";
+      appState.fullRunNotes = evt.full_run_notes || [];
+      appState.skillsRankedOnly = Boolean(evt.skills_ranked_only);
+      appState.elapsedSeconds = evt.elapsed_seconds;
+      el("run-scout-btn").disabled = false;
+      navigateTo("#/brief");
+    } else if (evt.type === "error") {
+      stopLiveTimer();
+      appState.status = evt.stopped ? "stopped" : "error";
+      appState.runningNode = null;
+      el("run-scout-btn").disabled = false;
+      el("stop-run-btn").disabled = true;
+      const errBanner = el("run-error-banner");
+      errBanner.textContent = evt.message || "An error occurred during the run.";
+      errBanner.hidden = false;
+      renderRunView();
+      updateHeader();
+    }
+  }
+
   async function startLiveRun(requestText) {
-    if (isBusy) return;
-    resetViews(false);
-    setBusy(true);
-    nodeStates.intake = { status: "running", summary: "Starting..." };
-    renderStepper();
+    el("start-error-banner").hidden = true;
+    el("run-scout-btn").disabled = true;
+    resetRunProgress(requestText, "live");
+    appState.threadId = "";
+    startLiveTimer();
+    navigateTo("#/run");
+
+    const controller = new AbortController();
+    appState.abortController = controller;
 
     try {
       const resp = await fetch("/api/runs/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: requestText }),
+        signal: controller.signal,
       });
-      await consumeSseResponse(resp);
+
+      if (!resp.ok) {
+        let msg = "Failed to start run (" + resp.status + ")";
+        try {
+          const errJson = await resp.json();
+          msg = errJson.detail || msg;
+        } catch (_e) {}
+        stopLiveTimer();
+        el("run-scout-btn").disabled = false;
+        el("start-error-banner").textContent = msg;
+        el("start-error-banner").hidden = false;
+        navigateTo("#/start");
+        return;
+      }
+
+      await readSseStream(resp);
     } catch (err) {
-      showBanner("error", err.message || "Failed to execute run.");
+      stopLiveTimer();
+      el("run-scout-btn").disabled = false;
+      if (err && err.name === "AbortError") return;
+      appState.status = "error";
+      el("run-error-banner").textContent = "Connection error while streaming run updates.";
+      el("run-error-banner").hidden = false;
+      renderRunView();
+      updateHeader();
     } finally {
-      setBusy(false);
+      appState.abortController = null;
     }
   }
 
-  async function resumeLiveRun(threadId, answers) {
-    if (isBusy) return;
-    setBusy(true);
-    clarifySection.classList.add("hidden");
-    nodeStates.clarify = { status: "running", summary: "Applying answers..." };
-    renderStepper();
+  async function resumeLiveRun(answers) {
+    if (appState.runKind === "sample") {
+      resumeSampleReplay(answers);
+      return;
+    }
+
+    el("clarify-error-banner").hidden = true;
+    appState.status = "running";
+    appState.pausedNode = null;
+    appState.runningNode = "clarify";
+    appState.completedNodes.add("clarify");
+    startLiveTimer();
+    setBodyTheme("run");
+    renderRunView();
+    updateHeader();
 
     try {
       const resp = await fetch("/api/runs/resume", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ thread_id: threadId, answers }),
+        body: JSON.stringify({ thread_id: appState.threadId, answers: answers }),
       });
-      await consumeSseResponse(resp);
-    } catch (err) {
-      showBanner("error", err.message || "Failed to resume clarification.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
-  async function replaySavedSample(name) {
-    if (!name || isBusy) return;
-    resetViews(true);
-    setBusy(true);
-
-    try {
-      const resp = await fetch(`/api/samples/${encodeURIComponent(name)}`);
       if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.detail || `Failed to load sample '${name}'.`);
-      }
-      const data = await resp.json();
-      requestInput.value = data.request || "";
-
-      const trace = data.graph_trace || {};
-      const order = Array.isArray(trace.node_order) ? trace.node_order : [];
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const stepDelay = reducedMotion ? 0 : 120;
-
-      if (!trace.interrupt_fired && nodeStates.clarify) {
-        nodeStates.clarify = { status: "skipped", summary: "Skipped (clear request)" };
-      }
-
-      for (const nodeName of order) {
-        if (nodeStates[nodeName]) {
-          nodeStates[nodeName] = { status: "running", summary: "Replaying..." };
-          renderStepper();
-        }
-        if (stepDelay > 0) {
-          await new Promise((r) => setTimeout(r, stepDelay));
-        }
-        if (nodeName === "clarify" && trace.interrupt_fired && data.questions && data.questions.length) {
-          nodeStates.clarify = {
-            status: "done",
-            summary: `Clarified (${data.answers ? data.answers.length : 0} answer(s))`,
-          };
-        } else if (nodeStates[nodeName]) {
-          const note =
-            nodeName === "clean_dedupe"
-              ? `fetched ${trace.fetched_count || 0} · unique ${trace.unique_count || 0} · relevant ${trace.relevant_count || 0}`
-              : "Replayed from sample";
-          nodeStates[nodeName] = { status: "done", summary: note };
-        }
-        renderStepper();
+        let msg = "Failed to resume run (" + resp.status + ")";
+        try {
+          const errJson = await resp.json();
+          msg = errJson.detail || msg;
+        } catch (_e) {}
+        stopLiveTimer();
+        appState.status = "error";
+        el("run-error-banner").textContent = msg;
+        el("run-error-banner").hidden = false;
+        renderRunView();
+        updateHeader();
+        return;
       }
 
-      renderBrief(data);
-      showBanner("info", `Replaying saved sample "${name}" offline (zero live API calls).`);
-    } catch (err) {
-      showBanner("error", err.message || "Failed to replay saved sample.");
-    } finally {
-      setBusy(false);
+      await readSseStream(resp);
+    } catch (_err) {
+      stopLiveTimer();
+      appState.status = "error";
+      el("run-error-banner").textContent = "Connection error while resuming run.";
+      el("run-error-banner").hidden = false;
+      renderRunView();
+      updateHeader();
     }
   }
 
-  async function loadSamplesDropdown() {
-    try {
-      const resp = await fetch("/api/samples");
-      if (!resp.ok) return;
-      const data = await resp.json();
-      for (const item of data.samples || []) {
-        const opt = document.createElement("option");
-        opt.value = item.name;
-        opt.textContent = item.label || item.name;
-        sampleSelect.appendChild(opt);
-      }
-    } catch (_err) {
-      // Ignore sample list errors cleanly
+  async function handleStopRun() {
+    el("stop-run-btn").disabled = true;
+    const stopNote = el("stop-note");
+    stopNote.textContent = "Stop requested. Note: any in-flight API call cannot be aborted and may finish on the server.";
+    stopNote.hidden = false;
+
+    if (appState.runKind === "sample") {
+      cancelReplayTimer();
+      appState.status = "stopped";
+      renderRunView();
+      updateHeader();
+      return;
     }
+
+    try {
+      await fetch("/api/runs/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ thread_id: appState.threadId || null }),
+      });
+    } catch (_e) {}
+  }
+
+  /* ---------------- SAMPLE REPLAY ---------------- */
+
+  async function startSampleReplay(sampleName) {
+    el("start-error-banner").hidden = true;
+    try {
+      const resp = await fetch("/api/samples/" + encodeURIComponent(sampleName));
+      if (!resp.ok) throw new Error("Sample not found");
+      const sample = await resp.json();
+      const trace = sample.graph_trace || {};
+      const nodeOrder = trace.node_order || [
+        "intake", "assess_clarity", "plan_search", "fetch_postings",
+        "clean_dedupe", "analyse", "write_brief", "render_outputs"
+      ];
+
+      resetRunProgress(sample.request || sample.brief?.run_notes?.original_request || sampleName, "sample");
+      appState.threadId = trace.thread_id || "";
+      appState.replayContext = {
+        sample: sample,
+        nodeOrder: nodeOrder,
+        cursor: 0,
+        notes: sample.full_run_notes || [],
+      };
+      el("run-timer").textContent = "Saved sample";
+      navigateTo("#/run");
+      stepSampleReplay();
+    } catch (_err) {
+      el("start-error-banner").textContent = "Could not load saved sample '" + sampleName + "'.";
+      el("start-error-banner").hidden = false;
+    }
+  }
+
+  function notesForNode(allNotes, nodeName) {
+    return (allNotes || []).filter((line) => line.startsWith(nodeName));
+  }
+
+  function stepSampleReplay() {
+    const ctx = appState.replayContext;
+    if (!ctx || appState.status === "stopped") return;
+
+    if (ctx.cursor >= ctx.nodeOrder.length) {
+      const s = ctx.sample;
+      appState.status = "complete";
+      appState.briefData = s.brief;
+      appState.analysisData = s.analysis || {};
+      appState.markdownText = s.markdown || "";
+      appState.fullRunNotes = s.full_run_notes || [];
+      appState.skillsRankedOnly = Boolean(s.skills_ranked_only);
+      appState.elapsedSeconds = null;
+      navigateTo("#/brief");
+      return;
+    }
+
+    const nodeName = ctx.nodeOrder[ctx.cursor];
+    const trace = ctx.sample.graph_trace || {};
+    const step = STEP_BY_NODE[nodeName];
+
+    // Pause before finishing clarify on interrupted samples so user sees the saved questions & clicks Resume
+    if (nodeName === "clarify" && !ctx.resumedClarify && (ctx.sample.questions || []).length > 0) {
+      appState.questions = ctx.sample.questions;
+      appState.clarificationRound = 1;
+      appState.status = "paused";
+      appState.pausedNode = "clarify";
+      appState.runningNode = "clarify";
+      appState.currentStepNum = 3;
+      setBodyTheme("run");
+      renderRunView(ctx.sample.answers || []);
+      updateHeader();
+      return;
+    }
+
+    ctx.cursor += 1;
+    const partialCounts = {
+      fetched_count: ["fetch_postings", "clean_dedupe", "broaden_search", "analyse", "write_brief", "render_outputs"].includes(nodeName)
+        ? Number(trace.fetched_count || 0)
+        : 0,
+      unique_count: ["clean_dedupe", "analyse", "write_brief", "render_outputs"].includes(nodeName)
+        ? Number(trace.unique_count || 0)
+        : 0,
+      relevant_count: ["clean_dedupe", "analyse", "write_brief", "render_outputs"].includes(nodeName)
+        ? Number(trace.relevant_count || 0)
+        : 0,
+      retry_count: ["broaden_search", "analyse", "write_brief", "render_outputs"].includes(nodeName)
+        ? Number(trace.retry_count || 0)
+        : 0,
+    };
+
+    handleNodeCompleted(nodeName, notesForNode(ctx.notes, nodeName), partialCounts);
+    if (step) appState.currentStepNum = step.num;
+    renderRunView();
+    updateHeader();
+
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const delayMs = prefersReduced ? 40 : 280;
+    appState.replayHandle = setTimeout(stepSampleReplay, delayMs);
+  }
+
+  function resumeSampleReplay(_answers) {
+    const ctx = appState.replayContext;
+    if (!ctx) return;
+    ctx.resumedClarify = true;
+    appState.status = "running";
+    appState.pausedNode = null;
+    setBodyTheme("run");
+    stepSampleReplay();
+  }
+
+  /* ---------------- RENDER RUN & CLARIFY VIEWS ---------------- */
+
+  function renderRunView(prefillAnswers) {
+    el("run-request-title").textContent = appState.requestText || "—";
+    if (appState.runKind === "sample") {
+      el("run-timer").textContent = "Saved sample";
+    }
+
+    const activeStep =
+      GRAPH_STEPS.find((s) => s.node === (appState.pausedNode || appState.runningNode)) ||
+      GRAPH_STEPS[appState.currentStepNum - 1] ||
+      GRAPH_STEPS[0];
+
+    el("step-counter").textContent = "Step " + activeStep.num + " of 10";
+    el("step-label").textContent = activeStep.label;
+
+    const retryBadge = el("broaden-badge");
+    if (appState.counts.retry_count > 0 || activeStep.node === "broaden_search") {
+      retryBadge.textContent = "retry " + appState.counts.retry_count + " of 2";
+      retryBadge.hidden = false;
+    } else {
+      retryBadge.hidden = true;
+    }
+
+    // Segmented progress bar
+    const segWrap = el("progress-segments");
+    clearChildren(segWrap);
+    GRAPH_STEPS.forEach((step) => {
+      const seg = nodeText("span", "seg");
+      if (appState.pausedNode === step.node) {
+        seg.classList.add("is-paused");
+      } else if (appState.runningNode === step.node && appState.status === "running") {
+        seg.classList.add("is-running");
+      } else if (appState.skippedNodes.has(step.node)) {
+        seg.classList.add("is-skipped");
+      } else if (appState.completedNodes.has(step.node)) {
+        seg.classList.add("is-done");
+      }
+      segWrap.appendChild(seg);
+    });
+
+    if (appState.showGraph) {
+      renderWorkflowSvg();
+    }
+
+    const isPaused = appState.status === "paused";
+    el("run-live-pane").hidden = isPaused;
+    el("clarify-form").hidden = !isPaused;
+    el("stop-run-btn").hidden = isPaused;
+
+    if (isPaused) {
+      renderClarifyForm(prefillAnswers);
+      return;
+    }
+
+    // Current step card (factual bullets ticked on node completion)
+    const eyebrow = el("current-step-eyebrow");
+    if (appState.status === "complete") {
+      eyebrow.textContent = "Completed";
+    } else if (appState.status === "stopped") {
+      eyebrow.textContent = "Stopped";
+    } else if (appState.status === "error") {
+      eyebrow.textContent = "Stopped on error";
+    } else {
+      eyebrow.textContent = "Now running";
+    }
+    el("current-step-title").textContent = activeStep.label;
+    el("current-step-actor").textContent = activeStep.actor;
+
+    const checklist = el("current-step-checklist");
+    clearChildren(checklist);
+    const stepDone = appState.completedNodes.has(activeStep.node);
+    const stepRunning = appState.status === "running" && appState.runningNode === activeStep.node;
+    activeStep.bullets.forEach((bText) => {
+      const li = document.createElement("li");
+      if (stepDone) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "step-bullet-done");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "#2E9E6E");
+        svg.setAttribute("stroke-width", "2.8");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", "M5 12 L10 17 L19 7");
+        svg.appendChild(p);
+        li.appendChild(svg);
+      } else if (stepRunning) {
+        li.appendChild(nodeText("span", "step-bullet-spin"));
+      } else {
+        li.appendChild(nodeText("span", "step-bullet-wait"));
+      }
+      li.appendChild(nodeText("span", "", bText));
+      checklist.appendChild(li);
+    });
+
+    // 10-step summary strip
+    const allList = el("all-steps-list");
+    clearChildren(allList);
+    GRAPH_STEPS.forEach((step) => {
+      const item = nodeText("li", "all-step-pill");
+      if (appState.completedNodes.has(step.node)) {
+        item.classList.add("is-done");
+      } else if (appState.skippedNodes.has(step.node)) {
+        item.classList.add("is-skipped");
+      } else if (appState.runningNode === step.node && appState.status === "running") {
+        item.classList.add("is-running");
+      }
+      item.appendChild(nodeText("span", "all-step-num", String(step.num)));
+      let lbl = step.label;
+      if (step.node === "broaden_search" && appState.counts.retry_count > 0) {
+        lbl += " (retry " + appState.counts.retry_count + " of 2)";
+      } else if (appState.skippedNodes.has(step.node)) {
+        lbl += " (skipped)";
+      }
+      item.appendChild(nodeText("span", "", lbl));
+      allList.appendChild(item);
+    });
+
+    // Activity log & counts
+    const logEl = el("activity-log");
+    clearChildren(logEl);
+    appState.activityLogs.forEach((entry) => {
+      const row = nodeText("div", "log-row");
+      row.appendChild(nodeText("span", "log-ts", entry.ts));
+      row.appendChild(nodeText("span", "log-tag", entry.tag));
+      row.appendChild(nodeText("span", "", entry.text));
+      logEl.appendChild(row);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+
+    const fetched = Number(appState.counts.fetched_count || 0);
+    const unique = Number(appState.counts.unique_count || 0);
+    const kept = Number(appState.counts.relevant_count || 0);
+    const retries = Number(appState.counts.retry_count || 0);
+    const dupes = unique > 0 ? Math.max(0, fetched - unique) : 0;
+
+    el("stat-fetched").textContent = String(fetched);
+    el("stat-kept").textContent = String(kept);
+    el("stat-dupes").textContent = String(dupes);
+    el("stat-retries").textContent = retries + " of 2";
+  }
+
+  function detectQuickReplies(questionText) {
+    const q = (questionText || "").toLowerCase();
+    if (/(discipline|kind of engineer|type of engineer|field of engineering|specialization)/.test(q)) {
+      return ["Software Engineer", "Data Engineer", "Mechanical Engineer", "Civil Engineer", "Electrical Engineer"];
+    }
+    if (/(seniority|experience level|how senior|level of seniority)/.test(q)) {
+      return ["Entry", "Mid", "Senior", "Any level"];
+    }
+    if (/(work mode|remote|hybrid|onsite|on-site|in-office)/.test(q)) {
+      return ["Remote", "Hybrid", "Onsite", "Any"];
+    }
+    return [];
+  }
+
+  function renderClarifyForm(prefillAnswers) {
+    const qs = appState.questions || [];
+    const n = qs.length;
+    el("clarify-pill").textContent =
+      "Clarification round " + appState.clarificationRound + " · " + n + " question" + (n === 1 ? "" : "s");
+
+    const sub = el("clarify-subtitle");
+    clearChildren(sub);
+    sub.appendChild(document.createTextNode("You asked for "));
+    sub.appendChild(nodeText("strong", "", appState.requestText));
+    sub.appendChild(
+      document.createTextNode(
+        ". Answer below and I will pick up right where I stopped."
+      )
+    );
+
+    const container = el("clarify-questions-container");
+    clearChildren(container);
+
+    qs.forEach((question, idx) => {
+      const fs = nodeText("fieldset", "q-fieldset");
+      const label = nodeText("label", "q-label");
+      const inputId = "clarify-q-" + idx;
+      label.setAttribute("for", inputId);
+      label.appendChild(nodeText("span", "q-idx", idx + 1 + " of " + n));
+      label.appendChild(document.createTextNode(question));
+      fs.appendChild(label);
+
+      const input = document.createElement("input");
+      input.id = inputId;
+      input.type = "text";
+      input.className = "q-input";
+      input.maxLength = 300;
+      input.required = true;
+      input.placeholder = "Type your answer…";
+      if (prefillAnswers && prefillAnswers[idx]) {
+        input.value = prefillAnswers[idx];
+      }
+
+      const quickOptions = detectQuickReplies(question);
+      if (quickOptions.length > 0) {
+        const chipsWrap = nodeText("div", "q-chips");
+        quickOptions.forEach((opt) => {
+          const btn = nodeText("button", "q-chip", opt);
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", String(input.value.trim().toLowerCase() === opt.toLowerCase()));
+          btn.addEventListener("click", () => {
+            input.value = opt;
+            Array.from(chipsWrap.querySelectorAll(".q-chip")).forEach((b) => {
+              b.setAttribute("aria-pressed", String(b === btn));
+            });
+          });
+          chipsWrap.appendChild(btn);
+        });
+        input.addEventListener("input", () => {
+          const cur = input.value.trim().toLowerCase();
+          Array.from(chipsWrap.querySelectorAll(".q-chip")).forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.textContent.toLowerCase() === cur));
+          });
+        });
+        fs.appendChild(chipsWrap);
+      }
+
+      fs.appendChild(input);
+      container.appendChild(fs);
+    });
+
+    el("clarify-thread-note").textContent =
+      "Resuming on thread " +
+      (appState.threadId || "sample") +
+      ". Your answers are saved on this thread and appear in the brief's run notes.";
+  }
+
+  function renderWorkflowSvg() {
+    const container = el("graph-svg-container");
+    clearChildren(container);
+
+    const nodes = [
+      { id: "intake", label: "intake", x: 18, y: 54 },
+      { id: "assess_clarity", label: "assess_clarity", x: 112, y: 54 },
+      { id: "clarify", label: "clarify", x: 222, y: 12 },
+      { id: "plan_search", label: "plan_search", x: 222, y: 88 },
+      { id: "fetch_postings", label: "fetch_postings", x: 338, y: 54 },
+      { id: "clean_dedupe", label: "clean_dedupe", x: 458, y: 54 },
+      { id: "broaden_search", label: "broaden_search", x: 458, y: 124 },
+      { id: "analyse", label: "analyse", x: 582, y: 54 },
+      { id: "write_brief", label: "write_brief", x: 682, y: 54 },
+      { id: "render_outputs", label: "render_outputs", x: 786, y: 54 },
+    ];
+
+    const edges = [
+      ["intake", "assess_clarity"],
+      ["assess_clarity", "clarify"],
+      ["assess_clarity", "plan_search"],
+      ["clarify", "plan_search"],
+      ["plan_search", "fetch_postings"],
+      ["fetch_postings", "clean_dedupe"],
+      ["clean_dedupe", "broaden_search"],
+      ["broaden_search", "fetch_postings"],
+      ["clean_dedupe", "analyse"],
+      ["analyse", "write_brief"],
+      ["write_brief", "render_outputs"],
+    ];
+
+    const map = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 900 170");
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "168");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "LangGraph execution workflow");
+
+    edges.forEach(([aId, bId]) => {
+      const a = map[aId];
+      const b = map[bId];
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", String(a.x + 44));
+      line.setAttribute("y1", String(a.y + 16));
+      line.setAttribute("x2", String(b.x + 44));
+      line.setAttribute("y2", String(b.y + 16));
+      line.setAttribute("stroke", "#8794B0");
+      line.setAttribute("stroke-width", "1.6");
+      svg.appendChild(line);
+    });
+
+    nodes.forEach((n) => {
+      const g = document.createElementNS(svgNS, "g");
+      const rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", String(n.x));
+      rect.setAttribute("y", String(n.y));
+      rect.setAttribute("width", "92");
+      rect.setAttribute("height", "32");
+      rect.setAttribute("rx", "9");
+
+      let fill = "#FFFFFF";
+      let stroke = "#DAD8C2";
+      let textColor = "#172447";
+
+      if (appState.pausedNode === n.id) {
+        fill = "#FEF3C7";
+        stroke = "#8A5A12";
+        textColor = "#8A5A12";
+      } else if (appState.runningNode === n.id && appState.status === "running") {
+        fill = "#83D7EA";
+        stroke = "#304B8E";
+      } else if (appState.completedNodes.has(n.id)) {
+        fill = "#304B8E";
+        stroke = "#304B8E";
+        textColor = "#FFFFFF";
+      } else if (appState.skippedNodes.has(n.id)) {
+        fill = "#F0EFE0";
+        stroke = "#B8B59B";
+        textColor = "#5A6A8C";
+      }
+
+      rect.setAttribute("fill", fill);
+      rect.setAttribute("stroke", stroke);
+      rect.setAttribute("stroke-width", "2");
+
+      const txt = document.createElementNS(svgNS, "text");
+      txt.setAttribute("x", String(n.x + 46));
+      txt.setAttribute("y", String(n.y + 20));
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-size", "10.5");
+      txt.setAttribute("font-weight", "600");
+      txt.setAttribute("font-family", "Inter, system-ui, sans-serif");
+      txt.setAttribute("fill", textColor);
+      txt.textContent = n.label;
+
+      g.append(rect, txt);
+      svg.appendChild(g);
+    });
+
+    container.appendChild(svg);
+  }
+
+  /* ---------------- BRIEF VIEW ---------------- */
+
+  function renderBriefView() {
+    const brief = appState.briefData;
+    const analysis = appState.analysisData || {};
+    const notes = brief.run_notes || {};
+    const demand = analysis.demand || {};
+    const comp = analysis.compensation || {};
+    const skillsObj = analysis.skills || {};
+    const rec = brief.recommendations || {};
+    const outlook = brief.hiring_outlook || {};
+
+    el("brief-request-title").textContent = notes.original_request || appState.requestText || "Market Brief";
+    el("brief-subtitle").textContent =
+      (notes.postings_analysed ?? 0) + " postings from Adzuna · generated " + (brief.generated_at || "").slice(0, 10);
+
+    // Outlook card
+    const oPill = el("brief-outlook-pill");
+    oPill.className = "outlook-pill " + outlookClass(outlook.rating);
+    oPill.textContent = outlook.rating || "Competitive";
+    el("brief-outlook-reason").textContent = outlook.reason || "";
+
+    const scaleWrap = el("brief-outlook-scale");
+    clearChildren(scaleWrap);
+    [
+      { label: "Favourable", cls: "is-active-favourable" },
+      { label: "Competitive", cls: "is-active-competitive" },
+      { label: "Hard to fill", cls: "is-active-hard" },
+    ].forEach((item) => {
+      const span = nodeText("span", "scale-item", item.label);
+      if (item.label === outlook.rating) {
+        span.classList.add(item.cls);
+      }
+      scaleWrap.appendChild(span);
+    });
+
+    // KPI tiles
+    el("kpi-postings").textContent = String(notes.postings_analysed ?? 0);
+    const medAge = demand.recency?.median_age_days;
+    el("kpi-age").textContent =
+      medAge !== undefined && medAge !== null ? medAge + " days" : "N/A";
+    const cur = comp.currency || rec.salary_band?.currency || "";
+    const nDisclosed = comp.n_disclosed ?? 0;
+    el("kpi-salary").textContent =
+      nDisclosed > 0 && comp.median !== null && comp.median !== undefined
+        ? formatMoney(comp.median, cur)
+        : "Not disclosed";
+    el("kpi-disclosed").textContent = String(nDisclosed);
+
+    // Summary
+    el("brief-summary-text").textContent = brief.summary || "";
+
+    // Insights
+    const insightsGrid = el("brief-insights-grid");
+    clearChildren(insightsGrid);
+    (brief.insights || []).forEach((ins) => {
+      const card = nodeText("article", "insight-card");
+      const top = nodeText("div", "insight-top");
+      const confCls =
+        ins.confidence === "High"
+          ? "conf-high"
+          : ins.confidence === "Medium"
+          ? "conf-medium"
+          : "conf-low";
+      const pill = nodeText("span", "conf-pill " + confCls);
+      const dots = nodeText("span", "conf-dots");
+      const filled = ins.confidence === "High" ? 3 : ins.confidence === "Medium" ? 2 : 1;
+      for (let i = 0; i < 3; i++) {
+        dots.appendChild(nodeText("span", i < filled ? "" : "is-off"));
+      }
+      pill.appendChild(dots);
+      pill.appendChild(document.createTextNode(ins.confidence + " confidence"));
+      pill.title = ins.confidence_reason || "";
+
+      const nTag = nodeText("span", "muted-small", ins.n_postings + " postings");
+      top.append(pill, nTag);
+
+      const textP = nodeText("p", "insight-text", ins.text);
+      const details = nodeText("details", "insight-reason");
+      details.appendChild(nodeText("summary", "", "Confidence basis"));
+      details.appendChild(nodeText("p", "", ins.confidence_reason || ""));
+
+      card.append(top, textP, details);
+      insightsGrid.appendChild(card);
+    });
+
+    // Salary range chart
+    const compInsight = (brief.insights || []).find((i) => i.metric === "compensation");
+    const payLowConf = compInsight?.confidence === "Low" || nDisclosed < 10;
+    el("brief-salary-basis").textContent = "Based on " + nDisclosed + " postings that state pay";
+    const indBadge = el("brief-salary-indicative-badge");
+    if (payLowConf && nDisclosed > 0) {
+      indBadge.textContent = "indicative (" + nDisclosed + " postings)";
+      indBadge.hidden = false;
+    } else {
+      indBadge.hidden = true;
+    }
+
+    const salChart = el("brief-salary-chart");
+    clearChildren(salChart);
+    const minV = comp.min;
+    const q1V = comp.q1 ?? rec.salary_band?.min;
+    const medV = comp.median;
+    const q3V = comp.q3 ?? rec.salary_band?.max;
+    const maxV = comp.max;
+
+    if (nDisclosed > 0 && minV !== undefined && minV !== null && maxV !== undefined && maxV !== null) {
+      const spanRange = Number(maxV) - Number(minV);
+      const pos = (v) => {
+        if (spanRange <= 0) return 50;
+        return 10 + ((Number(v) - Number(minV)) / spanRange) * 80;
+      };
+      const minP = pos(minV);
+      const q1P = pos(q1V ?? minV);
+      const medP = pos(medV ?? q1V ?? minV);
+      const q3P = pos(q3V ?? maxV);
+      const maxP = pos(maxV);
+
+      salChart.appendChild(nodeText("div", "sal-track-bg"));
+      const whisker = nodeText("div", "sal-whisker");
+      whisker.style.left = minP.toFixed(1) + "%";
+      whisker.style.width = Math.max(0, maxP - minP).toFixed(1) + "%";
+
+      const iqr = nodeText("div", "sal-iqr");
+      iqr.style.left = q1P.toFixed(1) + "%";
+      iqr.style.width = Math.max(3, q3P - q1P).toFixed(1) + "%";
+
+      const tick = nodeText("div", "sal-med-tick");
+      tick.style.left = medP.toFixed(1) + "%";
+
+      const medLbl = nodeText("span", "sal-med-label", "Median " + formatMoney(medV, cur));
+      medLbl.style.left = medP.toFixed(1) + "%";
+
+      const lblMin = nodeText("span", "sal-tick-lbl", "Min " + formatMoney(minV, cur));
+      lblMin.style.left = minP.toFixed(1) + "%";
+      const lblQ1 = nodeText("span", "sal-tick-lbl is-q", "Q1 " + formatMoney(q1V, cur));
+      lblQ1.style.left = q1P.toFixed(1) + "%";
+      const lblQ3 = nodeText("span", "sal-tick-lbl is-q", "Q3 " + formatMoney(q3V, cur));
+      lblQ3.style.left = q3P.toFixed(1) + "%";
+      const lblMax = nodeText("span", "sal-tick-lbl", "Max " + formatMoney(maxV, cur));
+      lblMax.style.left = maxP.toFixed(1) + "%";
+
+      salChart.append(whisker, iqr, tick, medLbl, lblMin, lblQ1, lblQ3, lblMax);
+    } else {
+      salChart.appendChild(nodeText("p", "muted-small", "No disclosed annual salary figures available in retrieved postings."));
+    }
+
+    // Skills chart
+    const skillsList = skillsObj.skills || [];
+    const skillsWrap = el("brief-skills-list");
+    clearChildren(skillsWrap);
+
+    if (appState.skillsRankedOnly) {
+      el("brief-skills-caption").textContent =
+        "Ranked top skills from saved brief (lower bound from truncated snippets; percentages omitted where sample replay counts differ).";
+      const ol = nodeText("ol", "ranked-skills-list");
+      skillsList.slice(0, 10).forEach((item) => {
+        ol.appendChild(nodeText("li", "", item.skill));
+      });
+      skillsWrap.appendChild(ol);
+    } else {
+      el("brief-skills-caption").textContent =
+        "Share of the " +
+        (notes.postings_analysed ?? 0) +
+        " postings that mention each skill. Each posting counts once (lower bound from truncated snippets).";
+      const top10 = skillsList.slice(0, 10);
+      if (!top10.length) {
+        skillsWrap.appendChild(nodeText("p", "muted-small", "No concrete technical skills extracted."));
+      } else {
+        top10.forEach((item) => {
+          const row = nodeText("div", "bar-row");
+          row.appendChild(nodeText("span", "bar-name", item.skill)).title = item.skill;
+          const track = nodeText("div", "bar-track");
+          const fill = nodeText("div", "bar-fill");
+          fill.style.width = Math.min(100, Math.max(2, Number(item.pct || 0))).toFixed(1) + "%";
+          track.appendChild(fill);
+          row.append(
+            track,
+            nodeText("span", "bar-val", Math.round(Number(item.pct || 0)) + "% (" + item.count + ")")
+          );
+          skillsWrap.appendChild(row);
+        });
+      }
+    }
+
+    // Top hiring employers
+    const empWrap = el("brief-employers-list");
+    clearChildren(empWrap);
+    const employers = (demand.top_employers || []).slice(0, 8);
+    if (!employers.length) {
+      empWrap.appendChild(nodeText("p", "muted-small", "No employer breakdown available."));
+    } else {
+      const maxEmp = Math.max(1, ...employers.map((e) => Number(e.count || 0)));
+      employers.forEach((emp) => {
+        const row = nodeText("div", "bar-row");
+        row.appendChild(nodeText("span", "bar-name", emp.employer)).title = emp.employer;
+        const track = nodeText("div", "bar-track is-employer");
+        const fill = nodeText("div", "bar-fill");
+        fill.style.width = ((Number(emp.count || 0) / maxEmp) * 100).toFixed(1) + "%";
+        track.appendChild(fill);
+        row.append(track, nodeText("span", "bar-val", String(emp.count)));
+        empWrap.appendChild(row);
+      });
+    }
+
+    // Recommendations
+    el("rec-job-title").textContent = rec.job_title || "—";
+    const band = rec.salary_band || {};
+    if (band.min !== null && band.min !== undefined && band.max !== null && band.max !== undefined) {
+      el("rec-salary-band").textContent =
+        formatMoney(band.min, band.currency) + " to " + formatMoney(band.max, band.currency) + " a year";
+    } else {
+      el("rec-salary-band").textContent = "Not established";
+    }
+    el("rec-salary-basis").textContent = band.basis || "";
+
+    const recChips = el("rec-skills-chips");
+    clearChildren(recChips);
+    (rec.top_skills || []).forEach((sk) => {
+      recChips.appendChild(nodeText("span", "rec-chip", sk));
+    });
+    const recSkillsNote = el("rec-skills-note");
+    if (rec.skills_note) {
+      recSkillsNote.textContent = rec.skills_note;
+      recSkillsNote.hidden = false;
+    } else {
+      recSkillsNote.hidden = true;
+    }
+
+    // Run notes accordions
+    const qaWrap = el("notes-qa");
+    clearChildren(qaWrap);
+    const qs = notes.clarification_questions || [];
+    const ans = notes.clarification_answers || [];
+    if (!qs.length && !ans.length) {
+      qaWrap.appendChild(nodeText("p", "", "None, request was clear."));
+    } else {
+      const ul = document.createElement("ul");
+      qs.forEach((q, idx) => {
+        const li = document.createElement("li");
+        li.textContent = q + " → " + (ans[idx] || "Not answered");
+        ul.appendChild(li);
+      });
+      qaWrap.appendChild(ul);
+    }
+
+    renderNotesList(el("notes-assumptions"), notes.assumptions, "None recorded.");
+    renderNotesList(el("notes-limitations"), notes.limitations, "None recorded.");
+    renderNotesList(el("notes-failures"), notes.failures, "None.");
+
+    const logContainer = el("notes-full-log");
+    clearChildren(logContainer);
+    const logLines = appState.fullRunNotes || [];
+    if (!logLines.length) {
+      logContainer.appendChild(nodeText("p", "", "No execution log recorded."));
+    } else {
+      const ul = nodeText("ul", "notes-log-list");
+      logLines.forEach((line) => {
+        ul.appendChild(nodeText("li", "", line));
+      });
+      logContainer.appendChild(ul);
+    }
+  }
+
+  function renderNotesList(container, items, emptyText) {
+    clearChildren(container);
+    if (!items || !items.length) {
+      container.appendChild(nodeText("p", "", emptyText));
+      return;
+    }
+    const ul = document.createElement("ul");
+    items.forEach((item) => {
+      ul.appendChild(nodeText("li", "", item));
+    });
+    container.appendChild(ul);
   }
 
   function triggerDownload(filename, content, mimeType) {
@@ -670,81 +1533,112 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  searchForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = requestInput.value.trim();
-    if (!val) {
-      showBanner("warn", "Please enter a job role and location first.");
-      requestInput.focus();
-      return;
-    }
-    sampleSelect.value = "";
-    startLiveRun(val);
-  });
+  /* ---------------- EVENT WIRING ---------------- */
 
-  clarifyForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!activeThreadId) return;
-    const inputs = Array.from(clarifyQuestionsEl.querySelectorAll("input"));
-    const answers = inputs.map((inp) => inp.value.trim());
-    if (answers.some((a) => !a)) {
-      showBanner("warn", "Please answer all clarification questions before submitting.");
-      return;
-    }
-    clearBanner();
-    resumeLiveRun(activeThreadId, answers);
-  });
+  function bindEvents() {
+    window.addEventListener("hashchange", renderRoute);
 
-  document.querySelectorAll(".chip[data-example]").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      requestInput.value = chip.getAttribute("data-example") || "";
-      requestInput.focus();
+    el("mode-live-btn").addEventListener("click", () => setRunMode("live"));
+    el("mode-replay-btn").addEventListener("click", () => setRunMode("replay"));
+
+    document.querySelectorAll(".example-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        el("request-input").value = chip.getAttribute("data-query") || "";
+        el("request-input").focus();
+      });
     });
-  });
 
-  sampleSelect.addEventListener("change", () => {
-    if (sampleSelect.value) {
-      replaySavedSample(sampleSelect.value);
-    }
-  });
+    el("start-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = (el("request-input").value || "").trim();
+      if (appState.mode === "replay") {
+        const lower = raw.toLowerCase();
+        const match =
+          appState.samplesList.find((s) => s.request.toLowerCase() === lower) ||
+          appState.samplesList[0];
+        if (match) {
+          startSampleReplay(match.name);
+        } else {
+          el("start-error-banner").textContent = "No saved samples available to replay.";
+          el("start-error-banner").hidden = false;
+        }
+        return;
+      }
 
-  downloadJsonBtn.addEventListener("click", () => {
-    if (!lastBrief) return;
-    triggerDownload("brief.json", JSON.stringify(lastBrief, null, 2), "application/json");
-  });
+      if (!raw) {
+        el("start-error-banner").textContent = "Please enter a job role and location first.";
+        el("start-error-banner").hidden = false;
+        return;
+      }
+      startLiveRun(raw);
+    });
 
-  downloadMdBtn.addEventListener("click", () => {
-    if (!lastMarkdown) return;
-    triggerDownload("brief.md", lastMarkdown, "text/markdown");
-  });
+    el("toggle-graph-btn").addEventListener("click", () => {
+      appState.showGraph = !appState.showGraph;
+      const btn = el("toggle-graph-btn");
+      btn.setAttribute("aria-expanded", String(appState.showGraph));
+      btn.querySelector("span").textContent = appState.showGraph ? "Hide graph" : "Show graph";
+      el("graph-drawer").hidden = !appState.showGraph;
+      if (appState.showGraph) renderWorkflowSvg();
+    });
 
-  copySummaryBtn.addEventListener("click", async () => {
-    if (!lastBrief || !lastBrief.summary) return;
-    try {
-      await navigator.clipboard.writeText(lastBrief.summary);
-      const prev = copySummaryBtn.textContent;
-      copySummaryBtn.textContent = "Copied!";
-      setTimeout(() => {
-        copySummaryBtn.textContent = prev;
-      }, 1500);
-    } catch (_err) {
-      showBanner("warn", "Clipboard access is unavailable in this browser context.");
-    }
-  });
+    el("stop-run-btn").addEventListener("click", handleStopRun);
 
-  newSearchBtn.addEventListener("click", () => {
-    sampleSelect.value = "";
-    sampleModeBadge.classList.add("hidden");
-    requestInput.value = "";
-    clearBanner();
-    pipelineSection.classList.add("hidden");
-    clarifySection.classList.add("hidden");
-    briefSection.classList.add("hidden");
-    requestInput.focus();
-  });
+    el("clarify-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputs = Array.from(el("clarify-questions-container").querySelectorAll(".q-input"));
+      const answers = inputs.map((inp) => inp.value.trim());
+      if (answers.some((a) => !a)) {
+        el("clarify-error-banner").textContent =
+          "Please answer each question or click 'Skip and use assumptions'.";
+        el("clarify-error-banner").hidden = false;
+        return;
+      }
+      el("clarify-error-banner").hidden = true;
+      resumeLiveRun(answers);
+    });
 
-  loadSamplesDropdown();
+    el("skip-assumptions-btn").addEventListener("click", () => {
+      el("clarify-error-banner").hidden = true;
+      const answers = (appState.questions || []).map(() => "Not specified");
+      resumeLiveRun(answers);
+    });
+
+    el("brief-run-again-btn").addEventListener("click", () => {
+      el("request-input").value = "";
+      navigateTo("#/start");
+    });
+
+    el("brief-download-json-btn").addEventListener("click", () => {
+      if (!appState.briefData) return;
+      triggerDownload("brief.json", JSON.stringify(appState.briefData, null, 2), "application/json");
+    });
+
+    el("brief-download-md-btn").addEventListener("click", () => {
+      if (!appState.markdownText) return;
+      triggerDownload("brief.md", appState.markdownText, "text/markdown;charset=utf-8");
+    });
+
+    el("brief-copy-summary-btn").addEventListener("click", async () => {
+      if (!appState.briefData?.summary) return;
+      try {
+        await navigator.clipboard.writeText(appState.briefData.summary);
+        const toast = el("brief-copy-feedback");
+        toast.hidden = false;
+        setTimeout(() => {
+          toast.hidden = true;
+        }, 2500);
+      } catch (_e) {}
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    hydrateLandingPreview();
+    loadSamplesList();
+    renderRoute();
+  });
 })();
