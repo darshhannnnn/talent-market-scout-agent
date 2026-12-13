@@ -1,4 +1,4 @@
-"""Offline FastAPI Web API and static asset tests using TestClient and mocked LLM/HTTP."""
+"""Offline FastAPI Web API, stop endpoint, sample replay, and static UI guard tests."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import re
 import threading
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -125,7 +126,7 @@ class _WebFakeLLM:
         return _NoTools()
 
 
-def _make_adzuna_payload(role_title: str, city: str, count: int = 3) -> dict:
+def _make_adzuna_payload(role_title: str, city: str, count: int = 4) -> dict:
     return {
         "count": count,
         "results": [
@@ -167,8 +168,8 @@ def _isolate_web_env(monkeypatch, tmp_path):
     )
 
 
-def test_health_and_static_index_assets():
-    """Health check succeeds without secrets, and index.html links existing static JS/CSS files."""
+def test_health_and_static_index_assets_and_offline_only():
+    """Health succeeds, static assets exist locally, and zero external URLs appear in static files."""
     client = TestClient(web_server.app)
 
     health = client.get("/api/health")
@@ -181,19 +182,60 @@ def test_health_and_static_index_assets():
     root = client.get("/")
     assert root.status_code == 200
     html = root.text
-    css_refs = re.findall(r'href="(/static/[^"]+\.css)"', html)
-    js_refs = re.findall(r'src="(/static/[^"]+\.js)"', html)
+
+    css_refs = re.findall(r'href="(/static/[^"]+)"', html)
+    js_refs = re.findall(r'src="(/static/[^"]+)"', html)
     assert css_refs == ["/static/styles.css"]
     assert js_refs == ["/static/app.js"]
 
-    for asset_url in css_refs + js_refs:
-        rel_name = asset_url.removeprefix("/static/")
-        assert (web_server.STATIC_DIR / rel_name).is_file()
-        assert client.get(asset_url).status_code == 200
+    # Every href/src in index.html must resolve locally (zero external CDN links)
+    all_refs = re.findall(r'(?:href|src)="([^"]+)"', html)
+    for ref in all_refs:
+        assert not ref.startswith(("http://", "https://", "//")), f"External ref disallowed: {ref}"
+        if ref.startswith("/static/"):
+            rel_name = ref.removeprefix("/static/")
+            assert (web_server.STATIC_DIR / rel_name).is_file()
+            assert client.get(ref).status_code == 200
+
+    for static_file in web_server.STATIC_DIR.rglob("*"):
+        if static_file.is_file():
+            content = static_file.read_text(encoding="utf-8")
+            scrubbed_ns = content.replace("http://www.w3.org/2000/svg", "")
+            assert "https://" not in scrubbed_ns and "http://" not in scrubbed_ns
 
 
-def test_start_streams_node_events_and_done_for_clear_request(monkeypatch):
-    """POST /api/runs/start emits node updates and validated MarketBrief done event for clear query."""
+def test_static_ui_contains_no_concept_mock_strings():
+    """Guard against concept mock figures, employer names, or thread placeholders in static files."""
+    forbidden_substrings = [
+        "164 postings",
+        "Rs 8.4 L",
+        "₹8.4 L",
+        "SQL 78%",
+        "Northwind Analytics",
+        "Kestrel Retail",
+        "Lumen Labs",
+        "Orbit Finance",
+        "Helios Health",
+        "thread 7f3a91",
+        "7f3a91",
+        "52 s",
+        "211 postings",
+        "Nurse, Manchester",
+        "3 questions",
+        "Three quick questions",
+    ]
+    static_files = [p for p in web_server.STATIC_DIR.rglob("*") if p.is_file()]
+    assert len(static_files) >= 3
+
+    for path in static_files:
+        text = path.read_text(encoding="utf-8")
+        for mock_str in forbidden_substrings:
+            assert mock_str not in text, f"Found mock string '{mock_str}' in {path.name}"
+        assert not re.search(r"\b94\b", text), f"Found mock number '94' in {path.name}"
+
+
+def test_start_streams_node_events_done_analysis_and_writes_analysis_json(monkeypatch):
+    """POST /api/runs/start emits node updates, analysis payload, elapsed_seconds, and analysis.json."""
     fake_llm = _WebFakeLLM(ambiguous=False)
     monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
     monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
@@ -221,8 +263,16 @@ def test_start_streams_node_events_and_done_for_clear_request(monkeypatch):
     brief = MarketBrief.model_validate(done["brief"])
     assert brief.run_notes.original_request == "Data Analyst, Bangalore"
     assert done["graph_trace"]["interrupt_fired"] is False
-    assert done["output_dir"]
+    assert isinstance(done["elapsed_seconds"], (int, float))
+    assert "demand" in done["analysis"]
+    assert "compensation" in done["analysis"]
+    assert "skills" in done["analysis"]
     assert "## Executive Summary" in done["markdown"]
+
+    out_dir = Path(done["output_dir"])
+    assert (out_dir / "analysis.json").is_file()
+    saved_analysis = json.loads((out_dir / "analysis.json").read_text(encoding="utf-8"))
+    assert saved_analysis["demand"]["relevant_count"] == brief.run_notes.postings_analysed
 
 
 def test_ambiguous_request_interrupts_then_resumes_same_thread(monkeypatch):
@@ -281,6 +331,45 @@ def test_resume_unknown_thread_id_returns_clean_error():
     assert unknown_id in resp.json()["detail"]
 
 
+def test_stop_endpoint_ends_active_stream(monkeypatch):
+    """POST /api/runs/stop ends the active SSE stream cleanly and releases the lock."""
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _slow_intake(_msgs):
+        entered.set()
+        release.wait(timeout=3)
+        return IntakeParse(role="Data Analyst", location="Bangalore")
+
+    fake_llm = _WebFakeLLM(ambiguous=False, intake_hook=_slow_intake)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+
+    client = TestClient(web_server.app)
+    stream_result: dict[str, object] = {}
+
+    def _run():
+        r = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+        stream_result["status"] = r.status_code
+        stream_result["events"] = _parse_sse_events(r.text)
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    try:
+        assert entered.wait(timeout=3)
+        stop_resp = client.post("/api/runs/stop")
+        assert stop_resp.status_code == 200
+        assert stop_resp.json()["status"] == "stopping"
+    finally:
+        release.set()
+        t.join(timeout=5)
+
+    assert stream_result.get("status") == 200
+    events = stream_result.get("events") or []
+    assert any(e.get("type") == "error" and e.get("stopped") is True for e in events)
+    assert client.get("/api/health").json()["active_run"] is False
+
+
 def test_concurrent_second_run_is_rejected(monkeypatch):
     """A second concurrent /api/runs/start request while one is executing returns 409."""
     entered = threading.Event()
@@ -328,25 +417,114 @@ def test_samples_endpoints_return_both_samples_without_api_calls():
     client = TestClient(web_server.app)
     listing = client.get("/api/samples")
     assert listing.status_code == 200
-    names = [item["name"] for item in listing.json()["samples"]]
-    assert names == ["ambiguous_request", "clear_request"]
+    samples = {item["name"]: item for item in listing.json()["samples"]}
+    assert sorted(samples.keys()) == ["ambiguous_request", "clear_request"]
+    assert samples["clear_request"]["relevant_count"] == 63
+    assert samples["clear_request"]["questions_count"] == 0
+    assert samples["clear_request"]["outlook"] == "Competitive"
+    assert samples["ambiguous_request"]["relevant_count"] == 98
+    assert samples["ambiguous_request"]["questions_count"] == 2
+    assert samples["ambiguous_request"]["outlook"] == "Competitive"
 
-    for name in names:
+    for name in ("clear_request", "ambiguous_request"):
         detail = client.get(f"/api/samples/{name}")
         assert detail.status_code == 200
         payload = detail.json()
         MarketBrief.model_validate(payload["brief"])
         assert payload["markdown"]
         assert payload["graph_trace"]
+        assert payload["skills_ranked_only"] is False
+        assert len(payload["analysis"]["skills"]["skills"]) >= 3
         if name == "clear_request":
             assert payload["questions"] == []
             assert payload["answers"] == []
         else:
-            assert len(payload["questions"]) >= 1
-            assert len(payload["answers"]) >= 1
+            assert len(payload["questions"]) == 2
+            assert len(payload["answers"]) == 2
 
     bad = client.get("/api/samples/nonexistent_sample")
     assert bad.status_code == 404
+
+
+def test_sample_replay_top3_mismatch_falls_back_to_unpercented_ranked_list(monkeypatch, tmp_path):
+    """When replayed top-3 skill order/counts disagree with brief.json, omit percentages and return ranked list."""
+    sample_dir = tmp_path / "samples" / "mismatch_sample"
+    sample_dir.mkdir(parents=True)
+
+    # Postings only mention SQL (2x), Python (1x), Excel (1x)
+    postings = [
+        {
+            "id": "p1",
+            "title": "Data Analyst",
+            "company": "CoA",
+            "location": "Pune",
+            "created": "2026-12-10T00:00:00Z",
+            "description": "Requires SQL and Python.",
+            "salary_min": 500000,
+            "salary_max": 700000,
+            "salary_is_predicted": False,
+            "raw": {},
+        },
+        {
+            "id": "p2",
+            "title": "Data Analyst",
+            "company": "CoB",
+            "location": "Pune",
+            "created": "2026-12-10T00:00:00Z",
+            "description": "Requires SQL and Excel.",
+            "salary_min": 600000,
+            "salary_max": 800000,
+            "salary_is_predicted": False,
+            "raw": {},
+        },
+    ]
+    brief_data = {
+        "summary": "Two postings were analysed in Pune. Pay is disclosed in both.",
+        "insights": [
+            {"text": "2 postings.", "confidence": "Low", "confidence_reason": "n=2", "n_postings": 2, "metric": "demand_volume"},
+            {"text": "2 recent.", "confidence": "Low", "confidence_reason": "n=2", "n_postings": 2, "metric": "recency_14d"},
+            {
+                "text": "Top concrete skills mentioned: Tableau (2, 100.0%), SQL (2, 100.0%), Looker (1, 50.0%).",
+                "confidence": "Low",
+                "confidence_reason": "n=2",
+                "n_postings": 2,
+                "metric": "top_skills",
+            },
+        ],
+        "recommendations": {
+            "job_title": "Data Analyst",
+            "salary_band": {"min": 550000.0, "max": 750000.0, "currency": "INR", "period": "annual", "basis": "indicative"},
+            "top_skills": ["Tableau", "SQL", "Looker"],
+            "skills_note": None,
+        },
+        "hiring_outlook": {"rating": "Favourable", "reason": "Small sample"},
+        "run_notes": {
+            "original_request": "Data Analyst, Pune",
+            "clarification_questions": [],
+            "clarification_answers": [],
+            "postings_fetched": 2,
+            "postings_analysed": 2,
+            "assumptions": [],
+            "limitations": [],
+            "failures": [],
+            "data_limited": True,
+        },
+        "generated_at": "2026-12-11T00:00:00+00:00",
+    }
+    (sample_dir / "postings.json").write_text(json.dumps(postings), encoding="utf-8")
+    (sample_dir / "brief.json").write_text(json.dumps(brief_data), encoding="utf-8")
+
+    monkeypatch.setattr(web_server, "SAMPLES_DIR", tmp_path / "samples")
+    client = TestClient(web_server.app)
+    resp = client.get("/api/samples/mismatch_sample")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["skills_ranked_only"] is True
+    assert payload["analysis"]["skills"]["skills"] == [
+        {"skill": "Tableau", "count": None, "pct": None},
+        {"skill": "SQL", "count": None, "pct": None},
+        {"skill": "Looker", "count": None, "pct": None},
+    ]
 
 
 def test_invalid_empty_and_oversized_inputs_rejected():
