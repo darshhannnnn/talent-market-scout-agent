@@ -1861,9 +1861,14 @@ def render_outputs(state: ScoutState) -> dict:
     brief_json_path = out_dir / "brief.json"
     brief_md_path = out_dir / "brief.md"
     postings_json_path = out_dir / "postings.json"
+    analysis_json_path = out_dir / "analysis.json"
 
     brief_json_path.write_text(json.dumps(brief.model_dump(), indent=2), encoding="utf-8")
     brief_md_path.write_text(_format_brief_markdown(brief), encoding="utf-8")
+    analysis_json_path.write_text(
+        json.dumps(state.get("analysis") or {}, indent=2, default=str),
+        encoding="utf-8",
+    )
 
     trace_postings = [
         {
@@ -1886,11 +1891,12 @@ def render_outputs(state: ScoutState) -> dict:
     report_dict["brief_json_path"] = str(brief_json_path)
     report_dict["brief_md_path"] = str(brief_md_path)
     report_dict["postings_json_path"] = str(postings_json_path)
+    report_dict["analysis_json_path"] = str(analysis_json_path)
     report_dict["rendered"] = True
 
     return {
         "final_report": report_dict,
         "run_notes": [
-            f"render_outputs: wrote brief.json, brief.md, postings.json to {out_dir}"
+            f"render_outputs: wrote brief.json, brief.md, postings.json, analysis.json to {out_dir}"
         ],
     }

@@ -8,13 +8,40 @@ import shutil
 import sys
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
 from app.config import ConfigError
 from app.graph.workflow import build_graph
+
+
+def extract_interrupt_questions(update: dict[str, Any]) -> list[str]:
+    """Extract ordered clarification question strings from a LangGraph __interrupt__ update."""
+    interrupt_obj = update["__interrupt__"][0]
+    payload = interrupt_obj.value if hasattr(interrupt_obj, "value") else interrupt_obj
+    if isinstance(payload, dict):
+        return [str(q) for q in payload.get("questions", [])]
+    return [str(payload)]
+
+
+def stream_graph_pass(
+    graph: Any,
+    payload: Any,
+    *,
+    thread_id: str,
+) -> Iterator[tuple[str, Any]]:
+    """Stream one start or Command(resume=...) pass on `thread_id`, yielding node and interrupt events."""
+    config = {"configurable": {"thread_id": thread_id}}
+    for update in graph.stream(payload, config=config, stream_mode="updates"):
+        for node_name, node_payload in update.items():
+            if node_name == "__interrupt__":
+                continue
+            yield ("node", (node_name, node_payload))
+        if "__interrupt__" in update:
+            yield ("interrupt", extract_interrupt_questions(update))
+            return
 
 
 def _write_sample_bundle(
@@ -122,30 +149,18 @@ def run_scout(
         pending_payload: Any = {"request_raw": query}
         while pending_payload is not None:
             interrupted_questions: list[str] | None = None
-            for update in app.stream(pending_payload, config=config, stream_mode="updates"):
-                for node_name, node_payload in update.items():
-                    if node_name == "__interrupt__":
-                        continue
+            for ev_kind, ev_data in stream_graph_pass(app, pending_payload, thread_id=thread_id):
+                if ev_kind == "node":
+                    node_name, node_payload = ev_data
                     node_order.append(node_name)
                     if isinstance(node_payload, dict):
                         for stat_key in stream_stats:
                             if stat_key in node_payload and node_payload[stat_key] is not None:
                                 stream_stats[stat_key] = int(node_payload[stat_key])
-
-                if "__interrupt__" in update:
+                elif ev_kind == "interrupt":
                     interrupt_fired = True
                     pause_thread_ids.append(thread_id)
-                    interrupt_obj = update["__interrupt__"][0]
-                    payload = (
-                        interrupt_obj.value
-                        if hasattr(interrupt_obj, "value")
-                        else interrupt_obj
-                    )
-                    interrupted_questions = (
-                        list(payload.get("questions", []))
-                        if isinstance(payload, dict)
-                        else [str(payload)]
-                    )
+                    interrupted_questions = list(ev_data)
                     break
 
             if interrupted_questions is not None:

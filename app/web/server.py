@@ -1,4 +1,4 @@
-"""FastAPI server providing SSE streaming runs, HITL resume, sample replay, and static UI."""
+"""FastAPI server providing SSE streaming runs, HITL resume, stop signal, sample replay, and static UI."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterator
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import MemorySaver
@@ -23,9 +23,12 @@ from pydantic import BaseModel, Field, field_validator
 from app.config import COUNTRY_CURRENCY_MAP
 from app.graph.nodes import _format_brief_markdown
 from app.graph.workflow import build_graph
+from app.main import stream_graph_pass
 from app.schemas.market_brief import MarketBrief
 from app.services.demand_analysis import analyze_demand
 from app.services.salary_analysis import analyze_salaries
+from app.services.skill_aliases import extract_skills_keywords
+from app.services.skill_analysis import _strip_html
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 SAMPLES_DIR: Path = PROJECT_ROOT / "samples"
@@ -40,12 +43,15 @@ _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _SAFE_SAMPLE_NAME_RE = re.compile(r"^[a-z0-9_-]+$")
 _SECRET_QUERY_RE = re.compile(r"(app_key|app_id|key|api_key)=([^&\s]+)", re.IGNORECASE)
 _GOOGLE_KEY_RE = re.compile(r"AIza[0-9A-Za-z_\-]{10,}")
+_INSIGHT_SKILL_COUNT_RE = re.compile(r"([A-Za-z0-9.+#/\-\s]+?)\s*\((\d+),\s*[\d.]+%\)")
 
 _CHECKPOINTER = MemorySaver()
 _WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER)
 
-_ACTIVE_RUN_LOCK = threading.Lock()
 _STATE_LOCK = threading.Lock()
+_ACTIVE_RUN_ID: str | None = None
+_ACTIVE_THREAD_ID: str | None = None
+_ACTIVE_CANCEL_EVENT: threading.Event | None = None
 _PAUSED_RUNS: dict[str, dict[str, Any]] = {}
 
 
@@ -55,12 +61,39 @@ def get_web_graph():
 
 
 def reset_web_runtime() -> None:
-    """Reset in-process checkpointer and paused-run registry (used in isolated tests)."""
-    global _CHECKPOINTER, _WEB_GRAPH
+    """Reset in-process checkpointer, active run state, and paused-run registry (for tests)."""
+    global _CHECKPOINTER, _WEB_GRAPH, _ACTIVE_RUN_ID, _ACTIVE_THREAD_ID, _ACTIVE_CANCEL_EVENT
     with _STATE_LOCK:
         _CHECKPOINTER = MemorySaver()
         _WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER)
+        _ACTIVE_RUN_ID = None
+        _ACTIVE_THREAD_ID = None
+        _ACTIVE_CANCEL_EVENT = None
         _PAUSED_RUNS.clear()
+
+
+def _try_begin_active_run(thread_id: str) -> tuple[str, threading.Event] | None:
+    """Atomically claim the single active-run slot, or return None if busy."""
+    global _ACTIVE_RUN_ID, _ACTIVE_THREAD_ID, _ACTIVE_CANCEL_EVENT
+    with _STATE_LOCK:
+        if _ACTIVE_RUN_ID is not None:
+            return None
+        run_id = str(uuid.uuid4())
+        cancel_event = threading.Event()
+        _ACTIVE_RUN_ID = run_id
+        _ACTIVE_THREAD_ID = thread_id
+        _ACTIVE_CANCEL_EVENT = cancel_event
+        return run_id, cancel_event
+
+
+def _release_active_run(run_id: str) -> None:
+    """Release the active-run slot only if it still belongs to `run_id`."""
+    global _ACTIVE_RUN_ID, _ACTIVE_THREAD_ID, _ACTIVE_CANCEL_EVENT
+    with _STATE_LOCK:
+        if _ACTIVE_RUN_ID == run_id:
+            _ACTIVE_RUN_ID = None
+            _ACTIVE_THREAD_ID = None
+            _ACTIVE_CANCEL_EVENT = None
 
 
 def _sanitize_text(value: str, *, max_len: int, field_name: str) -> str:
@@ -98,14 +131,6 @@ def _scrub_payload(value: Any) -> Any:
 
 def _format_sse(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload, default=str)}\n\n"
-
-
-def _extract_interrupt_questions(update: dict[str, Any]) -> list[str]:
-    interrupt_obj = update["__interrupt__"][0]
-    payload = interrupt_obj.value if hasattr(interrupt_obj, "value") else interrupt_obj
-    if isinstance(payload, dict):
-        return [str(q) for q in payload.get("questions", [])]
-    return [str(payload)]
 
 
 def _country_from_currency(currency: str | None) -> str:
@@ -154,21 +179,31 @@ class ResumeRunRequest(BaseModel):
         return cleaned_list
 
 
+class StopRunRequest(BaseModel):
+    """Optional body identifying a thread to cancel."""
+
+    thread_id: str | None = None
+
+
 def _stream_graph_execution(
     *,
     payload: Any,
     thread_id: str,
     run_meta: dict[str, Any],
+    run_id: str,
+    cancel_event: threading.Event,
 ) -> Iterator[str]:
-    """Execute one graph pass on a worker thread, yielding SSE events cleanly with timeout."""
+    """Execute one graph pass on a worker thread, yielding SSE events cleanly with timeout/stop."""
     graph = get_web_graph()
     config = {"configurable": {"thread_id": thread_id}}
     event_q: queue.Queue[tuple[str, Any]] = queue.Queue()
 
     def _worker() -> None:
         try:
-            for update in graph.stream(payload, config=config, stream_mode="updates"):
-                event_q.put(("update", update))
+            for ev_kind, ev_data in stream_graph_pass(graph, payload, thread_id=thread_id):
+                if cancel_event.is_set():
+                    break
+                event_q.put((ev_kind, ev_data))
             event_q.put(("stream_end", None))
         except Exception as exc:
             event_q.put(("exc", exc))
@@ -176,14 +211,28 @@ def _stream_graph_execution(
     worker = threading.Thread(target=_worker, daemon=True)
     worker.start()
 
-    started_at = time.monotonic()
+    pass_started_at = time.monotonic()
     interrupted_questions: list[str] | None = None
 
     try:
         while True:
-            elapsed = time.monotonic() - started_at
-            remaining = RUN_TIMEOUT_SECONDS - elapsed
+            if cancel_event.is_set():
+                yield _format_sse(
+                    {
+                        "type": "error",
+                        "stopped": True,
+                        "message": (
+                            "Run stopped by user. Any in-flight API call cannot be aborted "
+                            "and may complete in the background."
+                        ),
+                    }
+                )
+                return
+
+            elapsed_pass = time.monotonic() - pass_started_at
+            remaining = RUN_TIMEOUT_SECONDS - elapsed_pass
             if remaining <= 0:
+                cancel_event.set()
                 yield _format_sse(
                     {
                         "type": "error",
@@ -193,9 +242,22 @@ def _stream_graph_execution(
                 return
 
             try:
-                kind, item = event_q.get(timeout=min(remaining, 0.25))
+                kind, item = event_q.get(timeout=min(remaining, 0.2))
             except queue.Empty:
                 continue
+
+            if cancel_event.is_set():
+                yield _format_sse(
+                    {
+                        "type": "error",
+                        "stopped": True,
+                        "message": (
+                            "Run stopped by user. Any in-flight API call cannot be aborted "
+                            "and may complete in the background."
+                        ),
+                    }
+                )
+                return
 
             if kind == "exc":
                 exc = item
@@ -206,14 +268,17 @@ def _stream_graph_execution(
             if kind == "stream_end":
                 break
 
-            update: dict[str, Any] = item
-            for node_name, node_payload in update.items():
-                if node_name == "__interrupt__":
-                    continue
+            if kind == "node":
+                node_name, node_payload = item
                 run_meta["node_order"].append(node_name)
                 new_notes: list[str] = []
                 if isinstance(node_payload, dict):
-                    for stat_key in ("retry_count", "fetched_count", "unique_count", "relevant_count"):
+                    for stat_key in (
+                        "retry_count",
+                        "fetched_count",
+                        "unique_count",
+                        "relevant_count",
+                    ):
                         if stat_key in node_payload and node_payload[stat_key] is not None:
                             run_meta["counts"][stat_key] = int(node_payload[stat_key])
                     raw_notes = node_payload.get("run_notes") or []
@@ -228,13 +293,16 @@ def _stream_graph_execution(
                         "counts": dict(run_meta["counts"]),
                     }
                 )
-
-            if "__interrupt__" in update:
+            elif kind == "interrupt":
                 run_meta["interrupt_fired"] = True
                 if thread_id not in run_meta["pause_thread_ids"]:
                     run_meta["pause_thread_ids"].append(thread_id)
-                interrupted_questions = _extract_interrupt_questions(update)
+                interrupted_questions = list(item)
                 break
+
+        run_meta["elapsed_seconds"] = float(run_meta.get("elapsed_seconds", 0.0)) + (
+            time.monotonic() - pass_started_at
+        )
 
         if interrupted_questions is not None:
             run_meta["clarification_round"] = int(run_meta.get("clarification_round", 0)) + 1
@@ -276,10 +344,18 @@ def _stream_graph_execution(
             ),
             "pause_thread_ids": list(run_meta["pause_thread_ids"]),
             "resume_thread_ids": list(run_meta["resume_thread_ids"]),
-            "retry_count": int(final_state.get("retry_count") or run_meta["counts"]["retry_count"]),
-            "fetched_count": int(final_state.get("fetched_count") or run_meta["counts"]["fetched_count"]),
-            "unique_count": int(final_state.get("unique_count") or run_meta["counts"]["unique_count"]),
-            "relevant_count": int(final_state.get("relevant_count") or run_meta["counts"]["relevant_count"]),
+            "retry_count": int(
+                final_state.get("retry_count") or run_meta["counts"]["retry_count"]
+            ),
+            "fetched_count": int(
+                final_state.get("fetched_count") or run_meta["counts"]["fetched_count"]
+            ),
+            "unique_count": int(
+                final_state.get("unique_count") or run_meta["counts"]["unique_count"]
+            ),
+            "relevant_count": int(
+                final_state.get("relevant_count") or run_meta["counts"]["relevant_count"]
+            ),
         }
 
         analysis = dict(final_state.get("analysis") or {})
@@ -287,6 +363,9 @@ def _stream_graph_execution(
             "demand": analysis.get("demand") or {},
             "compensation": analysis.get("compensation") or {},
             "skills": analysis.get("skills") or {},
+            "batches": analysis.get("batches", 0),
+            "assumptions": analysis.get("assumptions") or [],
+            "notes": analysis.get("notes") or [],
         }
 
         yield _format_sse(
@@ -299,42 +378,157 @@ def _stream_graph_execution(
                     "markdown": markdown_text,
                     "graph_trace": graph_trace,
                     "analysis": analysis_summary,
+                    "skills_ranked_only": False,
+                    "elapsed_seconds": round(float(run_meta["elapsed_seconds"]), 1),
                     "full_run_notes": final_state.get("run_notes") or [],
                 }
             )
         )
     finally:
-        if interrupted_questions is None:
+        if interrupted_questions is None or cancel_event.is_set():
             with _STATE_LOCK:
                 _PAUSED_RUNS.pop(thread_id, None)
-        _ACTIVE_RUN_LOCK.release()
+        _release_active_run(run_id)
 
 
-def _parse_sample_top_skills(
-    transcript_text: str, brief_data: dict[str, Any]
-) -> list[dict[str, Any]]:
-    """Extract top skills with counts/pcts from saved transcript.txt or brief recommendations."""
-    skills: list[dict[str, Any]] = []
-    match = re.search(
-        r"Top 10 skills:\n((?:\s+\d+\.\s+.+\n)+)",
-        transcript_text or "",
-    )
-    if match:
-        for line in match.group(1).splitlines():
-            row_m = re.match(r"^\s*\d+\.\s+(.+?):\s+(\d+)\s+\(([\d.]+)%\)\s*$", line)
-            if row_m:
-                skills.append(
-                    {
-                        "skill": row_m.group(1).strip(),
-                        "count": int(row_m.group(2)),
-                        "pct": float(row_m.group(3)),
-                    }
-                )
-    if skills:
-        return skills
+def _compute_keyword_skills_only(postings: list[dict[str, Any]]) -> dict[str, Any]:
+    """Deterministic keyword-only skill aggregation matching skill_analysis without LLM calls."""
+    if not postings:
+        return {
+            "total_analysed": 0,
+            "batches": 0,
+            "short_descriptions_count": 0,
+            "short_descriptions_pct": 0.0,
+            "avg_description_chars": 0,
+            "skills": [],
+            "by_skill": {},
+            "notes": [],
+        }
 
-    top_names = brief_data.get("recommendations", {}).get("top_skills") or []
-    return [{"skill": s, "count": 0, "pct": 0.0} for s in top_names]
+    skills_by_posting: dict[str, set[str]] = {}
+    unique_ids: list[str] = []
+    seen_ids: set[str] = set()
+    short_desc_count = 0
+    total_desc_chars = 0
+
+    for idx, posting in enumerate(postings):
+        pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
+        if pid in seen_ids:
+            continue
+        seen_ids.add(pid)
+        unique_ids.append(pid)
+        title = str(posting.get("title") or "")
+        raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
+        desc_raw = posting.get("description") or raw_obj.get("description")
+        desc_full = _strip_html(desc_raw, max_chars=10_000)
+        total_desc_chars += len(desc_full)
+        if len(desc_full) < 300:
+            short_desc_count += 1
+        desc_snippet = _strip_html(desc_raw, max_chars=1200)
+        skills_by_posting[pid] = extract_skills_keywords(title, desc_snippet)
+
+    total_analysed = len(unique_ids)
+    skill_to_ids: dict[str, list[str]] = {}
+    for pid in unique_ids:
+        for skill in sorted(skills_by_posting.get(pid, set())):
+            skill_to_ids.setdefault(skill, []).append(pid)
+
+    ranked_skills: list[dict[str, Any]] = []
+    by_skill: dict[str, dict[str, Any]] = {}
+    for skill, pids in skill_to_ids.items():
+        count = len(pids)
+        pct = round((count / total_analysed) * 100.0, 2) if total_analysed > 0 else 0.0
+        entry = {"skill": skill, "count": count, "pct": pct, "posting_ids": pids}
+        ranked_skills.append(entry)
+        by_skill[skill] = {"count": count, "pct": pct, "posting_ids": pids}
+
+    ranked_skills.sort(key=lambda item: (-item["count"], item["skill"].lower()))
+    by_skill_sorted = {item["skill"]: by_skill[item["skill"]] for item in ranked_skills}
+
+    return {
+        "total_analysed": total_analysed,
+        "batches": 1,
+        "short_descriptions_count": short_desc_count,
+        "short_descriptions_pct": round((short_desc_count / total_analysed) * 100.0, 1),
+        "avg_description_chars": round(total_desc_chars / total_analysed),
+        "skills": ranked_skills,
+        "by_skill": by_skill_sorted,
+        "notes": [],
+    }
+
+
+def reconcile_replayed_skills(
+    replayed_skills_data: dict[str, Any], brief_data: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """Compare replayed top-3 skill order and counts against brief.json; fall back to unpercented list if different."""
+    brief_top_skills = [
+        str(s) for s in (brief_data.get("recommendations", {}).get("top_skills") or [])
+    ]
+    replayed_list = list(replayed_skills_data.get("skills") or [])
+
+    if not brief_top_skills:
+        return replayed_skills_data, False
+
+    top_n = min(3, len(brief_top_skills))
+    replayed_names = [str(item.get("skill", "")).lower() for item in replayed_list[:top_n]]
+    brief_names = [s.lower() for s in brief_top_skills[:top_n]]
+    order_matches = len(replayed_list) >= top_n and replayed_names == brief_names
+
+    counts_match = True
+    if order_matches:
+        top_skills_insight_text = ""
+        for ins in brief_data.get("insights") or []:
+            if ins.get("metric") == "top_skills":
+                top_skills_insight_text = str(ins.get("text") or "")
+                break
+        if top_skills_insight_text:
+            parsed_counts: dict[str, int] = {}
+            for skill_raw, count_raw in _INSIGHT_SKILL_COUNT_RE.findall(top_skills_insight_text):
+                parsed_counts[skill_raw.strip().lower()] = int(count_raw)
+            for idx in range(top_n):
+                name_key = brief_names[idx]
+                if name_key in parsed_counts:
+                    if int(replayed_list[idx].get("count") or 0) != parsed_counts[name_key]:
+                        counts_match = False
+                        break
+
+    if order_matches and counts_match:
+        return replayed_skills_data, False
+
+    ranked_only_skills = [{"skill": s, "count": None, "pct": None} for s in brief_top_skills]
+    updated = dict(replayed_skills_data)
+    updated["skills"] = ranked_only_skills
+    return updated, True
+
+
+def rebuild_sample_analysis(
+    sample_dir: Path, brief_data: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """Load saved analysis.json or replay demand/salary/skills from postings.json with top-3 check."""
+    analysis_file = sample_dir / "analysis.json"
+    if analysis_file.exists():
+        analysis_data = json.loads(analysis_file.read_text(encoding="utf-8"))
+        return analysis_data, False
+
+    postings_file = sample_dir / "postings.json"
+    if not postings_file.exists():
+        return {}, bool(brief_data.get("recommendations", {}).get("top_skills"))
+
+    postings = json.loads(postings_file.read_text(encoding="utf-8"))
+    gen_dt = datetime.fromisoformat(brief_data["generated_at"])
+    currency = brief_data.get("recommendations", {}).get("salary_band", {}).get("currency")
+    country = _country_from_currency(currency)
+
+    demand = analyze_demand(postings, reference_date=gen_dt)
+    comp = analyze_salaries(postings, country=country)
+    replayed_skills = _compute_keyword_skills_only(postings)
+    reconciled_skills, ranked_only = reconcile_replayed_skills(replayed_skills, brief_data)
+
+    return {
+        "demand": demand,
+        "compensation": comp,
+        "skills": reconciled_skills,
+    }, ranked_only
 
 
 app = FastAPI(title="Talent Market Scout API", version="1.0.0")
@@ -355,14 +549,20 @@ def serve_index():
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     """Lightweight health endpoint exposing zero configuration secrets."""
-    sample_names = [
-        p.name
-        for p in sorted(SAMPLES_DIR.iterdir())
-        if p.is_dir() and (p / "brief.json").exists()
-    ] if SAMPLES_DIR.exists() else []
+    sample_names = (
+        [
+            p.name
+            for p in sorted(SAMPLES_DIR.iterdir())
+            if p.is_dir() and (p / "brief.json").exists()
+        ]
+        if SAMPLES_DIR.exists()
+        else []
+    )
+    with _STATE_LOCK:
+        is_active = _ACTIVE_RUN_ID is not None
     return {
         "status": "ok",
-        "active_run": _ACTIVE_RUN_LOCK.locked(),
+        "active_run": is_active,
         "samples_available": sample_names,
     }
 
@@ -377,6 +577,7 @@ def list_samples() -> dict[str, Any]:
                 continue
             brief_file = sample_dir / "brief.json"
             trace_file = sample_dir / "graph_trace.json"
+            questions_file = sample_dir / "questions.json"
             input_file = sample_dir / "input.txt"
             if not brief_file.exists():
                 continue
@@ -386,6 +587,11 @@ def list_samples() -> dict[str, Any]:
                     json.loads(trace_file.read_text(encoding="utf-8"))
                     if trace_file.exists()
                     else {}
+                )
+                questions_data = (
+                    json.loads(questions_file.read_text(encoding="utf-8"))
+                    if questions_file.exists()
+                    else brief_data.get("run_notes", {}).get("clarification_questions", [])
                 )
                 req_text = (
                     input_file.read_text(encoding="utf-8").strip()
@@ -398,7 +604,12 @@ def list_samples() -> dict[str, Any]:
                         "label": f"{sample_dir.name.replace('_', ' ').title()} ({req_text})",
                         "request": req_text,
                         "interrupt_fired": bool(trace_data.get("interrupt_fired")),
-                        "relevant_count": int(trace_data.get("relevant_count") or 0),
+                        "questions_count": len(questions_data),
+                        "relevant_count": int(
+                            trace_data.get("relevant_count")
+                            or brief_data.get("run_notes", {}).get("postings_analysed", 0)
+                        ),
+                        "outlook": brief_data.get("hiring_outlook", {}).get("rating", ""),
                     }
                 )
             except Exception:
@@ -446,32 +657,13 @@ def get_sample(name: str) -> dict[str, Any]:
         if (sample_dir / "run_notes.md").exists()
         else ""
     )
-    transcript_text = (
-        (sample_dir / "transcript.txt").read_text(encoding="utf-8")
-        if (sample_dir / "transcript.txt").exists()
-        else ""
-    )
     req_text = (
         (sample_dir / "input.txt").read_text(encoding="utf-8").strip()
         if (sample_dir / "input.txt").exists()
         else brief_data.get("run_notes", {}).get("original_request", "")
     )
 
-    # Recompute deterministic demand & salary details from saved postings.json for rich charts.
-    postings_file = sample_dir / "postings.json"
-    analysis_summary: dict[str, Any] = {}
-    if postings_file.exists():
-        postings = json.loads(postings_file.read_text(encoding="utf-8"))
-        gen_dt = datetime.fromisoformat(brief_data["generated_at"])
-        currency = brief_data.get("recommendations", {}).get("salary_band", {}).get("currency")
-        country = _country_from_currency(currency)
-        demand = analyze_demand(postings, reference_date=gen_dt)
-        comp = analyze_salaries(postings, country=country)
-        analysis_summary = {
-            "demand": demand,
-            "compensation": comp,
-            "skills": {"skills": _parse_sample_top_skills(transcript_text, brief_data)},
-        }
+    analysis_summary, skills_ranked_only = rebuild_sample_analysis(sample_dir, brief_data)
 
     run_notes_lines = [
         line[2:].strip()
@@ -488,20 +680,23 @@ def get_sample(name: str) -> dict[str, Any]:
         "questions": questions,
         "answers": answers,
         "analysis": analysis_summary,
+        "skills_ranked_only": skills_ranked_only,
         "full_run_notes": run_notes_lines,
     }
 
 
 @app.post("/api/runs/start")
 def start_run(body: StartRunRequest):
-    """Start a new graph run and stream SSE updates until completion or clarification interrupt."""
-    if not _ACTIVE_RUN_LOCK.acquire(blocking=False):
+    """Start a new graph run and stream SSE updates until completion, stop, or clarification interrupt."""
+    thread_id = str(uuid.uuid4())
+    claimed = _try_begin_active_run(thread_id)
+    if claimed is None:
         return JSONResponse(
             status_code=409,
             content={"detail": "A live run is already in progress. Please wait for it to finish."},
         )
+    run_id, cancel_event = claimed
 
-    thread_id = str(uuid.uuid4())
     run_meta = {
         "thread_id": thread_id,
         "node_order": [],
@@ -510,6 +705,7 @@ def start_run(body: StartRunRequest):
         "resume_thread_ids": [],
         "asked_questions": [],
         "clarification_round": 0,
+        "elapsed_seconds": 0.0,
         "counts": {
             "retry_count": 0,
             "fetched_count": 0,
@@ -523,6 +719,8 @@ def start_run(body: StartRunRequest):
             payload={"request_raw": body.request},
             thread_id=thread_id,
             run_meta=run_meta,
+            run_id=run_id,
+            cancel_event=cancel_event,
         ),
         media_type="text/event-stream",
         headers={
@@ -543,11 +741,13 @@ def resume_run(body: ResumeRunRequest):
             content={"detail": f"No paused clarification run found for thread_id '{body.thread_id}'."},
         )
 
-    if not _ACTIVE_RUN_LOCK.acquire(blocking=False):
+    claimed = _try_begin_active_run(body.thread_id)
+    if claimed is None:
         return JSONResponse(
             status_code=409,
             content={"detail": "A live run is already in progress. Please wait for it to finish."},
         )
+    run_id, cancel_event = claimed
 
     run_meta["resume_thread_ids"].append(body.thread_id)
 
@@ -556,6 +756,8 @@ def resume_run(body: ResumeRunRequest):
             payload=Command(resume=body.answers),
             thread_id=body.thread_id,
             run_meta=run_meta,
+            run_id=run_id,
+            cancel_event=cancel_event,
         ),
         media_type="text/event-stream",
         headers={
@@ -563,3 +765,31 @@ def resume_run(body: ResumeRunRequest):
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@app.post("/api/runs/stop")
+def stop_run(body: StopRunRequest | None = Body(default=None)) -> dict[str, Any]:
+    """Signal the currently streaming run (or paused thread) to stop cleanly."""
+    requested_thread = body.thread_id if body else None
+    stopped_active = False
+    cleared_paused = False
+
+    with _STATE_LOCK:
+        if _ACTIVE_CANCEL_EVENT is not None and (
+            requested_thread is None or requested_thread == _ACTIVE_THREAD_ID
+        ):
+            _ACTIVE_CANCEL_EVENT.set()
+            stopped_active = True
+        if requested_thread and requested_thread in _PAUSED_RUNS:
+            _PAUSED_RUNS.pop(requested_thread, None)
+            cleared_paused = True
+
+    if stopped_active or cleared_paused:
+        return {
+            "status": "stopping",
+            "message": "Stop requested. Any in-flight API call cannot be aborted immediately.",
+        }
+    return {
+        "status": "idle",
+        "message": "No active run to stop.",
+    }
