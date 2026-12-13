@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talent Market Scout</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+  <div class="container">
+    <header class="site-header glass-card">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M8 11L10 13L14 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <h1>Talent Market Scout</h1>
+          <p class="subtitle">Real-time hiring demand, pay benchmarks &amp; skill intelligence</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span id="sample-mode-badge" class="badge badge-sample hidden">Saved sample</span>
+        <span class="badge badge-stack">LangGraph + Gemini + Adzuna</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero glass-card" aria-labelledby="search-heading">
+        <div class="hero-top">
+          <h2 id="search-heading">Scout a talent market</h2>
+          <div class="sample-picker">
+            <label for="sample-select">Replay a saved sample</label>
+            <select id="sample-select" aria-label="Replay a saved sample">
+              <option value="">Choose a saved sample...</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="search-form" class="search-form" novalidate>
+          <label class="sr-only" for="request-input">Job role and location</label>
+          <div class="input-row">
+            <input
+              id="request-input"
+              name="request"
+              type="text"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="e.g. Data Analyst, Bangalore or Engineer, Texas"
+              required
+            />
+            <button id="run-btn" type="submit" class="btn btn-primary">
+              <span class="btn-label">Run Scout</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+
+        <div class="chips-row" aria-label="Example searches">
+          <span class="chips-label">Try:</span>
+          <button type="button" class="chip" data-example="Data Analyst, Bangalore">Data Analyst, Bangalore</button>
+          <button type="button" class="chip" data-example="Engineer, Texas">Engineer, Texas</button>
+          <button type="button" class="chip" data-example="Senior Backend Engineer in Austin">Senior Backend Engineer in Austin</button>
+          <button type="button" class="chip" data-example="Software Developer, Pune remote">Software Developer, Pune remote</button>
+        </div>
+      </section>
+
+      <div id="status-banner" class="banner hidden" role="alert" aria-live="polite"></div>
+
+      <section id="pipeline-section" class="glass-card hidden" aria-labelledby="pipeline-heading">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2 id="pipeline-heading">Pipeline Execution</h2>
+            <span id="broaden-badge" class="badge badge-retry hidden">Broaden Retry 0</span>
+          </div>
+          <div class="trace-meta">
+            <span id="thread-chip" class="chip-mono hidden" title="LangGraph checkpointer thread ID"></span>
+            <span id="counts-chip" class="chip-mono hidden"></span>
+          </div>
+        </div>
+        <ol id="pipeline-stepper" class="stepper" aria-live="polite"></ol>
+      </section>
+
+      <section id="clarify-section" class="glass-card clarify-card hidden" aria-labelledby="clarify-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="clarify-heading">I need a bit more detail</h2>
+            <p id="clarify-thread-note" class="muted-text"></p>
+          </div>
+          <span id="clarify-round-badge" class="badge badge-warn">Round 1</span>
+        </div>
+        <form id="clarify-form" class="clarify-form">
+          <div id="clarify-questions" class="clarify-questions"></div>
+          <div class="clarify-actions">
+            <button id="clarify-submit-btn" type="submit" class="btn btn-primary">Submit &amp; Resume</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="brief-section" class="brief-container hidden" aria-labelledby="brief-heading">
+        <div class="glass-card summary-card">
+          <div class="brief-top-row">
+            <div>
+              <div class="brief-title-line">
+                <h2 id="brief-heading">Market Brief</h2>
+                <span id="data-limited-badge" class="badge badge-warn hidden">Data Limited</span>
+              </div>
+              <p id="brief-role-meta" class="muted-text"></p>
+            </div>
+            <div id="outlook-badge-card" class="outlook-pill">
+              <span class="outlook-label">Hiring Outlook</span>
+              <strong id="outlook-rating">-</strong>
+              <span id="outlook-reason" class="outlook-reason"></span>
+            </div>
+          </div>
+
+          <p id="brief-summary" class="brief-summary"></p>
+
+          <div class="action-bar">
+            <button id="download-json-btn" type="button" class="btn btn-secondary">Download JSON</button>
+            <button id="download-md-btn" type="button" class="btn btn-secondary">Download Markdown</button>
+            <button id="copy-summary-btn" type="button" class="btn btn-secondary">Copy summary</button>
+            <button id="new-search-btn" type="button" class="btn btn-ghost">New search</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" aria-label="Key market metrics">
+          <article class="glass-card kpi-card">
+            <span class="kpi-label">Relevant Postings</span>
+            <strong id="kpi-relevant" class="kpi-value">-</strong>
+          </article>
+          <article class="glass-card kpi-card">
+            <span class="kpi-label">Unique Employers</span>
+            <strong id="kpi-employers" class="kpi-value">-</strong>
+          </article>
+          <article class="glass-card kpi-card">
+            <span class="kpi-label">Posted &le; 14 Days</span>
+            <strong id="kpi-recency" class="kpi-value">-</strong>
+          </article>
+          <article class="glass-card kpi-card">
+            <span class="kpi-label">Disclosing Pay</span>
+            <strong id="kpi-pay" class="kpi-value">-</strong>
+          </article>
+        </div>
+
+        <section class="glass-card" aria-labelledby="insights-heading">
+          <h3 id="insights-heading">Key Insights</h3>
+          <div id="insights-grid" class="insights-grid"></div>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="glass-card" aria-labelledby="salary-heading">
+            <div class="card-heading-row">
+              <h3 id="salary-heading">Salary Band</h3>
+              <span id="salary-warning-badge" class="badge badge-warn hidden"></span>
+            </div>
+            <div id="salary-viz" class="salary-viz"></div>
+          </section>
+
+          <section class="glass-card" aria-labelledby="skills-heading">
+            <div class="card-heading-row">
+              <h3 id="skills-heading">Top Skills</h3>
+              <span id="skills-note-badge" class="badge badge-muted">Lower bound from truncated snippets</span>
+            </div>
+            <div id="skills-bars" class="bar-list"></div>
+          </section>
+        </div>
+
+        <section id="employers-section" class="glass-card hidden" aria-labelledby="employers-heading">
+          <h3 id="employers-heading">Top Hiring Employers</h3>
+          <div id="employers-bars" class="bar-list"></div>
+        </section>
+
+        <section class="glass-card" aria-labelledby="run-notes-heading">
+          <details id="run-notes-accordion">
+            <summary id="run-notes-heading" class="accordion-summary">Run Notes, Clarification &amp; Methodology</summary>
+            <div id="run-notes-body" class="run-notes-body"></div>
+          </details>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
