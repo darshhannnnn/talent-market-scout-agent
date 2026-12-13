@@ -872,6 +872,62 @@ body.view-brief-bg .top-header {
   background: #E3F4F9;
 }
 
+.mode-card-trigger {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hosted-access-wrap {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hosted-live-note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--paused-text);
+  font-weight: 500;
+}
+
+.hosted-access-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hosted-access-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #C8C6AE;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.replay-open-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--complete-bg);
+  color: var(--complete-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
 .mode-title {
   display: flex;
   align-items: center;

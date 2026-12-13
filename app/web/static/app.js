@@ -113,6 +113,8 @@
   const appState = {
     mode: "live", // "live" | "replay"
     runKind: "live", // "live" | "sample"
+    serverConfig: { hosted: false, live_requires_code: false, fresh_allowed: true },
+    accessCode: "", // kept in memory only, never persisted
     samplesList: [],
     clearSampleCache: null,
     threadId: "",
@@ -470,7 +472,50 @@
     }
   }
 
-  /* ---------------- START SCREEN & SAMPLE CARDS ---------------- */
+  /* ---------------- PUBLIC CONFIG & START SCREEN ---------------- */
+
+  async function loadPublicConfig() {
+    try {
+      const resp = await fetch("/api/config");
+      if (!resp.ok) return;
+      const cfg = await resp.json();
+      appState.serverConfig = {
+        hosted: Boolean(cfg.hosted),
+        live_requires_code: Boolean(cfg.live_requires_code),
+        fresh_allowed: cfg.fresh_allowed === undefined ? true : Boolean(cfg.fresh_allowed),
+      };
+
+      const accessWrap = el("hosted-access-wrap");
+      const replayBadge = el("replay-open-badge");
+      const hostedNote = el("hosted-live-note");
+
+      if (appState.serverConfig.hosted) {
+        if (accessWrap) accessWrap.hidden = !appState.serverConfig.live_requires_code;
+        if (replayBadge) replayBadge.hidden = false;
+        if (hostedNote) {
+          hostedNote.textContent = appState.serverConfig.fresh_allowed
+            ? "Hosted demo: live runs require an access code and are limited per day to protect API quotas."
+            : "Hosted demo: live runs are limited per day, require an access code, and run saved queries only (run locally for new searches).";
+        }
+      } else {
+        if (accessWrap) accessWrap.hidden = true;
+        if (replayBadge) replayBadge.hidden = true;
+      }
+    } catch (_err) {
+      // Keep default local-mode presentation if config fails to load.
+    }
+  }
+
+  function buildAuthHeaders(includeJsonContentType) {
+    const headers = {};
+    if (includeJsonContentType) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (appState.accessCode) {
+      headers["X-Access-Code"] = appState.accessCode;
+    }
+    return headers;
+  }
 
   async function loadSamplesList() {
     const grid = el("sample-cards-grid");
@@ -518,11 +563,13 @@
 
   function setRunMode(mode) {
     appState.mode = mode;
+    const liveCard = el("live-mode-card");
     const liveBtn = el("mode-live-btn");
     const replayBtn = el("mode-replay-btn");
     const runBtn = el("run-scout-btn");
     const isLive = mode === "live";
 
+    if (liveCard) liveCard.classList.toggle("is-selected", isLive);
     liveBtn.classList.toggle("is-selected", isLive);
     liveBtn.setAttribute("aria-pressed", String(isLive));
     replayBtn.classList.toggle("is-selected", !isLive);
@@ -723,7 +770,7 @@
     try {
       const resp = await fetch("/api/runs/start", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildAuthHeaders(true),
         body: JSON.stringify({ request: requestText }),
         signal: controller.signal,
       });
@@ -776,7 +823,7 @@
     try {
       const resp = await fetch("/api/runs/resume", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildAuthHeaders(true),
         body: JSON.stringify({ thread_id: appState.threadId, answers: answers }),
       });
 
@@ -823,7 +870,7 @@
     try {
       await fetch("/api/runs/stop", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildAuthHeaders(true),
         body: JSON.stringify({ thread_id: appState.threadId || null }),
       });
     } catch (_e) {}
@@ -1327,6 +1374,17 @@
 
     // Summary
     el("brief-summary-text").textContent = brief.summary || "";
+    const briefNotice = el("brief-notice-banner");
+    if (briefNotice) {
+      const failures = notes.failures || [];
+      if (Number(notes.postings_analysed ?? 0) === 0 && failures.length > 0) {
+        briefNotice.textContent = String(failures[0]);
+        briefNotice.hidden = false;
+      } else {
+        briefNotice.textContent = "";
+        briefNotice.hidden = true;
+      }
+    }
 
     // Insights
     const insightsGrid = el("brief-insights-grid");
@@ -1573,6 +1631,15 @@
     el("mode-live-btn").addEventListener("click", () => setRunMode("live"));
     el("mode-replay-btn").addEventListener("click", () => setRunMode("replay"));
 
+    const accessInput = el("access-code-input");
+    if (accessInput) {
+      accessInput.addEventListener("focus", () => setRunMode("live"));
+      accessInput.addEventListener("input", () => {
+        appState.accessCode = accessInput.value.trim();
+        setRunMode("live");
+      });
+    }
+
     document.querySelectorAll(".example-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         el("request-input").value = chip.getAttribute("data-query") || "";
@@ -1666,6 +1733,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
+    loadPublicConfig();
     hydrateLandingPreview();
     loadSamplesList();
     renderRoute();
