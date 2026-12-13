@@ -1,7 +1,7 @@
 
 
 https://github.com/user-attachments/assets/b46ec2d6-463d-4a65-87be-d9318ae014a5
-
+https://talent-market-scout-agent-636w.onrender.com/
 # Talent Market Scout
 
 An interactive LangGraph + Gemini + Adzuna talent market intelligence agent that clarifies ambiguous hiring requests via human-in-the-loop (HITL) interrupts, retrieves live job postings, cleans and deduplicates records, computes demand/salary/skill analytics, and renders auditable JSON and Markdown market briefs.
