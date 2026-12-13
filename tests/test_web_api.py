@@ -1103,3 +1103,57 @@ def test_static_ui_includes_plan_approval_controls():
     assert "plan_approval" in app_js
     assert "plan_decision" in app_js
     assert '"Resuming on thread "' in app_js
+
+
+def test_confidence_basis_disclosure_and_tidy_brief_title():
+    """Verify accessible Confidence basis button disclosure CSS/JS and tidyBriefTitle behavior."""
+    import shutil
+    import subprocess
+
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    styles_css = (web_server.STATIC_DIR / "styles.css").read_text(encoding="utf-8")
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Accessible button disclosure with chevron, focus/hover styles, and 44px target.
+    assert 'toggleBtn.className = "insight-reason-toggle"' in app_js
+    assert 'toggleBtn.setAttribute("aria-expanded"' in app_js
+    assert 'toggleBtn.setAttribute("aria-controls", panelId)' in app_js
+    assert 'if (reasonText) {' in app_js
+    assert "insight-chevron" in app_js
+    assert ".insight-reason-toggle {" in styles_css
+    assert "min-height: 44px;" in styles_css.split(".insight-reason-toggle {")[1].split("}")[0]
+    assert ".insight-reason-toggle:hover" in styles_css
+    assert ".insight-reason-toggle:focus-visible" in styles_css
+
+    # Brief searched-as subtitle markup & clarifier note prefix.
+    assert 'id="brief-searched-as"' in index_html
+    assert '"Searched as: " + resolved' in app_js
+
+    # Execute actual tidyBriefTitle and parseClarifyResolvedLine from app.js when Node is available.
+    tidy_match = re.search(r"function tidyBriefTitle\(.*?\n  \}", app_js, re.DOTALL)
+    parse_match = re.search(r"function parseClarifyResolvedLine\(.*?\n  \}", app_js, re.DOTALL)
+    assert tidy_match and parse_match
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        js_harness = (
+            tidy_match.group(0)
+            + "\n"
+            + parse_match.group(0)
+            + "\nconst out = {\n"
+            + '  t1: tidyBriefTitle("Engineer , texas"),\n'
+            + '  t2: tidyBriefTitle("data analyst, bangalore"),\n'
+            + '  t3: tidyBriefTitle("  Nurse,Manchester "),\n'
+            + '  t4: tidyBriefTitle("QA engineer, UK"),\n'
+            + '  r1: parseClarifyResolvedLine(["clarify resolved: role=\'Software Engineer\', location=\'Austin, Texas\'"]),\n'
+            + '  r2: parseClarifyResolvedLine(["intake: ok"]),\n'
+            + "};\nconsole.log(JSON.stringify(out));\n"
+        )
+        proc = subprocess.run([node_bin, "-e", js_harness], capture_output=True, text=True, check=True)
+        parsed = json.loads(proc.stdout)
+        assert parsed["t1"] == "Engineer, Texas"
+        assert parsed["t2"] == "Data Analyst, Bangalore"
+        assert parsed["t3"] == "Nurse, Manchester"
+        assert parsed["t4"] == "QA Engineer, UK"
+        assert parsed["r1"] == "Software Engineer, Austin, Texas"
+        assert parsed["r2"] is None

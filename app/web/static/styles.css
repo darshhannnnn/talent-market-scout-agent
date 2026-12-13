@@ -1716,6 +1716,12 @@ body.view-brief-bg .top-header {
   color: var(--muted);
 }
 
+.brief-searched-as {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .brief-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1927,20 +1933,52 @@ body.view-brief-bg .top-header {
   line-height: 1.55;
 }
 
-.insight-reason summary {
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-  list-style: none;
-  min-height: 28px;
-  display: inline-flex;
-  align-items: center;
+.insight-reason {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.insight-reason p {
-  font-size: 12.5px;
+.insight-reason-toggle {
+  min-height: 44px;
+  padding: 6px 10px 6px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
   color: var(--muted);
-  margin-top: 4px;
+  font: 600 12.5px var(--font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.insight-reason-toggle:hover {
+  color: var(--navy);
+  background: rgba(70, 136, 189, 0.08);
+}
+
+.insight-reason-toggle:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+  color: var(--navy);
+}
+
+.insight-chevron {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.insight-reason-toggle[aria-expanded="true"] .insight-chevron {
+  transform: rotate(180deg);
+}
+
+.insight-reason-panel {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 2px 0 4px;
 }
 
 .salary-card {

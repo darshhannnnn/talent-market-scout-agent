@@ -1449,6 +1449,31 @@
 
   /* ---------------- BRIEF VIEW ---------------- */
 
+  function tidyBriefTitle(rawTitle) {
+    let text = String(rawTitle || "").trim().replace(/\s+/g, " ");
+    text = text.replace(/\s*,\s*/g, ", ");
+    return text.replace(/[A-Za-z]+/g, (part) => {
+      if (part.length >= 2 && part === part.toUpperCase()) {
+        return part;
+      }
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+    });
+  }
+
+  function parseClarifyResolvedLine(runNotes) {
+    const matches = (runNotes || []).filter((line) =>
+      String(line || "").trim().toLowerCase().startsWith("clarify resolved:")
+    );
+    if (!matches.length) return null;
+    const line = String(matches[matches.length - 1]);
+    const roleMatch = line.match(/role=(['"])(.*?)\1/);
+    const locMatch = line.match(/,\s*location=(['"])(.*?)\1/);
+    const role = roleMatch ? roleMatch[2].trim() : "";
+    const loc = locMatch ? locMatch[2].trim() : "";
+    if (!role && !loc) return null;
+    return role && loc ? role + ", " + loc : role || loc;
+  }
+
   function renderBriefView() {
     const brief = appState.briefData;
     const analysis = appState.analysisData || {};
@@ -1459,7 +1484,21 @@
     const rec = brief.recommendations || {};
     const outlook = brief.hiring_outlook || {};
 
-    el("brief-request-title").textContent = notes.original_request || appState.requestText || "Market Brief";
+    const rawTitle = notes.original_request || appState.requestText || "Market Brief";
+    el("brief-request-title").textContent = tidyBriefTitle(rawTitle) || "Market Brief";
+
+    const searchedAsEl = el("brief-searched-as");
+    if (searchedAsEl) {
+      const resolved = parseClarifyResolvedLine(appState.fullRunNotes);
+      if (resolved) {
+        searchedAsEl.textContent = "Searched as: " + resolved;
+        searchedAsEl.hidden = false;
+      } else {
+        searchedAsEl.textContent = "";
+        searchedAsEl.hidden = true;
+      }
+    }
+
     el("brief-subtitle").textContent =
       (notes.postings_analysed ?? 0) + " postings from Adzuna · generated " + (brief.generated_at || "").slice(0, 10);
 
@@ -1513,7 +1552,7 @@
     // Insights
     const insightsGrid = el("brief-insights-grid");
     clearChildren(insightsGrid);
-    (brief.insights || []).forEach((ins) => {
+    (brief.insights || []).forEach((ins, idx) => {
       const card = nodeText("article", "insight-card");
       const top = nodeText("div", "insight-top");
       const confCls =
@@ -1536,11 +1575,50 @@
       top.append(pill, nTag);
 
       const textP = nodeText("p", "insight-text", ins.text);
-      const details = nodeText("details", "insight-reason");
-      details.appendChild(nodeText("summary", "", "Confidence basis"));
-      details.appendChild(nodeText("p", "", ins.confidence_reason || ""));
+      card.append(top, textP);
 
-      card.append(top, textP, details);
+      const reasonText = String(ins.confidence_reason || "").trim();
+      if (reasonText) {
+        const panelId = "insight-reason-panel-" + idx;
+        const reasonWrap = nodeText("div", "insight-reason");
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "insight-reason-toggle";
+        toggleBtn.setAttribute("aria-expanded", "false");
+        toggleBtn.setAttribute("aria-controls", panelId);
+        toggleBtn.appendChild(nodeText("span", "", "Confidence basis"));
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const chev = document.createElementNS(svgNS, "svg");
+        chev.setAttribute("class", "insight-chevron");
+        chev.setAttribute("width", "14");
+        chev.setAttribute("height", "14");
+        chev.setAttribute("viewBox", "0 0 24 24");
+        chev.setAttribute("fill", "none");
+        chev.setAttribute("stroke", "currentColor");
+        chev.setAttribute("stroke-width", "2.4");
+        chev.setAttribute("stroke-linecap", "round");
+        chev.setAttribute("stroke-linejoin", "round");
+        chev.setAttribute("aria-hidden", "true");
+        const chevPath = document.createElementNS(svgNS, "path");
+        chevPath.setAttribute("d", "M6 9 L12 15 L18 9");
+        chev.appendChild(chevPath);
+        toggleBtn.appendChild(chev);
+
+        const panel = nodeText("p", "insight-reason-panel", reasonText);
+        panel.id = panelId;
+        panel.hidden = true;
+
+        toggleBtn.addEventListener("click", () => {
+          const nextExpanded = toggleBtn.getAttribute("aria-expanded") !== "true";
+          toggleBtn.setAttribute("aria-expanded", String(nextExpanded));
+          panel.hidden = !nextExpanded;
+        });
+
+        reasonWrap.append(toggleBtn, panel);
+        card.appendChild(reasonWrap);
+      }
+
       insightsGrid.appendChild(card);
     });
 
