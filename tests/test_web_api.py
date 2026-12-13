@@ -223,6 +223,9 @@ def test_static_ui_contains_no_concept_mock_strings():
         "Nurse, Manchester",
         "3 questions",
         "Three quick questions",
+        "6 of 63",
+        "6 postings",
+        "postings analysed in saved brief",
     ]
     static_files = [p for p in web_server.STATIC_DIR.rglob("*") if p.is_file()]
     assert len(static_files) >= 3
@@ -232,6 +235,46 @@ def test_static_ui_contains_no_concept_mock_strings():
         for mock_str in forbidden_substrings:
             assert mock_str not in text, f"Found mock string '{mock_str}' in {path.name}"
         assert not re.search(r"\b94\b", text), f"Found mock number '94' in {path.name}"
+        assert not re.search(r"\b63\b", text), f"Found hardcoded sample count '63' in {path.name}"
+
+    html_visible_text = re.sub(r"<[^>]+>", " ", (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+    assert not re.search(r"\b(6|63)\b", html_visible_text), "Hardcoded sample numbers found in index.html"
+
+
+def test_landing_stat_cta_and_skills_caption_binding():
+    """Landing cards bind disclosed/relevant stats dynamically, wire live/replay CTAs, and show snippet note."""
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Stat card starts hidden & empty so it stays hidden if sample data fails to load
+    assert 'id="landing-stat-card" hidden' in index_html
+    assert 'id="landing-stat-num"></div>' in index_html
+    assert 'id="landing-stat-cap"></div>' in index_html
+
+    # Dynamic binding in app.js from clear_request sample fields
+    assert 'el("landing-stat-num").textContent = disclosed + " of " + analysed;' in app_js
+    assert (
+        'el("landing-stat-cap").textContent = "postings state pay, so Scout marks salary as indicative";'
+        in app_js
+    )
+
+    # Skills lower-bound caption and Hero + Bottom CTA wiring
+    assert "Share of postings whose snippet mentions the skill (a lower bound)" in index_html
+    assert 'href="#/start?mode=live"' in index_html
+    assert "Let’s get started" in index_html
+    assert "Ready to dive in?" in index_html
+    assert 'href="#/start?mode=replay"' in index_html
+    assert "Replay a saved run" in index_html
+    assert "No API calls, works offline" in index_html
+    assert 'routeModeParam()' in app_js
+
+    # Live backend clear_request payload provides exact non-zero values consumed by landing card
+    client = TestClient(web_server.app)
+    resp = client.get("/api/samples/clear_request")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["analysis"]["compensation"]["n_disclosed"] == 6
+    assert payload["brief"]["run_notes"]["postings_analysed"] == 63
 
 
 def test_start_streams_node_events_done_analysis_and_writes_analysis_json(monkeypatch):

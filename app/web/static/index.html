@@ -29,7 +29,7 @@
             <h1>Hiring market briefs you can check line by line</h1>
             <p class="sub">Type one role. Scout reads live job postings and writes a brief on pay, skills and competition.</p>
             <div class="hero-cta-wrap">
-              <a href="#/start" class="btn-primary" id="landing-start-btn">
+              <a href="#/start?mode=live" class="btn-primary" id="landing-start-btn">
                 <span>Let’s get started</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14M13 6l6 6-6 6"></path>
@@ -68,6 +68,7 @@
           <div class="mini">
             <h4>Skills employers ask for</h4>
             <div class="chips" id="landing-skills-chips"></div>
+            <p class="mini-caption">Share of postings whose snippet mentions the skill (a lower bound)</p>
           </div>
           <div class="mini two">
             <h4>Evidence behind every line</h4>
@@ -148,8 +149,9 @@
             <path d="M4 46C10 20 24 6 30 22s-8 30 4 24C46 40 50 12 60 20s6 24 22 6" stroke="#172447" stroke-width="3" stroke-linecap="round"></path>
           </svg>
           <h3>Ready to dive in?<br>Run your first brief</h3>
-          <div>
-            <a href="#/start" class="btn-primary btn-cta-sm">Let’s get started</a>
+          <div class="cta-actions">
+            <a href="#/start?mode=replay" class="btn-secondary-cta" id="landing-replay-btn">Replay a saved run</a>
+            <p class="cta-sub">No API calls, works offline</p>
           </div>
         </div>
       </section>

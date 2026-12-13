@@ -312,10 +312,20 @@
 
   function currentRoute() {
     const h = (window.location.hash || "#/").replace(/^#/, "");
-    if (h.startsWith("/start")) return "start";
-    if (h.startsWith("/run")) return "run";
-    if (h.startsWith("/brief")) return "brief";
+    const path = h.split("?")[0];
+    if (path.startsWith("/start")) return "start";
+    if (path.startsWith("/run")) return "run";
+    if (path.startsWith("/brief")) return "brief";
     return "landing";
+  }
+
+  function routeModeParam() {
+    const h = window.location.hash || "";
+    const qIdx = h.indexOf("?");
+    if (qIdx === -1) return null;
+    const params = new URLSearchParams(h.slice(qIdx + 1));
+    const mode = params.get("mode");
+    return mode === "replay" || mode === "live" ? mode : null;
   }
 
   function renderRoute() {
@@ -329,7 +339,12 @@
     el("view-brief").hidden = route !== "brief";
     el("crowd-backdrop").hidden = !(route === "start" || (route === "run" && appState.status === "paused"));
 
-    if (route === "run") {
+    if (route === "start") {
+      const requestedMode = routeModeParam();
+      if (requestedMode) {
+        setRunMode(requestedMode);
+      }
+    } else if (route === "run") {
       renderRunView();
     } else if (route === "brief") {
       if (!appState.briefData) {
@@ -358,12 +373,16 @@
       const comp = analysis.compensation || {};
       const demand = analysis.demand || {};
 
-      const analysed = Number(notes.postings_analysed || demand.relevant_count || 0);
+      const analysed = Number(notes.postings_analysed ?? demand.relevant_count ?? 0);
+      const disclosedRaw = comp.n_disclosed ?? (brief.insights || []).find((i) => i.metric === "compensation")?.n_postings;
+      const disclosed = disclosedRaw !== undefined && disclosedRaw !== null ? Number(disclosedRaw) : null;
       if (analysed > 0) {
         el("hero-score-text").textContent = String(analysed);
         el("hero-score-group").setAttribute("opacity", "1");
-        el("landing-stat-num").textContent = String(analysed);
-        el("landing-stat-cap").textContent = "postings analysed in saved brief";
+      }
+      if (analysed > 0 && disclosed !== null) {
+        el("landing-stat-num").textContent = disclosed + " of " + analysed;
+        el("landing-stat-cap").textContent = "postings state pay, so Scout marks salary as indicative";
         el("landing-stat-card").hidden = false;
       }
 

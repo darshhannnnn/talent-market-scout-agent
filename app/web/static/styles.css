@@ -216,6 +216,40 @@ summary:focus-visible {
   padding: 0 22px;
 }
 
+.btn-secondary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1.5px solid var(--navy);
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: var(--navy);
+  font: 700 15.5px var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.btn-secondary-cta:hover {
+  background: #E3F4F9;
+  transform: translateY(-1px);
+}
+
+.cta-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cta-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .hero-art {
   position: absolute;
   right: 14px;
@@ -253,6 +287,13 @@ summary:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+
+.mini-caption {
+  margin-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 .chip {
@@ -364,18 +405,20 @@ summary:focus-visible {
 }
 
 .navyblock .big {
-  font-size: 50px;
+  font-size: clamp(32px, 3vw, 42px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.05;
   text-align: right;
+  white-space: nowrap;
 }
 
 .navyblock .cap {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.35;
   text-align: right;
   color: #DCE6F7;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .brief {
@@ -497,10 +540,11 @@ summary:focus-visible {
 .cta {
   background: var(--cream);
   clip-path: polygon(0 0, 34% 0, 42% 14%, 100% 14%, 100% 100%, 0 100%);
-  padding: 118px 30px 28px;
+  padding: 96px 28px 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 14px;
   border-radius: 20px;
 }
 
