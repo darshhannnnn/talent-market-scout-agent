@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talent Market Scout</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="view-landing">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- LANDING VIEW (#/) -->
+  <div id="view-landing" class="route-view">
+    <main id="main-content" class="bento-page" aria-label="Talent Market Scout Overview">
+      <!-- Card A: Hero -->
+      <section class="card bento-a">
+        <div class="panel hero">
+          <div class="brand">
+            <span class="logo" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 12 L19 7"></path>
+              </svg>
+            </span>
+            <span>Talent Market Scout</span>
+          </div>
+          <div class="hero-copy">
+            <h1>Hiring market briefs you can check line by line</h1>
+            <p class="sub">Type one role. Scout reads live job postings and writes a brief on pay, skills and competition.</p>
+            <div class="hero-cta-wrap">
+              <a href="#/start?mode=live" class="btn-primary" id="landing-start-btn">
+                <span>Let’s get started</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6"></path>
+                </svg>
+              </a>
+            </div>
+          </div>
+          <svg class="hero-art" viewBox="0 0 410 300" fill="none" aria-hidden="true">
+            <g stroke="#172447" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M96 62l-8-14M108 56l-3-16M84 76l-14-8" stroke-width="2.6"></path>
+              <g id="hero-score-group" opacity="0">
+                <rect x="106" y="70" width="74" height="46" rx="14" fill="#FFFFFF"></rect>
+                <path d="M130 116l-8 16 24-16z" fill="#FFFFFF"></path>
+                <text id="hero-score-text" x="143" y="102" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="700" fill="#304B8E" stroke="none"></text>
+              </g>
+              <path d="M60 300V236c0-26 20-40 46-40s46 14 46 40v64z" fill="#4688BD"></path>
+              <circle cx="106" cy="166" r="24" fill="#FFFFFF"></circle>
+              <path d="M296 300V240c0-24 18-38 42-38s42 14 42 38v60z" fill="#83D7EA"></path>
+              <circle cx="338" cy="172" r="23" fill="#FFFFFF"></circle>
+              <path d="M160 300V226c0-30 22-46 50-46s50 16 50 46v74z" fill="#304B8E"></path>
+              <circle cx="210" cy="146" r="26" fill="#FFFFFF"></circle>
+              <path d="M198 142q8 8 20 0" stroke-width="2.6"></path>
+              <circle cx="278" cy="96" r="54" fill="rgba(255,255,255,.72)" stroke-width="4"></circle>
+              <path d="M316 136l40 42" stroke-width="9"></path>
+              <rect x="250" y="102" width="12" height="26" rx="3" fill="#4688BD" stroke-width="2.4"></rect>
+              <rect x="270" y="80" width="12" height="48" rx="3" fill="#304B8E" stroke-width="2.4"></rect>
+              <rect x="290" y="92" width="12" height="36" rx="3" fill="#83D7EA" stroke-width="2.4"></rect>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Card B: Skills evidence preview (populated from GET /api/samples/clear_request) -->
+      <section class="card bento-b" id="landing-skills-card" hidden aria-label="Sample skills evidence">
+        <div class="panel tint">
+          <div class="mini">
+            <h4>Skills employers ask for</h4>
+            <div class="chips" id="landing-skills-chips"></div>
+            <p class="mini-caption">Share of postings whose snippet mentions the skill (a lower bound)</p>
+          </div>
+          <div class="mini two">
+            <h4>Evidence behind every line</h4>
+            <div class="row">
+              <span class="dots" id="landing-evidence-dots" aria-hidden="true"></span>
+              <span id="landing-evidence-text"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card C: Sample postings stat (populated from GET /api/samples/clear_request) -->
+      <section class="card bento-c" id="landing-stat-card" hidden aria-label="Sample postings analysed">
+        <div class="panel stat">
+          <svg width="170" height="170" viewBox="0 0 170 170" fill="none" aria-hidden="true">
+            <g stroke="#172447" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="92" cy="64" r="42" fill="rgba(255,255,255,.75)"></circle>
+              <path d="M122 96l30 34" stroke-width="9"></path>
+              <path d="M70 76l16-18 14 10 16-22" stroke="#304B8E" stroke-width="4"></path>
+              <circle cx="70" cy="76" r="4" fill="#4688BD"></circle>
+              <circle cx="86" cy="58" r="4" fill="#83D7EA"></circle>
+              <circle cx="116" cy="46" r="4" fill="#304B8E"></circle>
+            </g>
+          </svg>
+          <div class="navyblock">
+            <div class="big" id="landing-stat-num"></div>
+            <div class="cap" id="landing-stat-cap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card D: Salary range preview (populated from GET /api/samples/clear_request) -->
+      <section class="card bento-d" id="landing-brief-card" hidden aria-label="Sample salary range preview">
+        <div class="brief">
+          <div class="lbl">
+            <span>Salary range, per year</span>
+            <span id="landing-salary-count"></span>
+          </div>
+          <div class="track" id="landing-salary-track">
+            <div class="iqr" id="landing-salary-iqr"></div>
+            <div class="med" id="landing-salary-med"></div>
+            <div class="medl" id="landing-salary-medl"></div>
+          </div>
+          <div class="scale" id="landing-salary-scale"></div>
+          <div class="pills">
+            <span class="pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#172447" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
+              </svg>Insights
+            </span>
+            <span class="pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#172447" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"></path>
+              </svg>Summary
+            </span>
+          </div>
+        </div>
+        <div class="meta">
+          <span class="avatar" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#304B8E" stroke-width="2" stroke-linecap="round">
+              <circle cx="10" cy="8" r="3.5"></circle>
+              <path d="M3.5 20c0-3.6 3-6 6.5-6"></path>
+              <circle cx="17" cy="17" r="3"></circle>
+              <path d="M19.2 19.2L21 21"></path>
+            </svg>
+          </span>
+          <div>
+            <b id="landing-meta-req"></b>
+            <span id="landing-meta-outlook"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card E: CTA -->
+      <section class="card bento-e">
+        <div class="panel cta">
+          <svg width="86" height="56" viewBox="0 0 86 56" fill="none" aria-hidden="true">
+            <path d="M4 46C10 20 24 6 30 22s-8 30 4 24C46 40 50 12 60 20s6 24 22 6" stroke="#172447" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+          <h3>Ready to dive in?<br>Run your first brief</h3>
+          <div class="cta-actions">
+            <a href="#/start?mode=replay" class="btn-secondary-cta" id="landing-replay-btn">Replay a saved run</a>
+            <p class="cta-sub">No API calls, works offline</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SHARED INNER SHELL (#/start, #/run, #/brief) -->
+  <div id="inner-shell" class="inner-shell" hidden>
+    <div id="crowd-backdrop" class="crowd-backdrop" aria-hidden="true" hidden>
+      <svg viewBox="0 0 1280 300" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <g id="crowdA"><circle cx="0" cy="22" r="13"></circle><path d="M-30 190 L-30 84 C-30 56 -14 44 0 44 C14 44 30 56 30 84 L30 190 Z"></path></g>
+          <g id="crowdB"><circle cx="0" cy="22" r="13"></circle><circle cx="0" cy="6" r="6"></circle><path d="M-30 190 L-30 84 C-30 56 -14 44 0 44 C14 44 30 56 30 84 L30 190 Z"></path></g>
+          <g id="crowdC"><path d="M-17 22 C-17 -2 17 -2 17 22 L20 70 L-20 70 Z"></path><circle cx="0" cy="22" r="13"></circle><path d="M-28 190 L-28 84 C-28 56 -14 44 0 44 C14 44 28 56 28 84 L28 190 Z"></path></g>
+          <g id="crowdD"><circle cx="0" cy="22" r="13"></circle><rect x="-18" y="6" width="36" height="5" rx="2.5"></rect><path d="M-32 190 L-32 86 C-32 58 -14 44 0 44 C14 44 32 58 32 86 L32 190 Z"></path></g>
+        </defs>
+        <g opacity="0.55">
+          <use href="#crowdC" transform="translate(50 100) scale(0.95)" fill="#4688BD"></use>
+          <use href="#crowdA" transform="translate(160 96) scale(0.95)" fill="#83D7EA"></use>
+          <use href="#crowdD" transform="translate(270 104) scale(0.95)" fill="#304B8E"></use>
+          <use href="#crowdB" transform="translate(380 98) scale(0.95)" fill="#B7E6F1"></use>
+          <use href="#crowdA" transform="translate(490 102) scale(0.95)" fill="#304B8E"></use>
+          <use href="#crowdC" transform="translate(600 96) scale(0.95)" fill="#4688BD"></use>
+          <use href="#crowdD" transform="translate(710 100) scale(0.95)" fill="#83D7EA"></use>
+          <use href="#crowdA" transform="translate(820 104) scale(0.95)" fill="#304B8E"></use>
+          <use href="#crowdB" transform="translate(930 96) scale(0.95)" fill="#83D7EA"></use>
+          <use href="#crowdC" transform="translate(1040 100) scale(0.95)" fill="#B7E6F1"></use>
+          <use href="#crowdA" transform="translate(1150 98) scale(0.95)" fill="#4688BD"></use>
+          <use href="#crowdD" transform="translate(1250 102) scale(0.95)" fill="#304B8E"></use>
+        </g>
+        <g>
+          <use href="#crowdA" transform="translate(105 150) scale(1.05)" fill="#304B8E"></use>
+          <use href="#crowdB" transform="translate(215 146) scale(1.05)" fill="#B7E6F1"></use>
+          <use href="#crowdC" transform="translate(325 152) scale(1.05)" fill="#83D7EA"></use>
+          <use href="#crowdA" transform="translate(435 148) scale(1.05)" fill="#304B8E"></use>
+          <use href="#crowdD" transform="translate(545 150) scale(1.05)" fill="#4688BD"></use>
+          <use href="#crowdB" transform="translate(655 146) scale(1.05)" fill="#4688BD"></use>
+          <use href="#crowdA" transform="translate(765 152) scale(1.05)" fill="#B7E6F1"></use>
+          <use href="#crowdC" transform="translate(875 148) scale(1.05)" fill="#304B8E"></use>
+          <use href="#crowdD" transform="translate(985 150) scale(1.05)" fill="#83D7EA"></use>
+          <use href="#crowdA" transform="translate(1095 146) scale(1.05)" fill="#83D7EA"></use>
+          <use href="#crowdB" transform="translate(1205 152) scale(1.05)" fill="#304B8E"></use>
+        </g>
+      </svg>
+    </div>
+
+    <header class="top-header" id="top-header">
+      <a href="#/" class="brand-link" aria-label="Talent Market Scout Home">
+        <span class="logo-sm" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 12 L19 7"></path>
+          </svg>
+        </span>
+        <span class="brand-title">Talent Market Scout</span>
+      </a>
+      <div class="header-right">
+        <span id="header-tagline" class="header-tagline">Evidence-backed hiring briefs</span>
+        <span id="header-thread-chip" class="thread-chip" hidden></span>
+        <span id="header-status-badge" class="status-badge" hidden aria-live="polite"></span>
+      </div>
+    </header>
+
+    <!-- START VIEW (#/start) -->
+    <section id="view-start" class="route-view start-main" hidden aria-label="Start a run">
+      <div class="start-hero">
+        <span class="agent-pill">LangGraph agent · live job postings</span>
+        <h1>What role are you hiring for?</h1>
+        <p class="start-sub">One line is enough. Scout plans the search, pulls live postings and writes a brief you can check line by line.</p>
+      </div>
+
+      <div id="start-error-banner" class="alert-banner" role="alert" aria-live="polite" hidden></div>
+
+      <form id="start-form" class="search-form" novalidate>
+        <label for="request-input" class="field-label">Hiring request</label>
+        <div class="search-bar">
+          <input
+            id="request-input"
+            name="request"
+            type="text"
+            maxlength="300"
+            autocomplete="off"
+            placeholder="e.g. Data Analyst, Bangalore"
+          >
+          <button id="run-scout-btn" type="submit" class="btn-run">Run Scout</button>
+        </div>
+        <div class="example-row">
+          <span class="try-lbl">Try:</span>
+          <button type="button" class="example-chip" data-query="Data Analyst, Bangalore">Data Analyst, Bangalore</button>
+          <button type="button" class="example-chip chip-warn" data-query="Engineer, Texas">Engineer, Texas (Scout will ask questions)</button>
+        </div>
+      </form>
+
+      <div class="mode-grid" role="group" aria-label="Run mode">
+        <button type="button" id="mode-live-btn" class="mode-card is-selected" aria-pressed="true">
+          <span class="mode-title">
+            <span class="dot dot-green" aria-hidden="true"></span>
+            <span>Live run</span>
+          </span>
+          <span class="mode-desc">Calls Gemini and the Adzuna jobs API. Uses API credits and quota unless responses are cached.</span>
+        </button>
+        <button type="button" id="mode-replay-btn" class="mode-card" aria-pressed="false">
+          <span class="mode-title">
+            <span class="dot dot-muted" aria-hidden="true"></span>
+            <span>Replay a saved run</span>
+          </span>
+          <span class="mode-desc">Plays back a recorded run step by step. No API calls, no cost, works offline.</span>
+        </button>
+      </div>
+
+      <section class="samples-section" aria-label="Saved sample runs">
+        <h2 class="section-eyebrow">Saved sample runs</h2>
+        <div id="sample-cards-grid" class="sample-cards-grid">
+          <div class="sample-loading">Loading saved sample runs…</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- RUN + PAUSED VIEW (#/run) -->
+    <section id="view-run" class="route-view run-main" hidden aria-label="Run progress">
+      <div class="run-top-row">
+        <div class="run-title-block">
+          <span class="run-req-label">Hiring request</span>
+          <h1 id="run-request-title">—</h1>
+        </div>
+        <div class="run-controls">
+          <span id="run-timer" class="mono-timer" aria-live="polite">00:00</span>
+          <button type="button" id="stop-run-btn" class="btn-outline">Stop run</button>
+        </div>
+      </div>
+
+      <p id="stop-note" class="stop-note" hidden aria-live="polite"></p>
+      <div id="run-error-banner" class="alert-banner" role="alert" aria-live="polite" hidden></div>
+
+      <section class="card-surface progress-card" aria-label="Run progress">
+        <div class="progress-head">
+          <div class="progress-step-meta">
+            <span id="step-counter" class="step-counter">Step 1 of 10</span>
+            <span id="step-label" class="step-label">Read request</span>
+            <span id="broaden-badge" class="retry-badge" hidden></span>
+          </div>
+          <button type="button" id="toggle-graph-btn" class="btn-soft" aria-expanded="false" aria-controls="graph-drawer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="5" cy="6" r="2.5"></circle>
+              <circle cx="5" cy="18" r="2.5"></circle>
+              <circle cx="19" cy="12" r="2.5"></circle>
+              <path d="M7.5 6 H11 C14 6 14 12 16.5 12"></path>
+              <path d="M7.5 18 H11 C14 18 14 12 16.5 12"></path>
+            </svg>
+            <span>Show graph</span>
+          </button>
+        </div>
+
+        <div id="progress-segments" class="progress-segments" role="img" aria-label="Run steps progress"></div>
+
+        <div id="graph-drawer" class="graph-drawer" hidden>
+          <div id="graph-svg-container" class="graph-svg-container"></div>
+        </div>
+      </section>
+
+      <!-- LIVE PROGRESS CONTENT -->
+      <div id="run-live-pane" class="run-live-pane">
+        <section class="card-surface current-step-card" id="current-step-card" aria-label="Current step" aria-live="polite">
+          <div class="current-step-head">
+            <div>
+              <span id="current-step-eyebrow" class="step-eyebrow">Now running</span>
+              <h2 id="current-step-title">Read request</h2>
+            </div>
+            <span id="current-step-actor" class="actor-badge">Model</span>
+          </div>
+          <ul id="current-step-checklist" class="step-checklist"></ul>
+        </section>
+
+        <section class="card-surface stepper-summary-card" aria-label="All 10 workflow steps">
+          <h2 class="card-sub-title">Pipeline steps</h2>
+          <ol id="all-steps-list" class="all-steps-list"></ol>
+        </section>
+
+        <div class="run-bottom-split">
+          <section class="activity-card" aria-label="Activity log">
+            <h2 class="activity-title">Activity log</h2>
+            <div id="activity-log" class="activity-log" aria-live="polite"></div>
+          </section>
+
+          <section class="run-stats-grid" aria-label="Run state">
+            <div class="stat-tile">
+              <span class="stat-label">Fetched</span>
+              <span class="stat-val" id="stat-fetched">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Kept</span>
+              <span class="stat-val" id="stat-kept">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Duplicates</span>
+              <span class="stat-val" id="stat-dupes">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Broadenings</span>
+              <span class="stat-val" id="stat-retries">0 of 2</span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- PAUSED CLARIFICATION CONTENT -->
+      <form id="clarify-form" class="clarify-card" hidden novalidate>
+        <div class="clarify-head">
+          <span id="clarify-pill" class="clarify-pill">Clarification needed</span>
+          <h1>I need a little more to search well</h1>
+          <p id="clarify-subtitle" class="clarify-sub"></p>
+        </div>
+
+        <div id="clarify-error-banner" class="alert-banner" role="alert" aria-live="polite" hidden></div>
+        <div id="clarify-questions-container" class="clarify-questions"></div>
+
+        <div class="clarify-actions">
+          <button type="submit" id="resume-run-btn" class="btn-navy-lg">Resume run</button>
+          <button type="button" id="skip-assumptions-btn" class="btn-outline-lg">Skip and use assumptions</button>
+        </div>
+
+        <p id="clarify-thread-note" class="clarify-foot"></p>
+      </form>
+    </section>
+
+    <!-- BRIEF VIEW (#/brief) -->
+    <section id="view-brief" class="route-view brief-main" hidden aria-label="Talent market brief">
+      <div class="brief-top-bar">
+        <div class="brief-title-col">
+          <span class="brief-eyebrow">Talent market brief</span>
+          <h1 id="brief-request-title">—</h1>
+          <span id="brief-subtitle" class="brief-sub"></span>
+        </div>
+        <div class="brief-actions">
+          <button type="button" id="brief-run-again-btn" class="btn-outline">Run again</button>
+          <button type="button" id="brief-copy-summary-btn" class="btn-outline">Copy summary</button>
+          <button type="button" id="brief-download-json-btn" class="btn-outline">Download JSON</button>
+          <button type="button" id="brief-download-md-btn" class="btn-navy">Download Markdown</button>
+        </div>
+      </div>
+
+      <div id="brief-copy-feedback" class="copy-toast" role="status" aria-live="polite" hidden>Summary copied to clipboard.</div>
+
+      <!-- Outlook + 2x2 KPIs -->
+      <div class="brief-top-split">
+        <section class="card-surface outlook-card" aria-label="Hiring outlook">
+          <span class="card-label-muted">Hiring outlook</span>
+          <div class="outlook-pill-row">
+            <span id="brief-outlook-pill" class="outlook-pill">Competitive</span>
+          </div>
+          <p id="brief-outlook-reason" class="outlook-reason"></p>
+          <div id="brief-outlook-scale" class="outlook-scale"></div>
+        </section>
+
+        <section class="kpi-grid" aria-label="Key numbers">
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Postings analysed</span>
+            <span class="kpi-num" id="kpi-postings">—</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Median posting age</span>
+            <span class="kpi-num" id="kpi-age">—</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Median salary, per year</span>
+            <span class="kpi-num" id="kpi-salary">—</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Postings stating pay</span>
+            <span class="kpi-num" id="kpi-disclosed">—</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Summary -->
+      <section class="card-surface brief-section" aria-label="Summary">
+        <h2 class="section-h2">Summary</h2>
+        <p id="brief-summary-text" class="summary-copy"></p>
+      </section>
+
+      <!-- Insights -->
+      <section class="insights-wrap" aria-label="Insights">
+        <h2 class="section-h2">Insights</h2>
+        <div id="brief-insights-grid" class="insights-grid"></div>
+      </section>
+
+      <!-- Salary range bar -->
+      <section class="card-surface salary-card" aria-label="Salary range">
+        <div class="salary-head">
+          <h2 class="section-h2">Salary range, per year</h2>
+          <div class="salary-meta-right">
+            <span id="brief-salary-basis" class="muted-small"></span>
+            <span id="brief-salary-indicative-badge" class="indicative-badge" hidden></span>
+          </div>
+        </div>
+        <div id="brief-salary-chart" class="salary-chart"></div>
+      </section>
+
+      <!-- Skills + Top Employers -->
+      <div class="brief-mid-split">
+        <section class="card-surface bars-card" aria-label="Skills">
+          <div class="bars-head">
+            <h2 class="section-h2">Skills employers ask for</h2>
+            <span id="brief-skills-caption" class="muted-small"></span>
+          </div>
+          <div id="brief-skills-list" class="bars-list"></div>
+        </section>
+
+        <section class="card-surface bars-card" aria-label="Top hiring employers">
+          <div class="bars-head">
+            <h2 class="section-h2">Top hiring employers</h2>
+            <span class="muted-small">Number of postings</span>
+          </div>
+          <div id="brief-employers-list" class="bars-list"></div>
+        </section>
+      </div>
+
+      <!-- Recommendation -->
+      <section class="rec-card" aria-label="Recommendations">
+        <h2 class="section-h2">Recommendation</h2>
+        <div class="rec-grid">
+          <div class="rec-item">
+            <span class="rec-lbl">Job title to post</span>
+            <span class="rec-val" id="rec-job-title">—</span>
+          </div>
+          <div class="rec-item">
+            <span class="rec-lbl">Salary band to offer</span>
+            <span class="rec-val" id="rec-salary-band">—</span>
+            <span class="rec-sub" id="rec-salary-basis"></span>
+          </div>
+          <div class="rec-item">
+            <span class="rec-lbl">Skills to lead with</span>
+            <div class="rec-chips" id="rec-skills-chips"></div>
+            <span class="rec-sub" id="rec-skills-note" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Run notes accordion -->
+      <section class="run-notes-card" aria-label="Run notes">
+        <h2 class="run-notes-title">Run notes</h2>
+        <details open class="notes-accordion">
+          <summary>
+            <span>Questions asked and answers</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#566588" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9 L12 15 L18 9"></path>
+            </svg>
+          </summary>
+          <div id="notes-qa" class="notes-body"></div>
+        </details>
+        <details open class="notes-accordion">
+          <summary>
+            <span>Assumptions</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#566588" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9 L12 15 L18 9"></path>
+            </svg>
+          </summary>
+          <div id="notes-assumptions" class="notes-body"></div>
+        </details>
+        <details open class="notes-accordion">
+          <summary>
+            <span>Limitations</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#566588" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9 L12 15 L18 9"></path>
+            </svg>
+          </summary>
+          <div id="notes-limitations" class="notes-body"></div>
+        </details>
+        <details class="notes-accordion">
+          <summary>
+            <span>Failures</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#566588" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9 L12 15 L18 9"></path>
+            </svg>
+          </summary>
+          <div id="notes-failures" class="notes-body"></div>
+        </details>
+        <details class="notes-accordion">
+          <summary>
+            <span>Full run log</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#566588" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9 L12 15 L18 9"></path>
+            </svg>
+          </summary>
+          <div id="notes-full-log" class="notes-body"></div>
+        </details>
+      </section>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

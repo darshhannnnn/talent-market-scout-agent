@@ -1,0 +1,631 @@
+"""Offline FastAPI Web API, stop endpoint, sample replay, and static UI guard tests."""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+
+import app.graph.nodes as graph_nodes
+import app.services.skill_analysis as skill_analysis
+import app.tools.jobs_api as jobs_api
+import app.web.server as web_server
+from app.config import AdzunaSettings
+from app.schemas.clarity import ClarityAssessment, IntakeParse
+from app.schemas.market_brief import BriefNarrative, MarketBrief
+from app.schemas.search_plan import SearchPlan
+from app.services.skill_analysis import SkillExtractionBatch
+
+
+def _parse_sse_events(raw_text: str) -> list[dict]:
+    events: list[dict] = []
+    for chunk in raw_text.split("\n\n"):
+        lines = [line[5:].strip() for line in chunk.splitlines() if line.startswith("data:")]
+        if lines:
+            events.append(json.loads("\n".join(lines)))
+    return events
+
+
+class _FakeHttpResponse:
+    def __init__(self, status_code: int, payload: dict):
+        self.status_code = status_code
+        self._payload = payload
+        self.text = ""
+
+    def json(self) -> dict:
+        return self._payload
+
+
+class _WebFakeLLM:
+    """Fake LLM supporting clear, ambiguous HITL, skill extraction, and brief narrative."""
+
+    def __init__(self, *, ambiguous: bool = False, intake_hook=None, clarity_seq=None):
+        self._ambiguous = ambiguous
+        self._intake_hook = intake_hook
+        self._clarity_seq = iter(clarity_seq) if clarity_seq is not None else None
+        self._clarity_calls = 0
+
+    def with_structured_output(self, schema):
+        if schema is IntakeParse:
+            def _intake(msgs):
+                if self._intake_hook:
+                    return self._intake_hook(msgs)
+                if self._ambiguous:
+                    return IntakeParse(role="Engineer", location="Texas")
+                return IntakeParse(role="Data Analyst", location="Bangalore")
+
+            fn = _intake
+        elif schema is ClarityAssessment:
+            def _clarity(_msgs):
+                self._clarity_calls += 1
+                if self._clarity_seq is not None:
+                    return next(self._clarity_seq)
+                if not self._ambiguous:
+                    return ClarityAssessment(
+                        is_clear=True, role="Data Analyst", location="Bangalore", questions=[]
+                    )
+                if self._clarity_calls == 1:
+                    return ClarityAssessment(
+                        is_clear=False,
+                        role="Engineer",
+                        location="Texas",
+                        questions=[
+                            "Which engineering discipline?",
+                            "Which city in Texas?",
+                        ],
+                    )
+                return ClarityAssessment(
+                    is_clear=True,
+                    role="Software Engineer",
+                    location="Austin",
+                    questions=[],
+                )
+
+            fn = _clarity
+        elif schema is SearchPlan:
+            fn = lambda _m: SearchPlan(
+                country="us" if self._ambiguous else "in",
+                title_variants=(
+                    ["Software Engineer", "Software Developer", "Backend Engineer"]
+                    if self._ambiguous
+                    else ["Data Analyst", "Junior Data Analyst", "Senior Data Analyst"]
+                ),
+                location="Austin, Texas" if self._ambiguous else "Bangalore",
+            )
+        elif schema is SkillExtractionBatch:
+            fn = lambda _m: SkillExtractionBatch(items=[])
+        elif schema is BriefNarrative:
+            fn = lambda _m: BriefNarrative(
+                summary=(
+                    "Advertised postings show steady employer demand. "
+                    "Pay transparency remains limited across listings."
+                ),
+                insight_texts=["A", "B", "C", "D", "E"],
+                suggested_job_title="Software Engineer" if self._ambiguous else "Data Analyst",
+            )
+        else:
+            raise AssertionError(f"Unexpected schema: {schema}")
+
+        class _Runner:
+            def invoke(self, msgs):
+                return fn(msgs)
+
+        return _Runner()
+
+    def bind_tools(self, _tools):
+        class _NoTools:
+            def invoke(self, _msgs):
+                return AIMessage(content="", tool_calls=[])
+
+        return _NoTools()
+
+
+def _make_adzuna_payload(role_title: str, city: str, count: int = 4) -> dict:
+    return {
+        "count": count,
+        "results": [
+            {
+                "id": f"web-{role_title[:3]}-{i}",
+                "title": f"{role_title} {i}",
+                "company": {"display_name": f"WebCo {i}"},
+                "location": {"display_name": city},
+                "salary_min": 100000 + i * 5000,
+                "salary_max": 130000 + i * 5000,
+                "salary_is_predicted": "0",
+                "created": "2026-12-10T00:00:00Z",
+                "description": f"Need {role_title} experienced in Python, SQL, and React.",
+                "redirect_url": f"https://example.com/web/{i}",
+            }
+            for i in range(1, count + 1)
+        ],
+    }
+
+
+@pytest.fixture(autouse=True)
+def _isolate_web_env(monkeypatch, tmp_path):
+    web_server.reset_web_runtime()
+    monkeypatch.setattr(graph_nodes, "OUTPUTS_DIR", tmp_path / "outputs")
+    monkeypatch.setattr(jobs_api, "CACHE_DIR", tmp_path / "adzuna_cache")
+    monkeypatch.setenv("ADZUNA_CACHE", "false")
+    monkeypatch.setenv("GOOGLE_API_KEY", "AIzaSySentinelSecretGoogleKey123")
+    monkeypatch.setenv("ADZUNA_APP_ID", "sentinel-app-id-xyz")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "sentinel-app-key-999")
+    monkeypatch.setattr(jobs_api.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(
+        jobs_api,
+        "load_adzuna_settings",
+        lambda: AdzunaSettings(
+            adzuna_app_id="sentinel-app-id-xyz",
+            adzuna_app_key="sentinel-app-key-999",
+            adzuna_default_country="in",
+        ),
+    )
+
+
+def test_health_and_static_index_assets_and_offline_only():
+    """Health succeeds, static assets exist locally, and zero external URLs appear in static files."""
+    client = TestClient(web_server.app)
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    body = health.json()
+    assert body["status"] == "ok"
+    assert "sentinel" not in json.dumps(body).lower()
+    assert "AIza" not in json.dumps(body)
+
+    root = client.get("/")
+    assert root.status_code == 200
+    html = root.text
+
+    css_refs = re.findall(r'href="(/static/[^"]+)"', html)
+    js_refs = re.findall(r'src="(/static/[^"]+)"', html)
+    assert css_refs == ["/static/styles.css"]
+    assert js_refs == ["/static/app.js"]
+
+    # Every href/src in index.html must resolve locally (zero external CDN links)
+    all_refs = re.findall(r'(?:href|src)="([^"]+)"', html)
+    for ref in all_refs:
+        assert not ref.startswith(("http://", "https://", "//")), f"External ref disallowed: {ref}"
+        if ref.startswith("/static/"):
+            rel_name = ref.removeprefix("/static/")
+            assert (web_server.STATIC_DIR / rel_name).is_file()
+            assert client.get(ref).status_code == 200
+
+    for static_file in web_server.STATIC_DIR.rglob("*"):
+        if static_file.is_file():
+            content = static_file.read_text(encoding="utf-8")
+            scrubbed_ns = content.replace("http://www.w3.org/2000/svg", "")
+            assert "https://" not in scrubbed_ns and "http://" not in scrubbed_ns
+
+
+def test_static_ui_contains_no_concept_mock_strings():
+    """Guard against concept mock figures, employer names, or thread placeholders in static files."""
+    forbidden_substrings = [
+        "164 postings",
+        "Rs 8.4 L",
+        "₹8.4 L",
+        "SQL 78%",
+        "Northwind Analytics",
+        "Kestrel Retail",
+        "Lumen Labs",
+        "Orbit Finance",
+        "Helios Health",
+        "thread 7f3a91",
+        "7f3a91",
+        "52 s",
+        "211 postings",
+        "Nurse, Manchester",
+        "3 questions",
+        "Three quick questions",
+        "6 of 63",
+        "6 postings",
+        "postings analysed in saved brief",
+    ]
+    static_files = [p for p in web_server.STATIC_DIR.rglob("*") if p.is_file()]
+    assert len(static_files) >= 3
+
+    for path in static_files:
+        text = path.read_text(encoding="utf-8")
+        for mock_str in forbidden_substrings:
+            assert mock_str not in text, f"Found mock string '{mock_str}' in {path.name}"
+        assert not re.search(r"\b94\b", text), f"Found mock number '94' in {path.name}"
+        assert not re.search(r"\b63\b", text), f"Found hardcoded sample count '63' in {path.name}"
+
+    html_visible_text = re.sub(r"<[^>]+>", " ", (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+    assert not re.search(r"\b(6|63)\b", html_visible_text), "Hardcoded sample numbers found in index.html"
+
+
+def test_landing_stat_cta_and_skills_caption_binding():
+    """Landing cards bind disclosed/relevant stats dynamically, wire live/replay CTAs, and show snippet note."""
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Stat card starts hidden & empty so it stays hidden if sample data fails to load
+    assert 'id="landing-stat-card" hidden' in index_html
+    assert 'id="landing-stat-num"></div>' in index_html
+    assert 'id="landing-stat-cap"></div>' in index_html
+
+    # Dynamic binding in app.js from clear_request sample fields
+    assert 'el("landing-stat-num").textContent = disclosed + " of " + analysed;' in app_js
+    assert (
+        'el("landing-stat-cap").textContent = "postings state pay, so Scout marks salary as indicative";'
+        in app_js
+    )
+
+    # Skills lower-bound caption and Hero + Bottom CTA wiring
+    assert "Share of postings whose snippet mentions the skill (a lower bound)" in index_html
+    assert 'href="#/start?mode=live"' in index_html
+    assert "Let’s get started" in index_html
+    assert "Ready to dive in?" in index_html
+    assert 'href="#/start?mode=replay"' in index_html
+    assert "Replay a saved run" in index_html
+    assert "No API calls, works offline" in index_html
+    assert 'routeModeParam()' in app_js
+
+    # Live backend clear_request payload provides exact non-zero values consumed by landing card
+    client = TestClient(web_server.app)
+    resp = client.get("/api/samples/clear_request")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["analysis"]["compensation"]["n_disclosed"] == 6
+    assert payload["brief"]["run_notes"]["postings_analysed"] == 63
+
+
+def test_header_thread_chip_hidden_in_sample_replay_and_shown_in_live_mode():
+    """Header hides thread chip and preserves 'Saved sample' badge in replay, but keeps chip in live runs."""
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Sample replay resets threadId to empty rather than loading trace.thread_id
+    assert 'appState.threadId = "";' in app_js
+    assert "appState.threadId = trace.thread_id" not in app_js
+
+    # updateHeader only shows chip in live mode when threadId is present
+    assert 'if (appState.runKind === "live" && appState.threadId)' in app_js
+    assert 'chip.textContent = "";' in app_js
+    assert "chip.hidden = true;" in app_js
+
+    # On run & brief screens, sample replay always shows Saved sample badge (even when paused)
+    assert 'if (appState.runKind === "sample") {\n        badge.classList.add("status-sample");\n        badge.textContent = "Saved sample";' in app_js
+
+    # Live node events populate appState.threadId immediately
+    assert 'if (evt.thread_id && appState.runKind === "live") {\n        appState.threadId = evt.thread_id;\n      }' in app_js
+
+
+def test_start_streams_node_events_done_analysis_and_writes_analysis_json(monkeypatch):
+    """POST /api/runs/start emits node updates, analysis payload, elapsed_seconds, and analysis.json."""
+    fake_llm = _WebFakeLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Data Analyst", "Bangalore", count=4)
+        ),
+    )
+
+    client = TestClient(web_server.app)
+    resp = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+    assert resp.status_code == 200
+
+    events = _parse_sse_events(resp.text)
+    node_names = [e["node"] for e in events if e["type"] == "node"]
+    assert "intake" in node_names
+    assert "clean_dedupe" in node_names
+    assert "clarify" not in node_names
+
+    done_events = [e for e in events if e["type"] == "done"]
+    assert len(done_events) == 1
+    done = done_events[0]
+    brief = MarketBrief.model_validate(done["brief"])
+    assert brief.run_notes.original_request == "Data Analyst, Bangalore"
+    assert done["graph_trace"]["interrupt_fired"] is False
+    assert isinstance(done["elapsed_seconds"], (int, float))
+    assert "demand" in done["analysis"]
+    assert "compensation" in done["analysis"]
+    assert "skills" in done["analysis"]
+    assert "## Executive Summary" in done["markdown"]
+
+    out_dir = Path(done["output_dir"])
+    assert (out_dir / "analysis.json").is_file()
+    saved_analysis = json.loads((out_dir / "analysis.json").read_text(encoding="utf-8"))
+    assert saved_analysis["demand"]["relevant_count"] == brief.run_notes.postings_analysed
+
+
+def test_ambiguous_request_interrupts_then_resumes_same_thread(monkeypatch):
+    """Ambiguous request emits interrupt(1-3 questions); /resume completes on same thread_id."""
+    fake_llm = _WebFakeLLM(ambiguous=True)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Software Engineer", "Austin, Texas", count=4)
+        ),
+    )
+
+    client = TestClient(web_server.app)
+    start_resp = client.post("/api/runs/start", json={"request": "Engineer, Texas"})
+    assert start_resp.status_code == 200
+    start_events = _parse_sse_events(start_resp.text)
+
+    interrupt_events = [e for e in start_events if e["type"] == "interrupt"]
+    assert len(interrupt_events) == 1
+    intr = interrupt_events[0]
+    thread_id = intr["thread_id"]
+    start_nodes = [e for e in start_events if e["type"] == "node"]
+    assert start_nodes and all(e.get("thread_id") == thread_id for e in start_nodes)
+    assert 1 <= len(intr["questions"]) <= 3
+    assert intr["round"] == 1
+
+    resume_resp = client.post(
+        "/api/runs/resume",
+        json={"thread_id": thread_id, "answers": ["Software Engineer", "Austin"]},
+    )
+    assert resume_resp.status_code == 200
+    resume_events = _parse_sse_events(resume_resp.text)
+    resume_nodes = [e for e in resume_events if e["type"] == "node"]
+    assert resume_nodes and all(e.get("thread_id") == thread_id for e in resume_nodes)
+    done_events = [e for e in resume_events if e["type"] == "done"]
+    assert len(done_events) == 1
+
+    done = done_events[0]
+    assert done["thread_id"] == thread_id
+    assert done["graph_trace"]["interrupt_fired"] is True
+    assert done["graph_trace"]["pause_thread_id"] == thread_id
+    assert done["graph_trace"]["resume_thread_id"] == thread_id
+    assert "clarify" in done["graph_trace"]["node_order"]
+    brief = MarketBrief.model_validate(done["brief"])
+    assert brief.run_notes.clarification_answers == ["Software Engineer", "Austin"]
+
+
+def test_resume_unknown_thread_id_returns_clean_error():
+    """Resuming an unknown thread_id returns HTTP 404 without crashing."""
+    client = TestClient(web_server.app)
+    unknown_id = str(uuid.uuid4())
+    resp = client.post(
+        "/api/runs/resume",
+        json={"thread_id": unknown_id, "answers": ["Software Engineer", "Austin"]},
+    )
+    assert resp.status_code == 404
+    assert unknown_id in resp.json()["detail"]
+
+
+def test_stop_endpoint_ends_active_stream(monkeypatch):
+    """POST /api/runs/stop ends the active SSE stream cleanly and releases the lock."""
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _slow_intake(_msgs):
+        entered.set()
+        release.wait(timeout=3)
+        return IntakeParse(role="Data Analyst", location="Bangalore")
+
+    fake_llm = _WebFakeLLM(ambiguous=False, intake_hook=_slow_intake)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+
+    client = TestClient(web_server.app)
+    stream_result: dict[str, object] = {}
+
+    def _run():
+        r = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+        stream_result["status"] = r.status_code
+        stream_result["events"] = _parse_sse_events(r.text)
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    try:
+        assert entered.wait(timeout=3)
+        stop_resp = client.post("/api/runs/stop")
+        assert stop_resp.status_code == 200
+        assert stop_resp.json()["status"] == "stopping"
+    finally:
+        release.set()
+        t.join(timeout=5)
+
+    assert stream_result.get("status") == 200
+    events = stream_result.get("events") or []
+    assert any(e.get("type") == "error" and e.get("stopped") is True for e in events)
+    assert client.get("/api/health").json()["active_run"] is False
+
+
+def test_concurrent_second_run_is_rejected(monkeypatch):
+    """A second concurrent /api/runs/start request while one is executing returns 409."""
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _blocking_intake(_msgs):
+        entered.set()
+        release.wait(timeout=4)
+        return IntakeParse(role="Data Analyst", location="Bangalore")
+
+    fake_llm = _WebFakeLLM(ambiguous=False, intake_hook=_blocking_intake)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Data Analyst", "Bangalore", count=3)
+        ),
+    )
+
+    client = TestClient(web_server.app)
+    first_result: dict[str, int] = {}
+
+    def _run_first():
+        r = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+        first_result["status"] = r.status_code
+
+    t = threading.Thread(target=_run_first, daemon=True)
+    t.start()
+    try:
+        assert entered.wait(timeout=3)
+        second = client.post("/api/runs/start", json={"request": "Data Analyst, Pune"})
+        assert second.status_code == 409
+        assert "already in progress" in second.json()["detail"].lower()
+    finally:
+        release.set()
+        t.join(timeout=5)
+
+    assert first_result.get("status") == 200
+
+
+def test_samples_endpoints_return_both_samples_without_api_calls():
+    """GET /api/samples and GET /api/samples/{name} expose the saved clear & ambiguous bundles."""
+    client = TestClient(web_server.app)
+    listing = client.get("/api/samples")
+    assert listing.status_code == 200
+    samples = {item["name"]: item for item in listing.json()["samples"]}
+    assert sorted(samples.keys()) == ["ambiguous_request", "clear_request"]
+    assert samples["clear_request"]["relevant_count"] == 63
+    assert samples["clear_request"]["questions_count"] == 0
+    assert samples["clear_request"]["outlook"] == "Competitive"
+    assert samples["ambiguous_request"]["relevant_count"] == 98
+    assert samples["ambiguous_request"]["questions_count"] == 2
+    assert samples["ambiguous_request"]["outlook"] == "Competitive"
+
+    for name in ("clear_request", "ambiguous_request"):
+        detail = client.get(f"/api/samples/{name}")
+        assert detail.status_code == 200
+        payload = detail.json()
+        MarketBrief.model_validate(payload["brief"])
+        assert payload["markdown"]
+        assert payload["graph_trace"]
+        assert payload["skills_ranked_only"] is False
+        assert len(payload["analysis"]["skills"]["skills"]) >= 3
+        if name == "clear_request":
+            assert payload["questions"] == []
+            assert payload["answers"] == []
+        else:
+            assert len(payload["questions"]) == 2
+            assert len(payload["answers"]) == 2
+
+    bad = client.get("/api/samples/nonexistent_sample")
+    assert bad.status_code == 404
+
+
+def test_sample_replay_top3_mismatch_falls_back_to_unpercented_ranked_list(monkeypatch, tmp_path):
+    """When replayed top-3 skill order/counts disagree with brief.json, omit percentages and return ranked list."""
+    sample_dir = tmp_path / "samples" / "mismatch_sample"
+    sample_dir.mkdir(parents=True)
+
+    # Postings only mention SQL (2x), Python (1x), Excel (1x)
+    postings = [
+        {
+            "id": "p1",
+            "title": "Data Analyst",
+            "company": "CoA",
+            "location": "Pune",
+            "created": "2026-12-10T00:00:00Z",
+            "description": "Requires SQL and Python.",
+            "salary_min": 500000,
+            "salary_max": 700000,
+            "salary_is_predicted": False,
+            "raw": {},
+        },
+        {
+            "id": "p2",
+            "title": "Data Analyst",
+            "company": "CoB",
+            "location": "Pune",
+            "created": "2026-12-10T00:00:00Z",
+            "description": "Requires SQL and Excel.",
+            "salary_min": 600000,
+            "salary_max": 800000,
+            "salary_is_predicted": False,
+            "raw": {},
+        },
+    ]
+    brief_data = {
+        "summary": "Two postings were analysed in Pune. Pay is disclosed in both.",
+        "insights": [
+            {"text": "2 postings.", "confidence": "Low", "confidence_reason": "n=2", "n_postings": 2, "metric": "demand_volume"},
+            {"text": "2 recent.", "confidence": "Low", "confidence_reason": "n=2", "n_postings": 2, "metric": "recency_14d"},
+            {
+                "text": "Top concrete skills mentioned: Tableau (2, 100.0%), SQL (2, 100.0%), Looker (1, 50.0%).",
+                "confidence": "Low",
+                "confidence_reason": "n=2",
+                "n_postings": 2,
+                "metric": "top_skills",
+            },
+        ],
+        "recommendations": {
+            "job_title": "Data Analyst",
+            "salary_band": {"min": 550000.0, "max": 750000.0, "currency": "INR", "period": "annual", "basis": "indicative"},
+            "top_skills": ["Tableau", "SQL", "Looker"],
+            "skills_note": None,
+        },
+        "hiring_outlook": {"rating": "Favourable", "reason": "Small sample"},
+        "run_notes": {
+            "original_request": "Data Analyst, Pune",
+            "clarification_questions": [],
+            "clarification_answers": [],
+            "postings_fetched": 2,
+            "postings_analysed": 2,
+            "assumptions": [],
+            "limitations": [],
+            "failures": [],
+            "data_limited": True,
+        },
+        "generated_at": "2026-12-11T00:00:00+00:00",
+    }
+    (sample_dir / "postings.json").write_text(json.dumps(postings), encoding="utf-8")
+    (sample_dir / "brief.json").write_text(json.dumps(brief_data), encoding="utf-8")
+
+    monkeypatch.setattr(web_server, "SAMPLES_DIR", tmp_path / "samples")
+    client = TestClient(web_server.app)
+    resp = client.get("/api/samples/mismatch_sample")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["skills_ranked_only"] is True
+    assert payload["analysis"]["skills"]["skills"] == [
+        {"skill": "Tableau", "count": None, "pct": None},
+        {"skill": "SQL", "count": None, "pct": None},
+        {"skill": "Looker", "count": None, "pct": None},
+    ]
+
+
+def test_invalid_empty_and_oversized_inputs_rejected():
+    """Empty, whitespace-only, HTML-only, and oversized request strings fail validation cleanly."""
+    client = TestClient(web_server.app)
+    for bad_req in ("", "   ", "<script></script>", "x" * 301):
+        resp = client.post("/api/runs/start", json={"request": bad_req})
+        assert resp.status_code == 422
+
+
+def test_no_env_secrets_leak_in_responses_or_errors(monkeypatch):
+    """Configured secret values never appear in SSE error messages, run logs, or health JSON."""
+    def _leaking_llm():
+        raise RuntimeError(
+            "Auth failed for AIzaSySentinelSecretGoogleKey123 "
+            "and https://api.adzuna.com?app_id=sentinel-app-id-xyz&app_key=sentinel-app-key-999"
+        )
+
+    monkeypatch.setattr(graph_nodes, "get_llm", _leaking_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", _leaking_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(401, {"error": "sentinel-app-key-999"}),
+    )
+
+    client = TestClient(web_server.app)
+    resp = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+    assert resp.status_code == 200
+    raw = resp.text
+
+    for secret in (
+        "AIzaSySentinelSecretGoogleKey123",
+        "sentinel-app-id-xyz",
+        "sentinel-app-key-999",
+    ):
+        assert secret not in raw
