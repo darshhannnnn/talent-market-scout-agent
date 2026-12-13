@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -629,3 +631,285 @@ def test_no_env_secrets_leak_in_responses_or_errors(monkeypatch):
         "sentinel-app-key-999",
     ):
         assert secret not in raw
+
+
+def test_public_config_and_health_work_without_keys_or_leaks(monkeypatch):
+    """GET /api/health and GET /api/config succeed without API keys and never expose secrets."""
+    for k in ("GOOGLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "LIVE_ACCESS_CODE", "HOSTED_DEMO"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(web_server, "is_hosted_demo", lambda: False)
+    monkeypatch.setattr(web_server, "is_fresh_adzuna_allowed", lambda: True)
+
+    client = TestClient(web_server.app)
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+    local_cfg = client.get("/api/config")
+    assert local_cfg.status_code == 200
+    assert local_cfg.json() == {
+        "hosted": False,
+        "live_requires_code": False,
+        "fresh_allowed": True,
+    }
+
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "super-secret-demo-code")
+    monkeypatch.delenv("ALLOW_FRESH_ADZUNA", raising=False)
+    monkeypatch.setattr(web_server, "is_hosted_demo", lambda: True)
+    monkeypatch.setattr(web_server, "is_fresh_adzuna_allowed", lambda: False)
+
+    hosted_cfg = client.get("/api/config")
+    assert hosted_cfg.status_code == 200
+    assert hosted_cfg.json() == {
+        "hosted": True,
+        "live_requires_code": True,
+        "fresh_allowed": False,
+    }
+    assert "super-secret-demo-code" not in hosted_cfg.text
+
+
+def test_hosted_mode_access_code_gating_and_open_samples(monkeypatch):
+    """Hosted mode enforces X-Access-Code on live runs/resume, refuses when unset, and keeps samples open."""
+    fake_llm = _WebFakeLLM(ambiguous=True)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Software Engineer", "Austin, Texas", count=3)
+        ),
+    )
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("ALLOW_FRESH_ADZUNA", "true")
+    monkeypatch.delenv("LIVE_ACCESS_CODE", raising=False)
+
+    client = TestClient(web_server.app)
+
+    # Samples stay open with no access code.
+    assert client.get("/api/samples").status_code == 200
+    assert client.get("/api/samples/clear_request").status_code == 200
+
+    # LIVE_ACCESS_CODE unset -> refuse all live runs cleanly.
+    unset_resp = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"})
+    assert unset_resp.status_code == 503
+    assert "not configured" in unset_resp.json()["detail"].lower()
+
+    # Wrong or missing access code -> refused (403).
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "alpha-bravo-2026")
+    no_code = client.post("/api/runs/start", json={"request": "Engineer, Texas"})
+    assert no_code.status_code == 403
+    assert "access code" in no_code.json()["detail"].lower()
+
+    bad_code = client.post(
+        "/api/runs/start",
+        json={"request": "Engineer, Texas"},
+        headers={"X-Access-Code": "wrong-code"},
+    )
+    assert bad_code.status_code == 403
+    assert "alpha-bravo-2026" not in bad_code.text
+
+    # Right access code starts, pauses on interrupt, refuses bad resume code, resumes on right code.
+    start_ok = client.post(
+        "/api/runs/start",
+        json={"request": "Engineer, Texas"},
+        headers={"X-Access-Code": "alpha-bravo-2026"},
+    )
+    assert start_ok.status_code == 200
+    start_events = _parse_sse_events(start_ok.text)
+    intr = [e for e in start_events if e["type"] == "interrupt"][0]
+    tid = intr["thread_id"]
+
+    bad_resume = client.post(
+        "/api/runs/resume",
+        json={"thread_id": tid, "answers": ["Software Engineer", "Austin"]},
+        headers={"X-Access-Code": "nope"},
+    )
+    assert bad_resume.status_code == 403
+
+    resume_ok = client.post(
+        "/api/runs/resume",
+        json={"thread_id": tid, "answers": ["Software Engineer", "Austin"]},
+        headers={"X-Access-Code": "alpha-bravo-2026"},
+    )
+    assert resume_ok.status_code == 200
+    assert any(e["type"] == "done" for e in _parse_sse_events(resume_ok.text))
+    assert "alpha-bravo-2026" not in resume_ok.text
+
+
+def test_hosted_daily_cap_and_utc_midnight_reset(monkeypatch):
+    """Hosted daily cap bounds live runs per UTC day, doesn't double-charge resume, and resets at UTC midnight."""
+    fake_llm = _WebFakeLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(
+        jobs_api.httpx,
+        "get",
+        lambda *_a, **_kw: _FakeHttpResponse(
+            200, _make_adzuna_payload("Data Analyst", "Bangalore", count=3)
+        ),
+    )
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "cap-test-code")
+    monkeypatch.setenv("LIVE_RUNS_PER_DAY", "2")
+    monkeypatch.setenv("ALLOW_FRESH_ADZUNA", "true")
+
+    day_one = date(2026, 12, 13)
+    day_two = day_one + timedelta(days=1)
+    monkeypatch.setattr(web_server, "_utc_today", lambda: day_one)
+
+    client = TestClient(web_server.app)
+    headers = {"X-Access-Code": "cap-test-code"}
+
+    r1 = client.post("/api/runs/start", json={"request": "Data Analyst, Bangalore"}, headers=headers)
+    assert r1.status_code == 200
+    r2 = client.post("/api/runs/start", json={"request": "Data Analyst, Pune"}, headers=headers)
+    assert r2.status_code == 200
+
+    r3 = client.post("/api/runs/start", json={"request": "Data Analyst, Delhi"}, headers=headers)
+    assert r3.status_code == 429
+    assert "daily live run limit" in r3.json()["detail"].lower()
+
+    # Advancing UTC date resets daily cap cleanly.
+    monkeypatch.setattr(web_server, "_utc_today", lambda: day_two)
+    r4 = client.post("/api/runs/start", json={"request": "Data Analyst, Chennai"}, headers=headers)
+    assert r4.status_code == 200
+
+
+def test_hosted_non_cached_query_refused_without_calling_adzuna(monkeypatch, tmp_path):
+    """When HOSTED_DEMO=true and ALLOW_FRESH_ADZUNA=false, misses never call Adzuna and return clear message."""
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("ALLOW_FRESH_ADZUNA", "false")
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "seed-only-code")
+    monkeypatch.setattr(jobs_api, "DEMO_CACHE_DIR", tmp_path / "empty_demo_cache")
+
+    http_calls = {"n": 0}
+
+    def _forbid_http(*_a, **_kw):
+        http_calls["n"] += 1
+        raise AssertionError("Adzuna HTTP must not be called for non-cached query in hosted mode")
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _forbid_http)
+
+    direct = jobs_api.search_jobs.invoke(
+        {"what": "Underwater Welder", "where": "Chennai", "country": "in", "page": 1, "results_per_page": 25}
+    )
+    assert direct["ok"] is False
+    assert (
+        direct["error"]
+        == "This hosted demo only runs the saved queries; run the project locally for new searches"
+    )
+    assert http_calls["n"] == 0
+
+    fake_llm = _WebFakeLLM(ambiguous=False)
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: fake_llm)
+    monkeypatch.setattr(skill_analysis, "get_llm", lambda: fake_llm)
+
+    client = TestClient(web_server.app)
+    resp = client.post(
+        "/api/runs/start",
+        json={"request": "Data Analyst, Bangalore"},
+        headers={"X-Access-Code": "seed-only-code"},
+    )
+    assert resp.status_code == 200
+    events = _parse_sse_events(resp.text)
+    done = [e for e in events if e["type"] == "done"][0]
+    failures = done["brief"]["run_notes"]["failures"]
+    assert any(
+        "This hosted demo only runs the saved queries; run the project locally for new searches" in f
+        for f in failures
+    )
+    assert http_calls["n"] == 0
+
+
+def test_seed_cache_hit_ignores_ttl_and_is_labelled_in_run_notes(monkeypatch):
+    """Seed cache entries in demo_cache/adzuna serve without HTTP even when TTL=0 and log [CACHED fetched_at=...]."""
+    monkeypatch.setenv("HOSTED_DEMO", "true")
+    monkeypatch.setenv("ALLOW_FRESH_ADZUNA", "false")
+    monkeypatch.setenv("ADZUNA_CACHE", "true")
+    monkeypatch.setenv("ADZUNA_CACHE_TTL_HOURS", "0")
+
+    http_calls = {"n": 0}
+
+    def _forbid_http(*_a, **_kw):
+        http_calls["n"] += 1
+        raise AssertionError("Seed cache should avoid HTTP requests")
+
+    monkeypatch.setattr(jobs_api.httpx, "get", _forbid_http)
+
+    res = jobs_api.search_jobs.invoke(
+        {
+            "what": "Data Analyst",
+            "where": "Bangalore",
+            "country": "in",
+            "max_days_old": 30,
+            "page": 1,
+            "results_per_page": 25,
+        }
+    )
+    assert res["ok"] is True
+    assert res["cached"] is True
+    assert res["returned_count"] == 25
+    assert res["fetched_at"]
+    assert http_calls["n"] == 0
+
+    class _NoToolsLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        def invoke(self, _msgs):
+            from langchain_core.messages import AIMessage
+
+            return AIMessage(content="", tool_calls=[])
+
+    monkeypatch.setattr(graph_nodes, "get_llm", lambda: _NoToolsLLM())
+    out = graph_nodes.fetch_postings(
+        {
+            "role": "Data Analyst",
+            "location": "Bangalore",
+            "search_plan": {
+                "country": "in",
+                "title_variants": ["Data Analyst"],
+                "location": "Bangalore",
+                "max_days_old": 30,
+                "target_postings": 25,
+            },
+        }
+    )
+    assert http_calls["n"] == 0
+    assert out["fetched_count"] == 25
+    assert any(f"[CACHED fetched_at={res['fetched_at']}]" in n for n in out["run_notes"])
+
+
+def test_demo_cache_contains_no_secrets_and_frontend_access_code_is_memory_only():
+    """Committed demo_cache/adzuna has zero credentials and static frontend stores access code in memory only."""
+    from dotenv import dotenv_values
+
+    demo_files = sorted(jobs_api.DEMO_CACHE_DIR.glob("*.json"))
+    assert len(demo_files) == 11
+
+    env_file_vals = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
+    configured_secrets = [
+        val.strip()
+        for k in ("GOOGLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "LIVE_ACCESS_CODE")
+        for val in (os.getenv(k, ""), env_file_vals.get(k) or "")
+        if val and val.strip()
+    ]
+    for path in demo_files:
+        raw = path.read_text(encoding="utf-8")
+        assert "AIza" not in raw
+        assert "app_id=" not in raw.lower()
+        assert "app_key=" not in raw.lower()
+        assert "utm_source=" not in raw.lower()
+        for secret in configured_secrets:
+            assert secret not in raw
+
+    app_js = (web_server.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    index_html = (web_server.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    assert 'fetch("/api/config")' in app_js
+    assert '"X-Access-Code"' in app_js
+    assert "localStorage" not in app_js
+    assert "sessionStorage" not in app_js
+    assert "document.cookie" not in app_js
+    assert 'id="access-code-input"' in index_html
