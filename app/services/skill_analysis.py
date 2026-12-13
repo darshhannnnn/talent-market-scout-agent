@@ -64,16 +64,19 @@ def extract_skills_batch(
         return {}, []
 
     payload_items: list[dict[str, str]] = []
-    valid_ids: set[str] = set()
-    keyword_matches: dict[str, set[str]] = {}
+    valid_ids: list[str] = []
+    seen_ids: set[str] = set()
+    clean_rows: list[tuple[str, str, str]] = []
     for idx, posting in enumerate(postings_batch):
         pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
-        valid_ids.add(pid)
+        if pid not in seen_ids:
+            seen_ids.add(pid)
+            valid_ids.append(pid)
         title = str(posting.get("title") or "")
         raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
         desc_raw = posting.get("description") or raw_obj.get("description")
         desc_clean = _strip_html(desc_raw)
-        keyword_matches[pid] = extract_skills_keywords(title, desc_clean)
+        clean_rows.append((pid, title, desc_clean))
         payload_items.append(
             {
                 "posting_id": pid,
@@ -87,42 +90,67 @@ def extract_skills_batch(
         HumanMessage(content=json.dumps(payload_items)),
     ]
     notes: list[str] = []
+    valid_id_set = set(valid_ids)
 
+    response: SkillExtractionBatch | None = None
     last_exc: Exception | None = None
     for _attempt in range(2):
         try:
             structured_llm = get_llm().with_structured_output(SkillExtractionBatch)
-            response = structured_llm.invoke(messages)
-            if not isinstance(response, SkillExtractionBatch):
-                response = SkillExtractionBatch.model_validate(response)
-
-            extracted: dict[str, set[str]] = {
-                pid: set(keyword_matches[pid]) for pid in valid_ids
-            }
-            for item in response.items:
-                if item.posting_id not in valid_ids:
-                    continue
-                for raw_skill in item.skills:
-                    canon = normalize_skill(raw_skill)
-                    if canon and not is_generic_skill(canon):
-                        extracted[item.posting_id].add(canon)
-            return extracted, notes
+            raw_resp = structured_llm.invoke(messages)
+            response = (
+                raw_resp
+                if isinstance(raw_resp, SkillExtractionBatch)
+                else SkillExtractionBatch.model_validate(raw_resp)
+            )
+            break
         except Exception as exc:
             last_exc = exc
 
-    notes.append(
-        f"skill_analysis: LLM batch failed after retry ({type(last_exc).__name__}); "
-        "used deterministic keyword fallback"
-    )
-    return keyword_matches, notes
+    keyword_matches: dict[str, set[str]] = {
+        pid: set() for pid in valid_ids
+    }
+    for pid, title, desc_clean in clean_rows:
+        keyword_matches[pid].update(extract_skills_keywords(title, desc_clean))
+
+    if response is None:
+        notes.append(
+            f"skill_analysis: LLM batch failed after retry ({type(last_exc).__name__}); "
+            "used deterministic keyword fallback"
+        )
+        return keyword_matches, notes
+
+    extracted: dict[str, set[str]] = {
+        pid: set(keyword_matches[pid]) for pid in valid_id_set
+    }
+    for item in response.items:
+        if item.posting_id not in valid_id_set:
+            continue
+        for raw_skill in item.skills:
+            canon = normalize_skill(raw_skill)
+            if canon and not is_generic_skill(canon):
+                extracted[item.posting_id].add(canon)
+    return extracted, notes
 
 
-def analyze_skills(
+def split_postings_into_batches(
     postings: list[dict[str, Any]],
     *,
     batch_size: int | None = None,
+) -> list[list[dict[str, Any]]]:
+    """Chunk postings into batches of at most BATCH_SIZE preserving order."""
+    eff_batch_size = max(1, int(batch_size if batch_size is not None else BATCH_SIZE))
+    return [postings[i : i + eff_batch_size] for i in range(0, len(postings), eff_batch_size)]
+
+
+def aggregate_skill_results(
+    postings: list[dict[str, Any]],
+    skills_by_posting: dict[str, set[str]],
+    *,
+    batches_count: int,
+    batch_notes: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Batch postings (<= BATCH_SIZE) and aggregate canonical concrete skills once per posting ID."""
+    """Aggregate canonical skill sets once per unique posting ID cleanly."""
     if not postings:
         return {
             "total_analysed": 0,
@@ -135,16 +163,8 @@ def analyze_skills(
             "notes": [],
         }
 
-    eff_batch_size = max(1, int(batch_size if batch_size is not None else BATCH_SIZE))
-    batches = [
-        postings[i : i + eff_batch_size]
-        for i in range(0, len(postings), eff_batch_size)
-    ]
-
-    skills_by_posting: dict[str, set[str]] = {}
     unique_posting_order: list[str] = []
     seen_ids: set[str] = set()
-    all_notes: list[str] = []
     short_desc_count = 0
     total_desc_chars = 0
 
@@ -153,19 +173,14 @@ def analyze_skills(
         if pid not in seen_ids:
             seen_ids.add(pid)
             unique_posting_order.append(pid)
-            skills_by_posting[pid] = set()
             raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
-            desc_text = _strip_html(posting.get("description") or raw_obj.get("description"), max_chars=10_000)
+            desc_text = _strip_html(
+                posting.get("description") or raw_obj.get("description"),
+                max_chars=10_000,
+            )
             total_desc_chars += len(desc_text)
             if len(desc_text) < 300:
                 short_desc_count += 1
-
-    for batch_num, batch in enumerate(batches, start=1):
-        batch_extracted, batch_notes = extract_skills_batch(batch)
-        for pid, skill_set in batch_extracted.items():
-            skills_by_posting.setdefault(pid, set()).update(skill_set)
-        for note in batch_notes:
-            all_notes.append(f"batch {batch_num}/{len(batches)}: {note}")
 
     total_analysed = len(unique_posting_order)
     short_desc_pct = (
@@ -174,6 +189,8 @@ def analyze_skills(
         else 0.0
     )
     avg_desc_chars = round(total_desc_chars / total_analysed) if total_analysed > 0 else 0
+
+    all_notes = list(batch_notes or [])
     all_notes.append(
         f"Adzuna descriptions are truncated snippets (about {avg_desc_chars} characters on average); "
         "skill frequencies are a lower bound."
@@ -207,7 +224,7 @@ def analyze_skills(
 
     return {
         "total_analysed": total_analysed,
-        "batches": len(batches),
+        "batches": batches_count,
         "short_descriptions_count": short_desc_count,
         "short_descriptions_pct": short_desc_pct,
         "avg_description_chars": avg_desc_chars,
@@ -215,3 +232,62 @@ def analyze_skills(
         "by_skill": by_skill_sorted,
         "notes": all_notes,
     }
+
+
+def merge_batch_skill_results(
+    postings: list[dict[str, Any]],
+    batch_results: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Deterministically reduce parallel extract_batch outputs into unified skill statistics."""
+    sorted_batches = sorted(batch_results, key=lambda item: int(item.get("batch_index", 0)))
+    total_batches = len(sorted_batches)
+    skills_by_posting: dict[str, set[str]] = {}
+    all_notes: list[str] = []
+
+    for seq_idx, batch_item in enumerate(sorted_batches, start=1):
+        for row in batch_item.get("postings") or []:
+            pid = str(row.get("posting_id") or "")
+            if not pid:
+                continue
+            skill_set = skills_by_posting.setdefault(pid, set())
+            for raw_skill in row.get("skills") or []:
+                canon = normalize_skill(str(raw_skill))
+                if canon and not is_generic_skill(canon):
+                    skill_set.add(canon)
+        for note in batch_item.get("notes") or []:
+            all_notes.append(f"batch {seq_idx}/{total_batches}: {note}")
+
+    return aggregate_skill_results(
+        postings,
+        skills_by_posting,
+        batches_count=total_batches,
+        batch_notes=all_notes,
+    )
+
+
+def analyze_skills(
+    postings: list[dict[str, Any]],
+    *,
+    batch_size: int | None = None,
+) -> dict[str, Any]:
+    """Batch postings (<= BATCH_SIZE) and aggregate canonical concrete skills once per posting ID."""
+    if not postings:
+        return aggregate_skill_results([], {}, batches_count=0)
+
+    batches = split_postings_into_batches(postings, batch_size=batch_size)
+    skills_by_posting: dict[str, set[str]] = {}
+    all_notes: list[str] = []
+
+    for batch_num, batch in enumerate(batches, start=1):
+        batch_extracted, batch_notes = extract_skills_batch(batch)
+        for pid, skill_set in batch_extracted.items():
+            skills_by_posting.setdefault(pid, set()).update(skill_set)
+        for note in batch_notes:
+            all_notes.append(f"batch {batch_num}/{len(batches)}: {note}")
+
+    return aggregate_skill_results(
+        postings,
+        skills_by_posting,
+        batches_count=len(batches),
+        batch_notes=all_notes,
+    )

@@ -14,6 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.config import get_max_parallel_batches
 from app.graph.workflow import build_graph
 
 _VARIANT_STAT_RE = re.compile(
@@ -23,7 +24,10 @@ _VARIANT_STAT_RE = re.compile(
 
 def main() -> None:
     graph = build_graph(checkpointer=MemorySaver())
-    config = {"configurable": {"thread_id": "check-fetch-bangalore"}}
+    config = {
+        "configurable": {"thread_id": "check-fetch-bangalore"},
+        "max_concurrency": get_max_parallel_batches(),
+    }
     result = graph.invoke({"request_raw": "Data Analyst, Bangalore"}, config=config)
 
     print("=== SearchPlan ===")

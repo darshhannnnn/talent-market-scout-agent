@@ -12,13 +12,17 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.config import get_max_parallel_batches
 from app.graph.workflow import build_graph
 
 
 def _run_query(request_raw: str, show_details: bool = True) -> None:
     print(f"================ {request_raw} ================")
     graph = build_graph(checkpointer=MemorySaver())
-    config = {"configurable": {"thread_id": f"check-clean-{uuid.uuid4()}"}}
+    config = {
+        "configurable": {"thread_id": f"check-clean-{uuid.uuid4()}"},
+        "max_concurrency": get_max_parallel_batches(),
+    }
 
     round_num = 0
     final_state: dict = {"request_raw": request_raw, "run_notes": []}

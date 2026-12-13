@@ -25,6 +25,7 @@ from app.config import (
     COUNTRY_CURRENCY_MAP,
     get_live_access_code,
     get_live_runs_per_day,
+    get_max_parallel_batches,
     is_fresh_adzuna_allowed,
     is_hosted_demo,
 )
@@ -334,7 +335,10 @@ def _stream_graph_execution(
 ) -> Iterator[str]:
     """Execute one graph pass on a worker thread, yielding SSE events cleanly with timeout/stop."""
     graph = get_web_graph()
-    config = {"configurable": {"thread_id": thread_id}}
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "max_concurrency": get_max_parallel_batches(),
+    }
     event_q: queue.Queue[tuple[str, Any]] = queue.Queue()
 
     def _worker() -> None:
