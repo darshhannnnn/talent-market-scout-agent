@@ -12,6 +12,7 @@ An interactive LangGraph + Gemini + Adzuna talent market intelligence agent that
 - [Objective](#objective)
 - [Features](#features)
 - [Architecture](#architecture)
+- [Long-term Memory](#long-term-memory)
 - [Setup](#setup)
 - [API Key Configuration](#api-key-configuration)
 - [Running the Agent](#running-the-agent)
@@ -45,10 +46,21 @@ flowchart LR
 ```
 
 **Graph flow (`app/graph/workflow.py`):**
-- `START -> intake -> assess_clarity -> (clarify loop max 2 rounds) -> plan_search -> (optional approve_plan pause) -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings | >200 postings Send fan-out to extract_batch) -> analyse -> write_brief -> render_outputs -> END`
-- **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `batch_skill_results`, `analysis`, `final_report`, and append-only `run_notes`.
+- `START -> intake -> load_preferences -> assess_clarity -> (clarify loop max 2 rounds) -> save_preferences -> plan_search -> (optional approve_plan pause) -> fetch_postings -> clean_dedupe -> (broaden_search loop max 2 retries -> fetch_postings | >200 postings Send fan-out to extract_batch) -> analyse -> write_brief -> render_outputs -> END`
+- **`ScoutState` (`app/graph/state.py`):** Tracks `request_raw`, parsed query fields, preference provenance (`currency_source`, `country_source`, `default_country`), clarification Q&A/round, `search_plan`, `postings`, counts (`fetched_count`, `unique_count`, `relevant_count`, `retry_count`), `data_limited`, `dataset_notes`, `batch_skill_results`, `analysis`, `final_report`, and append-only `run_notes`.
 
 See [docs/architecture.md](docs/architecture.md) for the full Mermaid workflow diagram, design decisions, and retry/loop bounds.
+
+## Long-term Memory
+
+Talent Market Scout uses a LangGraph `InMemoryStore` (`app/memory.py`) to remember explicit user preferences across separate runs (`thread_id`s and process restarts):
+
+- **What is stored (and nothing else):** Only two allowed keys under namespace `("preferences", "local")`: `currency` (ISO code such as `USD` or `INR`) and `default_country` (two-letter Adzuna code such as `us` or `in`). Location-inferred currencies or countries have source `"inferred"` and are **never** saved; request text, answers, names, employers, and credentials are never stored.
+- **Where it persists:** Atomically snapshotted to `.memory/preferences.json` (git-ignored via `.memory/`), and reloaded into a fresh `InMemoryStore` on startup. Corrupt or missing snapshots start empty with a recorded run note.
+- **How to inspect or forget:**
+  - CLI: `python -m app.main --show-preferences`, `python -m app.main --forget-preferences`, or skip reading/writing for one run with `--no-memory`.
+  - Web API / UI: `GET /api/memory`, `DELETE /api/memory`, and the **"Remembered preferences"** chip with **"Forget"** on the start screen.
+- **Hosted mode off by default:** Controlled by `MEMORY_ENABLED` (`true` locally by default; defaults to `false` when `HOSTED_DEMO=true` so public visitors do not share one local preference store). In hosted mode `/api/memory` returns `enabled: false`.
 
 ## Setup
 Requires **Python 3.11+** (tested on Python 3.12).
@@ -77,6 +89,7 @@ Variables in `.env.example`:
 - `ADZUNA_CACHE` — Enable/disable on-disk Adzuna response cache (`true` / `false`, default: `true`)
 - `ADZUNA_CACHE_TTL_HOURS` — Cache TTL in hours (default: `24`)
 - `MAX_PARALLEL_BATCHES` — Optional concurrency cap (`max_concurrency`, default: `3`) for parallel `Send` skill-extraction batches when `postings > 200`
+- `MEMORY_ENABLED` — Enable/disable LangGraph Store preference memory (`true` locally by default; defaults to `false` when `HOSTED_DEMO=true`)
 
 Verify connectivity before running the full pipeline:
 ```bash

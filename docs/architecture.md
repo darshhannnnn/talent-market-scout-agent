@@ -5,6 +5,8 @@
 ```mermaid
 flowchart LR
     U[User / CLI] --> LG[LangGraph StateGraph]
+    LG --> CP[MemorySaver Checkpointer]
+    LG --> ST[InMemoryStore Preferences + .memory/preferences.json]
     LG --> GEM[Google Gemini LLM]
     LG --> ADZ[Adzuna Jobs API]
     LG --> SVC[Services: cleaning, demand, salary, skills]
@@ -16,11 +18,13 @@ flowchart LR
 ```mermaid
 flowchart TD
     START([START]) --> intake
-    intake --> assess_clarity
+    intake --> load_preferences
+    load_preferences --> assess_clarity
     assess_clarity -->|clarification_questions non-empty| clarify
-    assess_clarity -->|clear| plan_search
+    assess_clarity -->|clear| save_preferences
     clarify -->|still ambiguous and round < 2| clarify
-    clarify -->|clear or round >= 2| plan_search
+    clarify -->|clear or round >= 2| save_preferences
+    save_preferences --> plan_search
     plan_search -->|approve_plan is True| approve_plan
     plan_search -->|approve_plan is False| fetch_postings
     approve_plan --> fetch_postings
@@ -37,11 +41,11 @@ flowchart TD
 
 ## Nodes and Edges
 
-- **Nodes:** `intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `extract_batch`, `analyse`, `write_brief`, `render_outputs`.
-- **Sequential edges:** `START -> intake -> assess_clarity`, `approve_plan -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `extract_batch -> analyse -> write_brief -> render_outputs -> END`.
+- **Nodes:** `intake`, `load_preferences`, `assess_clarity`, `clarify`, `save_preferences`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `extract_batch`, `analyse`, `write_brief`, `render_outputs`.
+- **Sequential edges:** `START -> intake -> load_preferences -> assess_clarity`, `save_preferences -> plan_search`, `approve_plan -> fetch_postings -> clean_dedupe`, `broaden_search -> fetch_postings`, `extract_batch -> analyse -> write_brief -> render_outputs -> END`.
 - **Conditional routers:**
-  - `route_after_assess` (`assess_clarity -> clarify | plan_search`)
-  - `route_after_clarify` (`clarify -> clarify | plan_search`, max 2 rounds)
+  - `route_after_assess` (`assess_clarity -> clarify | save_preferences`)
+  - `route_after_clarify` (`clarify -> clarify | save_preferences`, max 2 rounds)
   - `route_after_plan` (`plan_search -> approve_plan | fetch_postings`, enters `approve_plan` only when `approve_plan=True`)
   - `route_after_clean` (`clean_dedupe -> broaden_search | Send(extract_batch) list | analyse`, bounded to 2 retries against `MIN_POSTINGS = 30`, fanning out via `Send` only when `len(postings) > BATCH_SIZE`)
 
@@ -55,6 +59,11 @@ flowchart TD
 | `seniority` | `str \| None` | Target seniority level if specified |
 | `work_mode` | `str \| None` | Preferred work arrangement (remote, hybrid, onsite) |
 | `currency` | `str \| None` | Target currency code for salary reporting |
+| `currency_source` | `str \| None` | Provenance of `currency`: `user`, `memory`, `inferred`, or `None` |
+| `default_country` | `str \| None` | Explicit or remembered Adzuna country code |
+| `country_source` | `str \| None` | Provenance of `default_country`: `user`, `memory`, `inferred`, or `None` |
+| `memory_enabled` | `bool` | Whether Store preference loading/saving runs for this thread |
+| `user_id` | `str` | Store namespace user ID (defaults to `local`) |
 | `clarification_questions` | `list[str]` | Follow-up questions when request is ambiguous |
 | `clarification_answers` | `list[str]` | User responses to clarification questions |
 | `clarification_round` | `int` | Number of clarification rounds completed (max 2) |
@@ -79,7 +88,8 @@ flowchart TD
 3. **Search retries:** Broadening retries are capped at 2 and routed by `route_after_clean`, which compares `relevant_count` against `MIN_POSTINGS`.
 4. **Parallel map-reduce skill extraction (`Send` API):** Datasets larger than `BATCH_SIZE` (`200`) fan out via `route_after_clean` into `Send("extract_batch", ...)` branches instead of running sequentially inside `analyse`, because LLM structured-output calls are I/O-bound and dominate runtime on large datasets. Keeping `<= 200` postings on the direct `clean_dedupe -> analyse` edge avoids orchestration overhead on small runs, while sorting reduced `batch_skill_results` by `batch_index` and aggregating by unique posting ID guarantees order-independent results identical to single-batch execution, bounded by `max_concurrency = MAX_PARALLEL_BATCHES` (`3`) to respect free-tier LLM rate limits.
 5. **Final report generation:** Analysis outputs populate a Pydantic market-brief model, which is then rendered into JSON and Markdown deliverables.
-6. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
+6. **Checkpointer vs. Store (short-term vs. long-term memory):** The `MemorySaver` checkpointer tracks ephemeral, per-run `ScoutState` keyed by `thread_id` so clarification and plan-approval interrupts pause and resume cleanly inside one session. By contrast, the LangGraph `InMemoryStore` (`app/memory.py`, backed by an atomic local JSON snapshot at `.memory/preferences.json`) persists only explicit user preferences (`currency` and `default_country` under `("preferences", user_id)`) across separate runs and process restarts without storing request text, answers, or location-inferred values.
+7. **Hiring outlook proxy:** The rule-based `HiringOutlook` score is a **demand-side proxy** derived strictly from Adzuna posting signals (volume, employer breadth, recency share, salary dispersion, and pay disclosure rate); no candidate-supply data is available.
 
 ## Retry & Loop Bounds
 

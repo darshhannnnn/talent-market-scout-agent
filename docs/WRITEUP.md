@@ -1,9 +1,9 @@
 ## Architecture
 
-Talent Market Scout is built on a 12-node LangGraph `StateGraph` (`intake`, `assess_clarity`, `clarify`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `extract_batch`, `analyse`, `write_brief`, `render_outputs`). Alongside clarify-or-skip (`route_after_assess`) and enough-postings-or-broaden (`route_after_clean`, max 2 retries), `route_after_clarify` caps clarification at 2 rounds and `route_after_plan` routes to the optional `approve_plan` pause. When relevant postings exceed `BATCH_SIZE` (`200`), `route_after_clean` fans out via LangGraph's `Send` API to `extract_batch` branches (bounded by `max_concurrency = MAX_PARALLEL_BATCHES`, default `3`), and `analyse` reduces `batch_skill_results` deterministically by `batch_index` and unique posting ID (datasets `<= 200` go straight to `analyse`).
+Talent Market Scout is built on a 14-node LangGraph `StateGraph` (`intake`, `load_preferences`, `assess_clarity`, `clarify`, `save_preferences`, `plan_search`, `approve_plan`, `fetch_postings`, `clean_dedupe`, `broaden_search`, `extract_batch`, `analyse`, `write_brief`, `render_outputs`). Alongside clarify-or-skip (`route_after_assess`) and enough-postings-or-broaden (`route_after_clean`, max 2 retries), `route_after_clarify` caps clarification at 2 rounds and `route_after_plan` routes to the optional `approve_plan` pause. When relevant postings exceed `BATCH_SIZE` (`200`), `route_after_clean` fans out via LangGraph's `Send` API to `extract_batch` branches (bounded by `max_concurrency = MAX_PARALLEL_BATCHES`, default `3`), and `analyse` reduces `batch_skill_results` deterministically by `batch_index` and unique posting ID (datasets `<= 200` go straight to `analyse`). Explicit `currency` and `default_country` preferences persist across runs via LangGraph's `InMemoryStore` (`("preferences", user_id)`), snapshotted atomically to a local JSON file (`.memory/preferences.json`) while never saving location-inferred values or personal text.
 
 `ScoutState` organizes execution data into five functional groups:
-- **Intent:** `request_raw`, `role`, `location`, `seniority`, `work_mode`, `currency`, `approve_plan`.
+- **Intent & preferences:** `request_raw`, `role`, `location`, `seniority`, `work_mode`, `currency`, `currency_source`, `default_country`, `country_source`, `approve_plan`, `memory_enabled`, `user_id`.
 - **Clarification:** `clarification_questions`, `asked_questions`, `clarification_answers`, `clarification_round`.
 - **Retrieval & cleaning:** `search_plan`, `postings`, `fetched_count`, `unique_count`, `relevant_count`, `retry_count`.
 - **Caveats & analysis:** `data_limited`, `dataset_notes`, `batch_skill_results`, `analysis`, `final_report`.
@@ -32,4 +32,3 @@ Because LangGraph re-executes the interrupted node from the top upon resume, eve
 - Integrate a second jobs source with full descriptions to reduce snippet bias.
 - Incorporate candidate-supply metrics alongside posting demand in `HiringOutlook`.
 - Expose checkpoints and saved brief artifacts behind a lightweight web UI.
-- Persist user currency and default location preferences across sessions using LangGraph `Store`.
