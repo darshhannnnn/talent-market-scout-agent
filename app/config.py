@@ -191,6 +191,17 @@ def is_fresh_adzuna_allowed() -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
+def is_memory_enabled() -> bool:
+    """Return whether Store preference memory is enabled (True locally; False by default when HOSTED_DEMO=true)."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("MEMORY_ENABLED", "").strip().lower()
+    if is_hosted_demo():
+        return raw in {"1", "true", "yes", "on"}
+    if not raw:
+        return True
+    return raw not in {"0", "false", "no", "off"}
+
+
 def load_settings() -> Settings:
     """Load and validate all required application settings."""
     vals = _require_env(

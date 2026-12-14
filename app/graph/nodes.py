@@ -9,11 +9,20 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langgraph.store.base import BaseStore
 from langgraph.types import Overwrite, interrupt
 
-from app.config import MIN_POSTINGS, load_adzuna_settings
+from app.config import MIN_POSTINGS, is_memory_enabled, load_adzuna_settings
 from app.graph.state import ScoutState
 from app.llm import get_llm
+from app.memory import (
+    DEFAULT_USER_ID,
+    consume_snapshot_warning,
+    load_preferences_from_store,
+    normalize_country,
+    normalize_currency,
+    save_preferences_to_store,
+)
 from app.schemas.clarity import ClarityAssessment, IntakeParse
 from app.schemas.market_brief import (
     BriefNarrative,
@@ -110,13 +119,18 @@ _US_STATE_NAMES: frozenset[str] = frozenset(
 
 _INTAKE_SYSTEM_PROMPT = (
     "You parse a raw job-market search request into structured fields: "
-    "role, location, seniority, work_mode, and currency (any may be null if not stated).\n"
+    "role, location, seniority, work_mode, currency, currency_explicit, default_country, and country_explicit "
+    "(any optional field may be null if not stated).\n"
     "Rules:\n"
     "- Extract natural-language phrasings accurately (e.g., 'data analyst in Pune' -> "
     "role='data analyst', location='Pune').\n"
     "- Keep location strictly as a geographic place (city, metro, state, or country). "
     "NEVER put work-mode words (remote, hybrid, onsite) into location.\n"
-    "- Put remote/hybrid/onsite into work_mode (lowercase)."
+    "- Put remote/hybrid/onsite into work_mode (lowercase).\n"
+    "- Set currency and currency_explicit=True ONLY when the user explicitly asks for or names a salary currency "
+    "(e.g., 'in USD', 'salary in INR'). If not explicitly asked, leave currency=null and currency_explicit=False.\n"
+    "- Set default_country and country_explicit=True ONLY when the user explicitly specifies a target/default country code "
+    "(e.g., 'country gb', 'default country us'). Do NOT set default_country just from a city or state name."
 )
 
 _ASSESS_SYSTEM_PROMPT = (
@@ -132,17 +146,21 @@ _ASSESS_SYSTEM_PROMPT = (
     "- Keep location strictly as a geographic place; put remote/hybrid/onsite only in work_mode.\n"
     "- If ambiguous (is_clear=False), return 1 to 3 concise, targeted clarification questions.\n"
     "- If clear (is_clear=True), return an empty questions list.\n"
-    "- Extract role, location, seniority, work_mode, and currency whenever stated or clearly implied."
+    "- Extract role, seniority, work_mode, and location whenever stated. Set currency (currency_explicit=True) "
+    "ONLY when the user explicitly asks for a currency (e.g., 'in USD', 'salary in INR'); leave currency=null otherwise."
 )
 
 _CLARIFY_SYSTEM_PROMPT = (
     "You update a job-market search request after receiving user clarification answers. "
-    "Extract and refine role, location, seniority, work_mode, and currency using the original request, "
+    "Extract and refine role, location, seniority, work_mode, currency, and default_country using the original request, "
     "the questions asked, and all user answers so far.\n"
-    "- The user's latest answer ALWAYS wins for role, location, seniority, work_mode, and currency.\n"
+    "- The user's latest answer ALWAYS wins for role, location, seniority, work_mode, currency, and default_country.\n"
     "- Keep location strictly as a geographic place (city, metro, state, or country). "
     "NEVER put work-mode words (remote, hybrid, onsite) into location; put them in work_mode (lowercase) instead. "
     "For example, 'mumbai, remote' -> location='Mumbai', work_mode='remote'.\n"
+    "- Set currency and currency_explicit=True ONLY when the user explicitly states or asks for a currency "
+    "(e.g., 'in USD', 'salary in INR', or naming 'USD'/'INR'/'GBP'/'EUR'). Leave currency=null if not explicitly stated.\n"
+    "- Set default_country and country_explicit=True ONLY when the user explicitly states a country preference.\n"
     "- Flag conflicts: if any answer contradicts or does not fit the original request "
     "(e.g., a city outside the originally stated state or country such as 'Mumbai' when the request said 'Texas', "
     "or a discipline unrelated to the original role), set has_conflict=True and add a concise item to conflicts "
@@ -159,7 +177,8 @@ _PLAN_SYSTEM_PROMPT = (
     "Rules:\n"
     "- Infer the two-letter lowercase Adzuna country code from location "
     "(e.g., Bangalore/Pune/Mumbai/India -> 'in'; Austin/Texas/New York/US -> 'us'; London/UK -> 'gb'; "
-    "Toronto/Canada -> 'ca'; Sydney/Australia -> 'au').\n"
+    "Toronto/Canada -> 'ca'; Sydney/Australia -> 'au'). If preferred default_country is provided and location is "
+    "non-country-specific (or default_country source is 'user'), use that country code.\n"
     "- Preserve the full qualified location (for example 'Austin, Texas') verbatim in SearchPlan.location.\n"
     "- Provide 3 to 5 realistic job title_variants suitable for querying Adzuna.\n"
     "- Adzuna has NO dedicated seniority or work_mode filter parameter, so when seniority or work_mode "
@@ -268,9 +287,81 @@ def _apply_assumptions(
     )
 
 
+_CURRENCY_MENTION_ALIASES: dict[str, tuple[str, ...]] = {
+    "USD": ("usd", "us dollar", "us dollars", "dollar", "dollars", "$"),
+    "INR": ("inr", "indian rupee", "indian rupees", "rupee", "rupees", "rs", "₹"),
+    "GBP": ("gbp", "pound sterling", "british pound", "pounds", "£"),
+    "EUR": ("eur", "euro", "euros", "€"),
+    "CAD": ("cad", "canadian dollar", "canadian dollars"),
+    "AUD": ("aud", "australian dollar", "australian dollars"),
+    "SGD": ("sgd", "singapore dollar", "singapore dollars"),
+}
+
+_EXPLICIT_COUNTRY_RE = re.compile(
+    r"\b(?:default\s+)?country(?:\s+code)?\s*(?:=|:|is|in|to)?\s*(in|us|usa|gb|uk|ca|au|de|fr|sg|xyz)\b"
+    r"|\b(?:prefer(?:red)?\s+country)\s*(?:=|:|is)?\s*(in|us|usa|gb|uk|ca|au|de|fr|sg)\b",
+    re.IGNORECASE,
+)
+
+_FALLBACK_CURRENCY_RE = re.compile(
+    r"(?:,?\s*(?:with\s+)?(?:salary|salaries|pay|report(?:ed)?)?\s+in\s+(USD|INR|GBP|EUR|CAD|AUD|SGD|XYZ))\b"
+    r"|(?:,?\s*currency\s*(?:=|:|is)?\s*(USD|INR|GBP|EUR|CAD|AUD|SGD|XYZ))\b",
+    re.IGNORECASE,
+)
+
+
+def _text_explicitly_mentions_currency(text: str, currency: str | None) -> bool:
+    """Return True only when `text` explicitly names or asks for a salary currency."""
+    norm = normalize_currency(currency)
+    if not norm or not text:
+        return False
+    if re.search(rf"\b{re.escape(norm)}\b", text, re.IGNORECASE):
+        return True
+    for alias in _CURRENCY_MENTION_ALIASES.get(norm, ()):
+        if len(alias) == 1 and alias in {"$","₹","£","€"}:
+            if alias in text:
+                return True
+        elif re.search(rf"\b{re.escape(alias)}\b", text, re.IGNORECASE):
+            return True
+    return False
+
+
+def _text_explicitly_mentions_country(text: str, country_code: str | None) -> bool:
+    """Return True only when `text` explicitly states a country/default-country preference."""
+    norm = normalize_country(country_code)
+    if not norm or not text:
+        return False
+    for match in _EXPLICIT_COUNTRY_RE.finditer(text):
+        tok = next((g for g in match.groups() if g), "")
+        cand = "us" if tok.lower() == "usa" else normalize_country(tok)
+        if cand == norm:
+            return True
+    return False
+
+
 def _fallback_comma_parse(raw: str) -> IntakeParse:
     """Split raw 'role, location' on the first comma when LLM intake parsing fails."""
     text = raw.strip()
+    currency: str | None = None
+    currency_explicit = False
+    default_country: str | None = None
+    country_explicit = False
+
+    cur_match = _FALLBACK_CURRENCY_RE.search(text)
+    if cur_match:
+        tok = next((g for g in cur_match.groups() if g), "")
+        currency = normalize_currency(tok)
+        currency_explicit = currency is not None
+        text = (text[: cur_match.start()] + " " + text[cur_match.end() :]).strip(" ,")
+
+    ctry_match = _EXPLICIT_COUNTRY_RE.search(text)
+    if ctry_match:
+        tok = next((g for g in ctry_match.groups() if g), "")
+        cand = "us" if tok.lower() == "usa" else tok
+        default_country = normalize_country(cand)
+        country_explicit = default_country is not None
+        text = (text[: ctry_match.start()] + " " + text[ctry_match.end() :]).strip(" ,")
+
     if "," in text:
         role_part, location_part = text.split(",", 1)
         role = role_part.strip() or None
@@ -278,13 +369,26 @@ def _fallback_comma_parse(raw: str) -> IntakeParse:
     else:
         role = text or None
         location = None
-    return IntakeParse(role=role, location=location)
+    return IntakeParse(
+        role=role,
+        location=location,
+        currency=currency,
+        currency_explicit=currency_explicit,
+        default_country=default_country,
+        country_explicit=country_explicit,
+    )
 
 
 def intake(state: ScoutState) -> dict:
     """Parse raw request into structured fields via LLM with comma-split fallback."""
     raw = state.get("request_raw", "").strip()
     notes: list[str] = []
+    mem_enabled = (
+        bool(state["memory_enabled"])
+        if "memory_enabled" in state and state["memory_enabled"] is not None
+        else is_memory_enabled()
+    )
+    user_id = str(state.get("user_id") or DEFAULT_USER_ID).strip() or DEFAULT_USER_ID
 
     try:
         structured_llm = get_llm().with_structured_output(IntakeParse)
@@ -302,9 +406,35 @@ def intake(state: ScoutState) -> dict:
         )
         parsed = _fallback_comma_parse(raw)
 
+    currency_val = normalize_currency(parsed.currency)
+    currency_src: str | None = state.get("currency_source")
+    if currency_val is not None:
+        if _text_explicitly_mentions_currency(raw, currency_val):
+            currency_src = "user"
+        else:
+            currency_src = "inferred"
+    elif "currency" in state and state.get("currency") is not None:
+        currency_val = normalize_currency(state.get("currency"))
+    else:
+        currency_val = None
+        currency_src = None
+
+    country_val = normalize_country(parsed.default_country)
+    country_src: str | None = state.get("country_source")
+    if country_val is not None:
+        if _text_explicitly_mentions_country(raw, country_val):
+            country_src = "user"
+        else:
+            country_src = "inferred"
+    elif "default_country" in state and state.get("default_country") is not None:
+        country_val = normalize_country(state.get("default_country"))
+    else:
+        country_val = None
+        country_src = None
+
     notes.append(
         f"intake: parsed role={parsed.role!r}, location={parsed.location!r}, "
-        f"seniority={parsed.seniority!r}, work_mode={parsed.work_mode!r}, currency={parsed.currency!r}"
+        f"seniority={parsed.seniority!r}, work_mode={parsed.work_mode!r}, currency={currency_val!r}"
     )
 
     updates: dict[str, Any] = {
@@ -312,14 +442,56 @@ def intake(state: ScoutState) -> dict:
         "location": parsed.location,
         "retry_count": state.get("retry_count", 0),
         "clarification_round": state.get("clarification_round", 0),
+        "memory_enabled": mem_enabled,
+        "user_id": user_id,
         "run_notes": notes,
     }
     if parsed.seniority is not None:
         updates["seniority"] = parsed.seniority
     if parsed.work_mode is not None:
         updates["work_mode"] = parsed.work_mode
-    if parsed.currency is not None:
-        updates["currency"] = parsed.currency
+    updates["currency"] = currency_val
+    updates["currency_source"] = currency_src
+    updates["default_country"] = country_val
+    updates["country_source"] = country_src
+    return updates
+
+
+def load_preferences(state: ScoutState, *, store: BaseStore = None) -> dict:
+    """Apply remembered currency/default_country from LangGraph Store when not explicitly set."""
+    mem_enabled = (
+        bool(state["memory_enabled"])
+        if "memory_enabled" in state and state["memory_enabled"] is not None
+        else is_memory_enabled()
+    )
+    if not mem_enabled or store is None:
+        return {
+            "memory_enabled": False,
+            "run_notes": ["load_preferences: skipped (memory disabled)"],
+        }
+
+    user_id = str(state.get("user_id") or DEFAULT_USER_ID).strip() or DEFAULT_USER_ID
+    notes: list[str] = []
+    warn = consume_snapshot_warning()
+    if warn:
+        notes.append(f"load_preferences: {warn}")
+
+    prefs = load_preferences_from_store(store, user_id=user_id)
+    updates: dict[str, Any] = {"memory_enabled": True}
+
+    if "currency" in prefs and state.get("currency_source") != "user":
+        updates["currency"] = prefs["currency"]
+        updates["currency_source"] = "memory"
+        notes.append(f"applied remembered preference: currency={prefs['currency']}")
+
+    if "default_country" in prefs and state.get("country_source") != "user":
+        updates["default_country"] = prefs["default_country"]
+        updates["country_source"] = "memory"
+        notes.append(f"applied remembered preference: default_country={prefs['default_country']}")
+
+    if not notes:
+        notes.append("load_preferences: no remembered preferences applied")
+    updates["run_notes"] = notes
     return updates
 
 
@@ -327,12 +499,13 @@ def assess_clarity(state: ScoutState) -> dict:
     """Assess role and location specificity via LLM structured output with heuristic fallback."""
     role = state.get("role")
     location = state.get("location")
+    raw_request = state.get("request_raw", "")
     notes: list[str] = []
 
     try:
         structured_llm = get_llm().with_structured_output(ClarityAssessment)
         prompt = (
-            f"Raw request: {state.get('request_raw', '')!r}\n"
+            f"Raw request: {raw_request!r}\n"
             f"Parsed role: {role!r}\n"
             f"Parsed location: {location!r}\n"
             f"Parsed work_mode: {state.get('work_mode')!r}"
@@ -381,8 +554,24 @@ def assess_clarity(state: ScoutState) -> dict:
         updates["seniority"] = assessment.seniority
     if assessment.work_mode is not None:
         updates["work_mode"] = assessment.work_mode
-    if assessment.currency is not None:
-        updates["currency"] = assessment.currency
+
+    cand_cur = normalize_currency(assessment.currency)
+    if cand_cur is not None:
+        if _text_explicitly_mentions_currency(raw_request, cand_cur):
+            updates["currency"] = cand_cur
+            updates["currency_source"] = "user"
+        elif state.get("currency_source") not in {"user", "memory"}:
+            updates["currency"] = cand_cur
+            updates["currency_source"] = "inferred"
+
+    cand_ctry = normalize_country(assessment.default_country)
+    if cand_ctry is not None:
+        if _text_explicitly_mentions_country(raw_request, cand_ctry):
+            updates["default_country"] = cand_ctry
+            updates["country_source"] = "user"
+        elif state.get("country_source") not in {"user", "memory"}:
+            updates["default_country"] = cand_ctry
+            updates["country_source"] = "inferred"
     return updates
 
 
@@ -479,6 +668,9 @@ def clarify(state: ScoutState) -> dict:
     seniority = state.get("seniority")
     work_mode = state.get("work_mode")
     currency = state.get("currency")
+    currency_source = state.get("currency_source")
+    default_country = state.get("default_country")
+    country_source = state.get("country_source")
     notes: list[str] = [
         f"clarify (round {next_round}): received {len(new_answers)} answer(s)"
     ]
@@ -488,7 +680,8 @@ def clarify(state: ScoutState) -> dict:
         prompt = (
             f"Original request: {state.get('request_raw', '')!r}\n"
             f"Current fields: role={role!r}, location={location!r}, "
-            f"seniority={seniority!r}, work_mode={work_mode!r}, currency={currency!r}\n"
+            f"seniority={seniority!r}, work_mode={work_mode!r}, currency={currency!r}, "
+            f"default_country={default_country!r}\n"
             f"Questions asked: {questions!r}\n"
             f"All answers so far: {all_answers!r}"
         )
@@ -518,7 +711,36 @@ def clarify(state: ScoutState) -> dict:
     )
     updated_seniority = assessment.seniority if assessment.seniority is not None else seniority
     updated_work_mode = assessment.work_mode if assessment.work_mode is not None else work_mode
-    updated_currency = assessment.currency if assessment.currency is not None else currency
+
+    new_answers_text = " ".join(new_answers)
+    all_user_text = f"{state.get('request_raw', '')} {' '.join(all_answers)}"
+    cand_cur = normalize_currency(assessment.currency)
+    updated_currency = currency
+    updated_currency_source = currency_source
+    if cand_cur is not None:
+        ans_explicit = _text_explicitly_mentions_currency(new_answers_text, cand_cur) or (
+            assessment.currency_explicit and _text_explicitly_mentions_currency(all_user_text, cand_cur)
+        )
+        if ans_explicit:
+            updated_currency = cand_cur
+            updated_currency_source = "user"
+        elif currency_source not in {"user", "memory"}:
+            updated_currency = cand_cur
+            updated_currency_source = "inferred"
+
+    cand_ctry = normalize_country(assessment.default_country)
+    updated_country = default_country
+    updated_country_source = country_source
+    if cand_ctry is not None:
+        ans_ctry_explicit = _text_explicitly_mentions_country(new_answers_text, cand_ctry) or (
+            assessment.country_explicit and _text_explicitly_mentions_country(all_user_text, cand_ctry)
+        )
+        if ans_ctry_explicit:
+            updated_country = cand_ctry
+            updated_country_source = "user"
+        elif country_source not in {"user", "memory"}:
+            updated_country = cand_ctry
+            updated_country_source = "inferred"
 
     if has_conflict:
         conflict_detail = "; ".join(assessment.conflicts) if assessment.conflicts else "answer contradicted original request"
@@ -550,7 +772,9 @@ def clarify(state: ScoutState) -> dict:
             updated_location = assumed_fields["location"]
             updated_seniority = assumed_fields["seniority"]
             updated_work_mode = assumed_fields["work_mode"]
-            updated_currency = assumed_fields["currency"]
+            if updated_currency is None and assumed_fields["currency"] is not None:
+                updated_currency = assumed_fields["currency"]
+                updated_currency_source = "inferred"
             notes.append(
                 "clarify (round 2 limit reached): proceeding with stated assumptions: "
                 + "; ".join(assumptions)
@@ -562,12 +786,43 @@ def clarify(state: ScoutState) -> dict:
         "seniority": updated_seniority,
         "work_mode": updated_work_mode,
         "currency": updated_currency,
+        "currency_source": updated_currency_source,
+        "default_country": updated_country,
+        "country_source": updated_country_source,
         "clarification_answers": all_answers,
         "clarification_questions": next_questions,
         "asked_questions": asked_questions,
         "clarification_round": next_round,
         "run_notes": notes,
     }
+
+
+def save_preferences(state: ScoutState, *, store: BaseStore = None) -> dict:
+    """Persist explicit user-stated currency/default_country into LangGraph Store."""
+    mem_enabled = (
+        bool(state["memory_enabled"])
+        if "memory_enabled" in state and state["memory_enabled"] is not None
+        else is_memory_enabled()
+    )
+    if not mem_enabled or store is None:
+        return {"run_notes": ["save_preferences: skipped (memory disabled)"]}
+
+    user_id = str(state.get("user_id") or DEFAULT_USER_ID).strip() or DEFAULT_USER_ID
+    cur_to_save = state.get("currency") if state.get("currency_source") == "user" else None
+    ctry_to_save = state.get("default_country") if state.get("country_source") == "user" else None
+    if not cur_to_save and not ctry_to_save:
+        return {"run_notes": ["save_preferences: no explicit user preferences to save"]}
+
+    saved = save_preferences_to_store(
+        store,
+        user_id=user_id,
+        currency=cur_to_save,
+        default_country=ctry_to_save,
+    )
+    if not saved:
+        return {"run_notes": ["save_preferences: no valid explicit user preferences to save"]}
+    parts = ", ".join(f"{k}={v}" for k, v in saved.items())
+    return {"run_notes": [f"save_preferences: saved {parts}"]}
 
 
 _IN_LOCATIONS = frozenset(
@@ -579,8 +834,20 @@ _US_HINTS = _US_STATE_NAMES | frozenset(
 )
 
 
-def _infer_country_code(location: str | None) -> str:
-    """Infer a default Adzuna country code from location text."""
+def _location_has_country_hint(location: str | None) -> bool:
+    loc = (location or "").lower()
+    return any(token in loc for token in (_IN_LOCATIONS | _GB_LOCATIONS | _US_HINTS))
+
+
+def _infer_country_code(
+    location: str | None,
+    *,
+    default_country: str | None = None,
+    country_source: str | None = None,
+) -> str:
+    """Infer Adzuna country code, honoring explicit or remembered default_country appropriately."""
+    if country_source == "user" and default_country:
+        return str(default_country).strip().lower()
     loc = (location or "").lower()
     if any(token in loc for token in _IN_LOCATIONS):
         return "in"
@@ -588,6 +855,8 @@ def _infer_country_code(location: str | None) -> str:
         return "gb"
     if any(token in loc for token in _US_HINTS):
         return "us"
+    if default_country:
+        return str(default_country).strip().lower()
     try:
         return load_adzuna_settings().adzuna_default_country.lower()
     except Exception:
@@ -650,7 +919,11 @@ def _fallback_search_plan(state: ScoutState) -> SearchPlan:
     location = (state.get("location") or "Bangalore").strip()
     seniority = state.get("seniority")
     work_mode = state.get("work_mode")
-    country = _infer_country_code(location)
+    country = _infer_country_code(
+        location,
+        default_country=state.get("default_country"),
+        country_source=state.get("country_source"),
+    )
 
     base_variants = _deterministic_role_variants(role)[:3]
     # Seniority and work_mode have no Adzuna API filter; add them as title_variant keywords.
@@ -687,6 +960,8 @@ def plan_search(state: ScoutState) -> dict:
             f"Location: {location!r}\n"
             f"Seniority: {seniority!r}\n"
             f"Work mode: {work_mode!r}\n"
+            f"Preferred default_country: {state.get('default_country')!r} "
+            f"(source={state.get('country_source')!r})\n"
             f"Clarification answers: {answers!r}\n"
             f"Broadening level: {retry_count}"
         )
@@ -732,6 +1007,15 @@ def plan_search(state: ScoutState) -> dict:
         or plan.location.strip().lower() == location.split(",", 1)[0].strip().lower()
     ):
         plan.location = location.strip()
+
+    if state.get("country_source") == "user" and state.get("default_country"):
+        plan.country = str(state["default_country"]).strip().lower()
+    elif (
+        state.get("country_source") == "memory"
+        and state.get("default_country")
+        and not _location_has_country_hint(location)
+    ):
+        plan.country = str(state["default_country"]).strip().lower()
 
     plan.broadening_level = retry_count
     plan_dict = plan.model_dump()
@@ -1430,8 +1714,16 @@ def analyse(state: ScoutState) -> dict:
     postings = list(state.get("postings") or [])
     batch_results = list(state.get("batch_skill_results") or [])
     plan = dict(state.get("search_plan") or {})
-    country = str(plan.get("country") or _infer_country_code(state.get("location")))
-    requested_currency = state.get("currency")
+    country = str(
+        plan.get("country")
+        or _infer_country_code(
+            state.get("location"),
+            default_country=state.get("default_country"),
+            country_source=state.get("country_source"),
+        )
+    )
+    currency_source = state.get("currency_source")
+    requested_currency = None if currency_source == "inferred" else state.get("currency")
     data_limited = bool(state.get("data_limited", False))
     dataset_notes = list(state.get("dataset_notes") or [])
 

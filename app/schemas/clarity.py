@@ -80,7 +80,31 @@ class IntakeParse(BaseModel):
     )
     currency: str | None = Field(
         default=None,
-        description="Preferred salary currency code if mentioned or implied (e.g., USD, INR).",
+        description=(
+            "Preferred salary currency ISO code ONLY when explicitly requested by the user "
+            "(e.g., 'in USD', 'salary in INR'). Leave null if omitted or only implied by location."
+        ),
+    )
+    currency_explicit: bool = Field(
+        default=False,
+        description=(
+            "True ONLY when the user explicitly asked for a salary currency; "
+            "False if omitted or inferred from location."
+        ),
+    )
+    default_country: str | None = Field(
+        default=None,
+        description=(
+            "Explicit two-letter lowercase Adzuna country code ONLY when explicitly requested by the user "
+            "(e.g., 'country gb', 'default country us'). Leave null if only implied by city or state."
+        ),
+    )
+    country_explicit: bool = Field(
+        default=False,
+        description=(
+            "True ONLY when the user explicitly requested a country code/preference; "
+            "False if inferred from location or omitted."
+        ),
     )
 
     @model_validator(mode="after")
@@ -115,7 +139,31 @@ class ClarityAssessment(BaseModel):
     )
     currency: str | None = Field(
         default=None,
-        description="Preferred salary currency code if mentioned or implied (e.g., USD, INR).",
+        description=(
+            "Preferred salary currency ISO code ONLY when explicitly requested by the user "
+            "(e.g., 'in USD', 'salary in INR'). Leave null if omitted or only implied by location."
+        ),
+    )
+    currency_explicit: bool = Field(
+        default=False,
+        description=(
+            "True ONLY when the user explicitly asked for a salary currency; "
+            "False if omitted or inferred from location."
+        ),
+    )
+    default_country: str | None = Field(
+        default=None,
+        description=(
+            "Explicit two-letter lowercase Adzuna country code ONLY when explicitly requested by the user "
+            "(e.g., 'country gb', 'default country us'). Leave null if only implied by city or state."
+        ),
+    )
+    country_explicit: bool = Field(
+        default=False,
+        description=(
+            "True ONLY when the user explicitly requested a country code/preference; "
+            "False if inferred from location or omitted."
+        ),
     )
     has_conflict: bool = Field(
         default=False,

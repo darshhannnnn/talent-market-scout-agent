@@ -12,18 +12,18 @@ from app.config import BATCH_SIZE, MIN_POSTINGS
 from app.graph.state import ScoutState
 
 
-def route_after_assess(state: ScoutState) -> Literal["clarify", "plan_search"]:
-    """Route to clarify when clarification questions exist, otherwise plan_search."""
+def route_after_assess(state: ScoutState) -> Literal["clarify", "save_preferences"]:
+    """Route to clarify when clarification questions exist, otherwise save_preferences."""
     if state.get("clarification_questions"):
         return "clarify"
-    return "plan_search"
+    return "save_preferences"
 
 
-def route_after_clarify(state: ScoutState) -> Literal["clarify", "plan_search"]:
-    """Allow at most 2 clarification rounds before proceeding to plan_search."""
+def route_after_clarify(state: ScoutState) -> Literal["clarify", "save_preferences"]:
+    """Allow at most 2 clarification rounds before proceeding to save_preferences."""
     if state.get("clarification_questions") and state.get("clarification_round", 0) < 2:
         return "clarify"
-    return "plan_search"
+    return "save_preferences"
 
 
 def route_after_plan(state: ScoutState) -> Literal["approve_plan", "fetch_postings"]:

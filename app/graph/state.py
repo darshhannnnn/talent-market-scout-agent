@@ -15,6 +15,11 @@ class ScoutState(TypedDict, total=False):
     seniority: str | None  # Target seniority level if specified
     work_mode: str | None  # Preferred work arrangement (remote, hybrid, onsite)
     currency: str | None  # Target currency code for salary reporting
+    currency_source: str | None  # Provenance of currency: 'user' | 'memory' | 'inferred' | None
+    default_country: str | None  # Explicit or remembered Adzuna country code
+    country_source: str | None  # Provenance of default_country: 'user' | 'memory' | 'inferred' | None
+    memory_enabled: bool  # Whether Store preference loading/saving is active for this run
+    user_id: str  # User identifier for Store preference namespace (defaults to 'local')
     clarification_questions: list[str]  # Pending follow-up questions when request is ambiguous
     asked_questions: list[str]  # All clarification questions asked across clarify rounds
     clarification_answers: list[str]  # User responses to clarification questions

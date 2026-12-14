@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 *.pdf
 .cache/
+.memory/
 outputs/*
 !outputs/samples/
 brag-output/
