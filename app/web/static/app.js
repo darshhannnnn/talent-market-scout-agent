@@ -223,6 +223,13 @@
 
   function classifyLogTag(line) {
     const text = String(line || "");
+    if (
+      text.startsWith("applied remembered preference:") ||
+      text.startsWith("load_preferences:") ||
+      text.startsWith("save_preferences:")
+    ) {
+      return "memory";
+    }
     if (text.startsWith("intake:")) return "intake";
     if (text.startsWith("assess_clarity:")) return "clarity";
     if (text.startsWith("clarify")) return "clarify";
@@ -347,6 +354,7 @@
     el("crowd-backdrop").hidden = !(route === "start" || (route === "run" && appState.status === "paused"));
 
     if (route === "start") {
+      loadMemoryPreferences();
       const requestedMode = routeModeParam();
       if (requestedMode) {
         setRunMode(requestedMode);
@@ -509,6 +517,47 @@
     }
   }
 
+  function renderMemoryChip(memData) {
+    const chip = el("memory-pref-chip");
+    const valsEl = el("memory-pref-values");
+    if (!chip || !valsEl) return;
+    if (!memData || !memData.enabled) {
+      chip.hidden = true;
+      valsEl.textContent = "";
+      return;
+    }
+    const parts = [];
+    if (memData.currency) parts.push("currency=" + memData.currency);
+    if (memData.default_country) parts.push("default_country=" + memData.default_country);
+    if (!parts.length) {
+      chip.hidden = true;
+      valsEl.textContent = "";
+      return;
+    }
+    valsEl.textContent = parts.join(", ");
+    chip.hidden = false;
+  }
+
+  async function loadMemoryPreferences() {
+    try {
+      const resp = await fetch("/api/memory");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      renderMemoryChip(data);
+    } catch (_err) {
+      renderMemoryChip(null);
+    }
+  }
+
+  async function forgetMemoryPreferences() {
+    try {
+      const resp = await fetch("/api/memory", { method: "DELETE" });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      renderMemoryChip(data);
+    } catch (_err) {}
+  }
+
   function buildAuthHeaders(includeJsonContentType) {
     const headers = {};
     if (includeJsonContentType) {
@@ -631,7 +680,27 @@
 
   function handleNodeCompleted(nodeName, summaryLines, counts) {
     const step = STEP_BY_NODE[nodeName];
-    if (nodeName === "assess_clarity") {
+    let filteredSummary = summaryLines;
+    if (nodeName === "load_preferences") {
+      // Fold preference loading into step 1 (intake) while keeping 10 visible steps.
+      appState.completedNodes.add("intake");
+      appState.runningNode = "assess_clarity";
+      appState.currentStepNum = 1;
+      filteredSummary = (summaryLines || []).filter(
+        (line) => !String(line).includes("no remembered preferences applied")
+      );
+    } else if (nodeName === "save_preferences") {
+      // Fold preference saving before plan_search while keeping 10 visible steps.
+      appState.completedNodes.add("assess_clarity");
+      if (!appState.completedNodes.has("clarify")) {
+        appState.skippedNodes.add("clarify");
+      }
+      appState.runningNode = "plan_search";
+      appState.currentStepNum = 4;
+      filteredSummary = (summaryLines || []).filter(
+        (line) => !String(line).includes("no explicit user preferences to save")
+      );
+    } else if (nodeName === "assess_clarity") {
       // Marked clear unless clarify fires next
       appState.completedNodes.add("assess_clarity");
       appState.runningNode = "clarify";
@@ -674,8 +743,8 @@
         retry_count: Number(counts.retry_count || 0),
       };
     }
-    if (summaryLines && summaryLines.length) {
-      addActivityLines(summaryLines);
+    if (filteredSummary && filteredSummary.length) {
+      addActivityLines(filteredSummary);
     }
   }
 
@@ -767,6 +836,7 @@
       appState.skillsRankedOnly = Boolean(evt.skills_ranked_only);
       appState.elapsedSeconds = evt.elapsed_seconds;
       el("run-scout-btn").disabled = false;
+      loadMemoryPreferences();
       navigateTo("#/brief");
     } else if (evt.type === "error") {
       stopLiveTimer();
@@ -1832,6 +1902,10 @@
 
     el("mode-live-btn").addEventListener("click", () => setRunMode("live"));
     el("mode-replay-btn").addEventListener("click", () => setRunMode("replay"));
+    const forgetBtn = el("forget-memory-btn");
+    if (forgetBtn) {
+      forgetBtn.addEventListener("click", forgetMemoryPreferences);
+    }
 
     const accessInput = el("access-code-input");
     if (accessInput) {
@@ -2022,6 +2096,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     loadPublicConfig();
+    loadMemoryPreferences();
     hydrateLandingPreview();
     loadSamplesList();
     renderRoute();

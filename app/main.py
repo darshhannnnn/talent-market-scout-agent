@@ -13,8 +13,14 @@ from typing import Any, Iterator
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
-from app.config import ConfigError, get_max_parallel_batches
+from app.config import ConfigError, get_max_parallel_batches, is_memory_enabled
 from app.graph.workflow import build_graph
+from app.memory import (
+    DEFAULT_USER_ID,
+    forget_preferences,
+    get_store,
+    load_preferences_from_store,
+)
 
 
 def extract_interrupt_payload(update: dict[str, Any]) -> dict[str, Any]:
@@ -174,6 +180,7 @@ def run_scout(
     *,
     save_sample_dir: str | Path | None = None,
     approve_plan: bool = False,
+    no_memory: bool = False,
 ) -> int:
     """Execute one Talent Market Scout session (interactive or one-shot) and return exit code."""
     transcript_lines: list[str] = []
@@ -197,11 +204,12 @@ def run_scout(
         thread_id = str(uuid.uuid4())
         _emit(f"Thread ID: {thread_id}")
 
-        app = build_graph(checkpointer=MemorySaver())
+        app = build_graph(checkpointer=MemorySaver(), store=get_store())
         config = {
             "configurable": {"thread_id": thread_id},
             "max_concurrency": get_max_parallel_batches(),
         }
+        effective_memory = False if no_memory else is_memory_enabled()
 
         node_order: list[str] = []
         asked_questions: list[str] = []
@@ -217,7 +225,11 @@ def run_scout(
             "relevant_count": 0,
         }
 
-        pending_payload: Any = {"request_raw": query, "approve_plan": bool(approve_plan)}
+        pending_payload: Any = {
+            "request_raw": query,
+            "approve_plan": bool(approve_plan),
+            "memory_enabled": effective_memory,
+        }
         while pending_payload is not None:
             interrupt_payload: dict[str, Any] | None = None
             for ev_kind, ev_data in stream_graph_pass(app, pending_payload, thread_id=thread_id):
@@ -357,12 +369,43 @@ def main(argv: list[str] | None = None) -> int:
         default=False,
         help="Pause after search planning so you can approve or edit the search plan.",
     )
+    parser.add_argument(
+        "--no-memory",
+        dest="no_memory",
+        action="store_true",
+        default=False,
+        help="Skip reading and writing remembered preferences for this run.",
+    )
+    parser.add_argument(
+        "--forget-preferences",
+        dest="forget_preferences",
+        action="store_true",
+        default=False,
+        help="Delete all remembered preferences from the store and disk snapshot, then exit.",
+    )
+    parser.add_argument(
+        "--show-preferences",
+        dest="show_preferences",
+        action="store_true",
+        default=False,
+        help="Print remembered currency and default_country preferences, then exit.",
+    )
     parsed = parser.parse_args(argv)
+    if parsed.forget_preferences:
+        forget_preferences(get_store(), user_id=DEFAULT_USER_ID)
+        print("Remembered preferences cleared.")
+        return 0
+    if parsed.show_preferences:
+        prefs = load_preferences_from_store(get_store(), user_id=DEFAULT_USER_ID)
+        print(f"currency: {prefs.get('currency') or 'unset'}")
+        print(f"default_country: {prefs.get('default_country') or 'unset'}")
+        return 0
     request_raw = " ".join(parsed.request).strip() if parsed.request else None
     return run_scout(
         request_raw,
         save_sample_dir=parsed.save_sample,
         approve_plan=parsed.approve_plan,
+        no_memory=parsed.no_memory,
     )
 
 

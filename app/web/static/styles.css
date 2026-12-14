@@ -845,6 +845,56 @@ body.view-brief-bg .top-header {
   color: var(--paused-text);
 }
 
+.memory-pref-chip[hidden] {
+  display: none;
+}
+
+.memory-pref-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 6px 10px 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(70, 136, 189, 0.45);
+  font-size: 13px;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(48, 75, 142, 0.08);
+}
+
+.memory-pref-label {
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.memory-pref-values {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.memory-forget-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.memory-forget-btn:hover {
+  border-color: var(--navy);
+  background: #E3F4F9;
+}
+
+.memory-forget-btn:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
 .mode-grid {
   width: 100%;
   display: grid;

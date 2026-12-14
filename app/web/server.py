@@ -28,10 +28,17 @@ from app.config import (
     get_max_parallel_batches,
     is_fresh_adzuna_allowed,
     is_hosted_demo,
+    is_memory_enabled,
 )
 from app.graph.nodes import _format_brief_markdown
 from app.graph.workflow import build_graph
 from app.main import stream_graph_pass
+from app.memory import (
+    DEFAULT_USER_ID,
+    forget_preferences,
+    get_store,
+    load_preferences_from_store,
+)
 from app.schemas.market_brief import MarketBrief
 from app.services.demand_analysis import analyze_demand
 from app.services.salary_analysis import analyze_salaries
@@ -54,7 +61,7 @@ _GOOGLE_KEY_RE = re.compile(r"AIza[0-9A-Za-z_\-]{10,}")
 _INSIGHT_SKILL_COUNT_RE = re.compile(r"([A-Za-z0-9.+#/\-\s]+?)\s*\((\d+),\s*[\d.]+%\)")
 
 _CHECKPOINTER = MemorySaver()
-_WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER)
+_WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER, store=get_store())
 
 _STATE_LOCK = threading.Lock()
 _ACTIVE_RUN_ID: str | None = None
@@ -81,7 +88,7 @@ def reset_web_runtime() -> None:
     global _DAILY_RUN_DATE, _DAILY_RUN_COUNT
     with _STATE_LOCK:
         _CHECKPOINTER = MemorySaver()
-        _WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER)
+        _WEB_GRAPH = build_graph(checkpointer=_CHECKPOINTER, store=get_store())
         _ACTIVE_RUN_ID = None
         _ACTIVE_THREAD_ID = None
         _ACTIVE_CANCEL_EVENT = None
@@ -749,6 +756,44 @@ def get_public_config() -> dict[str, bool]:
     }
 
 
+@app.get("/api/memory")
+def get_memory_preferences() -> dict[str, Any]:
+    """Return remembered currency/default_country preferences and enabled flag (no secrets)."""
+    enabled = is_memory_enabled()
+    if not enabled:
+        return {
+            "enabled": False,
+            "currency": None,
+            "default_country": None,
+        }
+    prefs = load_preferences_from_store(get_store(), user_id=DEFAULT_USER_ID)
+    return {
+        "enabled": True,
+        "currency": prefs.get("currency"),
+        "default_country": prefs.get("default_country"),
+    }
+
+
+@app.delete("/api/memory")
+def delete_memory_preferences() -> dict[str, Any]:
+    """Forget remembered preferences for the local user (disabled in hosted mode)."""
+    enabled = is_memory_enabled()
+    if not enabled:
+        return {
+            "enabled": False,
+            "cleared": False,
+            "currency": None,
+            "default_country": None,
+        }
+    cleared = forget_preferences(get_store(), user_id=DEFAULT_USER_ID)
+    return {
+        "enabled": True,
+        "cleared": bool(cleared),
+        "currency": None,
+        "default_country": None,
+    }
+
+
 @app.get("/api/samples")
 def list_samples() -> dict[str, Any]:
     """List saved reproducible sample runs available for zero-API replay."""
@@ -917,7 +962,11 @@ def start_run(
 
     return StreamingResponse(
         _stream_graph_execution(
-            payload={"request_raw": body.request, "approve_plan": bool(body.approve_plan)},
+            payload={
+                "request_raw": body.request,
+                "approve_plan": bool(body.approve_plan),
+                "memory_enabled": is_memory_enabled(),
+            },
             thread_id=thread_id,
             run_meta=run_meta,
             run_id=run_id,

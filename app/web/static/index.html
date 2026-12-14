@@ -246,6 +246,12 @@
         </div>
       </form>
 
+      <div id="memory-pref-chip" class="memory-pref-chip" hidden aria-live="polite">
+        <span class="memory-pref-label">Remembered preferences:</span>
+        <span id="memory-pref-values" class="memory-pref-values"></span>
+        <button type="button" id="forget-memory-btn" class="memory-forget-btn">Forget</button>
+      </div>
+
       <div class="mode-grid" role="group" aria-label="Run mode">
         <div id="live-mode-card" class="mode-card is-selected">
           <button type="button" id="mode-live-btn" class="mode-card-trigger" aria-pressed="true">
