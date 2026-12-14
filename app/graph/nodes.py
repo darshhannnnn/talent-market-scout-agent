@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
-from langgraph.types import interrupt
+from langgraph.types import Overwrite, interrupt
 
 from app.config import MIN_POSTINGS, load_adzuna_settings
 from app.graph.state import ScoutState
@@ -30,7 +30,12 @@ from app.services.demand_analysis import analyze_demand
 from app.services.job_cleaning import clean_postings, filter_title_variants, sample_rejected_titles
 from app.services.outlook import compute_hiring_outlook
 from app.services.salary_analysis import analyze_salaries
-from app.services.skill_analysis import analyze_skills
+from app.services.skill_aliases import extract_skills_keywords
+from app.services.skill_analysis import (
+    analyze_skills,
+    extract_skills_batch,
+    merge_batch_skill_results,
+)
 from app.tools.jobs_api import search_jobs
 
 OUTPUTS_DIR: Path = Path(__file__).resolve().parent.parent.parent / "outputs"
@@ -1379,9 +1384,51 @@ def broaden_search(state: ScoutState) -> dict:
     }
 
 
+def extract_batch(state: dict[str, Any]) -> dict[str, Any]:
+    """Run hybrid skill extraction for one Send fan-out batch (with retry + keyword fallback)."""
+    batch_index = int(state.get("batch_index", 0))
+    batch_postings = list(state.get("batch_postings") or [])
+
+    try:
+        extracted, notes = extract_skills_batch(batch_postings)
+    except Exception as exc:
+        extracted = {}
+        for idx, posting in enumerate(batch_postings):
+            pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
+            title = str(posting.get("title") or "")
+            raw_obj = posting.get("raw") if isinstance(posting.get("raw"), dict) else {}
+            desc_raw = str(posting.get("description") or raw_obj.get("description") or "")
+            extracted[pid] = extract_skills_keywords(title, desc_raw)
+        notes = [
+            f"skill_analysis: unexpected batch error ({type(exc).__name__}); "
+            "used deterministic keyword fallback"
+        ]
+
+    postings_out: list[dict[str, Any]] = []
+    for idx, posting in enumerate(batch_postings):
+        pid = str(posting.get("id") if posting.get("id") is not None else f"idx-{idx}")
+        postings_out.append(
+            {
+                "posting_id": pid,
+                "skills": sorted(extracted.get(pid, set())),
+            }
+        )
+
+    return {
+        "batch_skill_results": [
+            {
+                "batch_index": batch_index,
+                "postings": postings_out,
+                "notes": list(notes),
+            }
+        ]
+    }
+
+
 def analyse(state: ScoutState) -> dict:
-    """Run demand, salary, and batched skill analysis on cleaned relevant postings."""
+    """Run demand, salary, and batched (sequential or Send-reduced) skill analysis."""
     postings = list(state.get("postings") or [])
+    batch_results = list(state.get("batch_skill_results") or [])
     plan = dict(state.get("search_plan") or {})
     country = str(plan.get("country") or _infer_country_code(state.get("location")))
     requested_currency = state.get("currency")
@@ -1404,14 +1451,21 @@ def analyse(state: ScoutState) -> dict:
             "data_limited": data_limited,
             "dataset_notes": dataset_notes,
         }
-        return {
+        out: dict[str, Any] = {
             "analysis": analysis,
             "run_notes": ["analyse: 0 postings to analyze (batches=0, data_limited=True)"],
         }
+        if batch_results:
+            out["batch_skill_results"] = Overwrite([])
+        return out
 
     demand = analyze_demand(postings)
     compensation = analyze_salaries(postings, country=country, requested_currency=requested_currency)
-    skills = analyze_skills(postings)
+    used_send_parallel = bool(batch_results)
+    if used_send_parallel:
+        skills = merge_batch_skill_results(postings, batch_results)
+    else:
+        skills = analyze_skills(postings)
 
     assumptions = list(compensation.get("assumptions") or [])
     analysis_notes = list(skills.get("notes") or [])
@@ -1433,12 +1487,17 @@ def analyse(state: ScoutState) -> dict:
         f"n_disclosed={compensation['n_disclosed']}, unique_skills={len(skills.get('skills', []))}, "
         f"data_limited={data_limited}"
     ]
+    if used_send_parallel:
+        run_notes.append(f"analyse: skills extracted in {batches_count} parallel batches (Send API)")
     run_notes.extend(f"analyse skill note: {n}" for n in analysis_notes)
 
-    return {
+    result: dict[str, Any] = {
         "analysis": analysis,
         "run_notes": run_notes,
     }
+    if used_send_parallel:
+        result["batch_skill_results"] = Overwrite([])
+    return result
 
 
 _BRIEF_SYSTEM_PROMPT = (

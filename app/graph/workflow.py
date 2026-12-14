@@ -18,6 +18,7 @@ from app.graph.nodes import (
     broaden_search,
     clarify,
     clean_dedupe,
+    extract_batch,
     fetch_postings,
     intake,
     plan_search,
@@ -39,6 +40,7 @@ def build_graph(checkpointer: Checkpointer = None):
     graph.add_node("fetch_postings", fetch_postings)
     graph.add_node("clean_dedupe", clean_dedupe)
     graph.add_node("broaden_search", broaden_search)
+    graph.add_node("extract_batch", extract_batch)
     graph.add_node("analyse", analyse)
     graph.add_node("write_brief", write_brief)
     graph.add_node("render_outputs", render_outputs)
@@ -65,8 +67,13 @@ def build_graph(checkpointer: Checkpointer = None):
     graph.add_conditional_edges(
         "clean_dedupe",
         route_after_clean,
-        {"broaden_search": "broaden_search", "analyse": "analyse"},
+        {
+            "broaden_search": "broaden_search",
+            "extract_batch": "extract_batch",
+            "analyse": "analyse",
+        },
     )
+    graph.add_edge("extract_batch", "analyse")
     graph.add_edge("broaden_search", "fetch_postings")
     graph.add_edge("analyse", "write_brief")
     graph.add_edge("write_brief", "render_outputs")

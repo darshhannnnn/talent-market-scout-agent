@@ -158,6 +158,30 @@ def get_live_runs_per_day() -> int:
         return 10
 
 
+def _load_max_parallel_batches() -> int:
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("MAX_PARALLEL_BATCHES", "3").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 3
+
+
+MAX_PARALLEL_BATCHES: int = _load_max_parallel_batches()
+
+
+def get_max_parallel_batches() -> int:
+    """Return max concurrent Send branches (respecting MAX_PARALLEL_BATCHES env or constant)."""
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    raw = os.getenv("MAX_PARALLEL_BATCHES")
+    if raw is not None and raw.strip():
+        try:
+            return max(1, int(raw.strip()))
+        except ValueError:
+            return max(1, int(MAX_PARALLEL_BATCHES))
+    return max(1, int(MAX_PARALLEL_BATCHES))
+
+
 def is_fresh_adzuna_allowed() -> bool:
     """Return whether uncached fresh Adzuna API calls are allowed (always True locally)."""
     if not is_hosted_demo():

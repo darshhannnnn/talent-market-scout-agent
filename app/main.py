@@ -13,7 +13,7 @@ from typing import Any, Iterator
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
-from app.config import ConfigError
+from app.config import ConfigError, get_max_parallel_batches
 from app.graph.workflow import build_graph
 
 
@@ -42,7 +42,10 @@ def stream_graph_pass(
     thread_id: str,
 ) -> Iterator[tuple[str, Any]]:
     """Stream one start or Command(resume=...) pass on `thread_id`, yielding node and interrupt events."""
-    config = {"configurable": {"thread_id": thread_id}}
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "max_concurrency": get_max_parallel_batches(),
+    }
     for update in graph.stream(payload, config=config, stream_mode="updates"):
         for node_name, node_payload in update.items():
             if node_name == "__interrupt__":
@@ -195,7 +198,10 @@ def run_scout(
         _emit(f"Thread ID: {thread_id}")
 
         app = build_graph(checkpointer=MemorySaver())
-        config = {"configurable": {"thread_id": thread_id}}
+        config = {
+            "configurable": {"thread_id": thread_id},
+            "max_concurrency": get_max_parallel_batches(),
+        }
 
         node_order: list[str] = []
         asked_questions: list[str] = []

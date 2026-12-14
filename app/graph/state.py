@@ -29,5 +29,6 @@ class ScoutState(TypedDict, total=False):
     data_limited: bool  # True when relevant postings stay below MIN_POSTINGS after retries
     dataset_notes: list[str]  # Caveats about dataset size or coverage limitations
     analysis: dict  # Aggregated salary, skill, and market metrics
+    batch_skill_results: Annotated[list[dict], operator.add]  # Parallel extract_batch outputs merged by analyse
     final_report: dict  # Formatted output brief and rendered artifacts
     run_notes: Annotated[list[str], operator.add]  # Append-only execution trace notes
